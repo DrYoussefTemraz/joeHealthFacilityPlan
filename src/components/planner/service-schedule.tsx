@@ -3,6 +3,8 @@ import {
   servicePriceStatusLabels,
   servicePriceStatusVariants,
 } from "@/components/labels";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatDuration, formatEgp } from "@/lib/format";
 import type { ServiceScheduleRow } from "@/lib/planner";
 
@@ -40,114 +42,69 @@ export function ServiceSchedule({ rows }: ServiceScheduleProps) {
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
+        <EmptyState className="mt-6 p-6 text-sm">
           No services selected yet. Open a room and add services from its
           Services section.
-        </p>
+        </EmptyState>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
-          <table className="w-full min-w-[64rem] border-collapse text-sm">
-            <caption className="sr-only">
-              Aggregated service list with quantities, duration and EGP charges
-            </caption>
-            <thead>
-              <tr className="border-b border-border">
-                <th
-                  scope="col"
-                  className="p-4 text-left font-medium text-muted-foreground"
-                >
-                  Service
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-left font-medium text-muted-foreground"
-                >
-                  Department
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-left font-medium text-muted-foreground"
-                >
-                  Status
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Qty
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Rooms
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Duration
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Charge
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.service.id}
-                  className="border-b border-border last:border-0"
-                >
-                  <th scope="row" className="p-4 text-left">
-                    <p className="font-medium">{row.service.name}</p>
-                    <p className="mt-0.5 text-xs font-normal text-muted-foreground">
-                      {row.service.code} · {row.service.category} ·{" "}
-                      {row.service.unit}
-                    </p>
-                  </th>
-                  <td className="p-4 text-muted-foreground">
-                    {row.service.department}
-                  </td>
-                  <td className="p-4">
-                    <Badge
-                      variant={
-                        servicePriceStatusVariants[row.service.priceStatus]
-                      }
-                    >
-                      {servicePriceStatusLabels[row.service.priceStatus]}
-                    </Badge>
-                  </td>
-                  <td className="p-4 text-right">{row.quantity}</td>
-                  <td className="p-4 text-right text-muted-foreground">
-                    {row.roomCount}
-                  </td>
-                  <td className="p-4 text-right text-muted-foreground">
-                    {formatDuration(row.durationMinutes)}
-                  </td>
-                  <td className="p-4 text-right font-medium">
-                    {row.service.priceStatus === "Priced"
-                      ? formatEgp(row.chargeEgp)
-                      : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-border bg-muted/50">
-                <th scope="row" colSpan={6} className="p-4 text-left">
-                  Total priced service charges
-                </th>
-                <td className="p-4 text-right font-semibold">
-                  {formatEgp(totalEgp)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+        <DataTable
+          className="mt-6"
+          tableClassName="min-w-[64rem]"
+          caption="Aggregated service list with quantities, duration and EGP charges"
+          columns={[
+            { key: "service", label: "Service" },
+            { key: "department", label: "Department" },
+            { key: "status", label: "Status" },
+            { key: "quantity", label: "Qty", align: "right" },
+            { key: "rooms", label: "Rooms", align: "right" },
+            { key: "duration", label: "Duration", align: "right" },
+            { key: "charge", label: "Charge", align: "right" },
+          ]}
+          rows={rows.map((row) => ({
+            id: row.service.id,
+            header: true,
+            cells: [
+              <span key="service">
+                <span className="block font-medium">{row.service.name}</span>
+                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                  {row.service.code} · {row.service.category} ·{" "}
+                  {row.service.unit}
+                </span>
+              </span>,
+              <span key="department" className="text-muted-foreground">
+                {row.service.department}
+              </span>,
+              <Badge
+                key="status"
+                variant={servicePriceStatusVariants[row.service.priceStatus]}
+              >
+                {servicePriceStatusLabels[row.service.priceStatus]}
+              </Badge>,
+              row.quantity,
+              <span key="rooms" className="text-muted-foreground">
+                {row.roomCount}
+              </span>,
+              <span key="duration" className="text-muted-foreground">
+                {formatDuration(row.durationMinutes)}
+              </span>,
+              <span key="charge" className="font-medium">
+                {row.service.priceStatus === "Priced"
+                  ? formatEgp(row.chargeEgp)
+                  : "—"}
+              </span>,
+            ],
+          }))}
+          footer={
+            <tr className="border-t border-border bg-muted/50">
+              <th scope="row" colSpan={6} className="p-4 text-left">
+                Total priced service charges
+              </th>
+              <td className="p-4 text-right font-semibold">
+                {formatEgp(totalEgp)}
+              </td>
+            </tr>
+          }
+        />
       )}
     </section>
   );

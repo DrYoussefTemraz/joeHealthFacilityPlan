@@ -57,6 +57,7 @@ export function PlannerShell({ vertical, catalog }: PlannerShellProps) {
       </dl>
 
       <BuildingPlanner
+        key={content.storageKey}
         catalog={catalog}
         storageKey={content.storageKey}
         defaultBuildingName={content.defaultBuildingName}

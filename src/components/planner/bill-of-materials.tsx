@@ -1,4 +1,6 @@
 import { assetCategoryLabels } from "@/components/labels";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatCurrency } from "@/lib/format";
 import type { BillOfMaterialsRow } from "@/lib/planner";
 
@@ -33,92 +35,56 @@ export function BillOfMaterials({ rows }: BillOfMaterialsProps) {
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
+        <EmptyState className="mt-6 p-6 text-sm">
           The bill of materials is empty. Add rooms and items above to build it.
-        </p>
+        </EmptyState>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
-          <table className="w-full min-w-[46rem] border-collapse text-sm">
-            <caption className="sr-only">
-              Aggregated item list with quantities and costs
-            </caption>
-            <thead>
-              <tr className="border-b border-border">
-                <th
-                  scope="col"
-                  className="p-4 text-left font-medium text-muted-foreground"
-                >
-                  Category
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-left font-medium text-muted-foreground"
-                >
-                  Item
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Qty
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Rooms
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Unit cost
-                </th>
-                <th
-                  scope="col"
-                  className="p-4 text-right font-medium text-muted-foreground"
-                >
-                  Total
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.asset.id}
-                  className="border-b border-border last:border-0"
-                >
-                  <td className="p-4 text-muted-foreground">
-                    {assetCategoryLabels[row.asset.category]}
-                  </td>
-                  <th scope="row" className="p-4 text-left font-medium">
-                    {row.asset.name}
-                  </th>
-                  <td className="p-4 text-right">{row.quantity}</td>
-                  <td className="p-4 text-right text-muted-foreground">
-                    {row.roomCount}
-                  </td>
-                  <td className="p-4 text-right text-muted-foreground">
-                    {formatCurrency(row.asset.unitCostCents)}
-                  </td>
-                  <td className="p-4 text-right font-medium">
-                    {formatCurrency(row.extendedCostCents)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-border bg-muted/50">
-                <th scope="row" colSpan={5} className="p-4 text-left">
-                  Total estimated asset cost
-                </th>
-                <td className="p-4 text-right font-semibold">
-                  {formatCurrency(totalCents)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+        <DataTable
+          className="mt-6"
+          tableClassName="min-w-[46rem]"
+          caption="Aggregated item list with quantities and costs"
+          rowHeaderIndex={1}
+          columns={[
+            { key: "category", label: "Category" },
+            { key: "item", label: "Item" },
+            { key: "quantity", label: "Qty", align: "right" },
+            { key: "rooms", label: "Rooms", align: "right" },
+            { key: "unitCost", label: "Unit cost", align: "right" },
+            { key: "total", label: "Total", align: "right" },
+          ]}
+          rows={rows.map((row) => ({
+            id: row.asset.id,
+            header: true,
+            cells: [
+              <span key="category" className="text-muted-foreground">
+                {assetCategoryLabels[row.asset.category]}
+              </span>,
+              <span key="item" className="font-medium">
+                {row.asset.name}
+              </span>,
+              row.quantity,
+              <span key="rooms" className="text-muted-foreground">
+                {row.roomCount}
+              </span>,
+              <span key="unit-cost" className="text-muted-foreground">
+                {formatCurrency(row.asset.unitCostCents)}
+              </span>,
+              <span key="total" className="font-medium">
+                {formatCurrency(row.extendedCostCents)}
+              </span>,
+            ],
+          }))}
+          footer={
+            <tr className="border-t border-border bg-muted/50">
+              <th scope="row" colSpan={5} className="p-4 text-left">
+                Total estimated asset cost
+              </th>
+              <td className="p-4 text-right font-semibold">
+                {formatCurrency(totalCents)}
+              </td>
+            </tr>
+          }
+        />
       )}
     </section>
   );

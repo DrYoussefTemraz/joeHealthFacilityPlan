@@ -1,0 +1,218 @@
+"use client";
+
+import { useMemo } from "react";
+
+import {
+  getCompatibleAssets,
+  getCompatibleServices,
+  getRecommendedAssets,
+  type PlannerLookups,
+} from "@/lib/planner";
+import type {
+  PlacedRoom,
+  PlannerCatalog,
+  RoomTemplate,
+} from "@/lib/types";
+
+import type {
+  PlannerOption,
+  RoomAssetGroup,
+  RoomAssetRow,
+  RoomAssetView,
+  RoomServiceRow,
+  RoomServiceView,
+  RoomView,
+} from "../room/types";
+
+type UseRoomViewModelOptions = {
+  room: PlacedRoom;
+  template: RoomTemplate;
+  catalog: PlannerCatalog;
+  lookups: PlannerLookups;
+};
+
+export function useRoomViewModel({
+  room,
+  template,
+  catalog,
+  lookups,
+}: UseRoomViewModelOptions): RoomView {
+  const recommended = useMemo(
+    () => getRecommendedAssets(catalog, template),
+    [catalog, template],
+  );
+
+  const compatibleAssets = useMemo(
+    () => getCompatibleAssets(catalog, template),
+    [catalog, template],
+  );
+
+  const compatibleServices = useMemo(
+    () => getCompatibleServices(catalog, template),
+    [catalog, template],
+  );
+
+  const assetRows = useMemo<RoomAssetRow[]>(
+    () =>
+      room.assets.flatMap((placed) => {
+        const asset = lookups.assetMap.get(placed.assetId);
+        return asset ? [{ placed, asset }] : [];
+      }),
+    [lookups.assetMap, room.assets],
+  );
+
+  const assetGroups = useMemo<RoomAssetGroup[]>(
+    () =>
+      lookups.assetCategoryOrder
+        .map((category) => {
+          const rows = assetRows.filter(
+            (row) => row.asset.category === category,
+          );
+          return {
+            category,
+            rows,
+            quantity: rows.reduce(
+              (total, row) => total + row.placed.quantity,
+              0,
+            ),
+            costCents: rows.reduce(
+              (total, row) =>
+                total + row.asset.unitCostCents * row.placed.quantity,
+              0,
+            ),
+          };
+        })
+        .filter((group) => group.rows.length > 0),
+    [assetRows, lookups.assetCategoryOrder],
+  );
+
+  const placedAssetIds = useMemo(
+    () => new Set(room.assets.map((asset) => asset.assetId)),
+    [room.assets],
+  );
+
+  const assetQuantity = useMemo(
+    () => room.assets.reduce((total, asset) => total + asset.quantity, 0),
+    [room.assets],
+  );
+
+  const assetCostCents = useMemo(
+    () =>
+      assetRows.reduce(
+        (total, row) =>
+          total + row.asset.unitCostCents * row.placed.quantity,
+        0,
+      ),
+    [assetRows],
+  );
+
+  const serviceRows = useMemo<RoomServiceRow[]>(() => {
+    const categoryOrder = new Map(
+      lookups.serviceCategoryOrder.map((category, index) => [
+        category,
+        index,
+      ]),
+    );
+
+    return (room.services ?? [])
+      .flatMap((placed) => {
+        const service = lookups.serviceMap.get(placed.serviceId);
+        return service
+          ? [
+              {
+                placedServiceId: placed.id,
+                quantity: placed.quantity,
+                service,
+              },
+            ]
+          : [];
+      })
+      .sort(
+        (a, b) =>
+          (categoryOrder.get(a.service.category) ?? 999) -
+            (categoryOrder.get(b.service.category) ?? 999) ||
+          a.service.name.localeCompare(b.service.name),
+      );
+  }, [lookups.serviceCategoryOrder, lookups.serviceMap, room.services]);
+
+  const serviceUnits = useMemo(
+    () => serviceRows.reduce((total, row) => total + row.quantity, 0),
+    [serviceRows],
+  );
+
+  const serviceChargeEgp = useMemo(
+    () =>
+      serviceRows.reduce(
+        (total, row) =>
+          total +
+          (row.service.priceStatus === "Priced"
+            ? (row.service.chargeAmountEgp ?? 0) * row.quantity
+            : 0),
+        0,
+      ),
+    [serviceRows],
+  );
+
+  const placedServiceIds = useMemo(
+    () =>
+      new Set((room.services ?? []).map((service) => service.serviceId)),
+    [room.services],
+  );
+
+  const departmentOptions = useMemo<PlannerOption[]>(() => {
+    const codes = new Set(
+      compatibleServices.map((service) => service.departmentCode),
+    );
+    const options = catalog.serviceDepartments
+      .filter((department) => codes.has(department.code))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((department) => ({
+        value: department.code,
+        label: department.name,
+      }));
+
+    if (
+      room.serviceDepartmentCode &&
+      !options.some(
+        (option) => option.value === room.serviceDepartmentCode,
+      )
+    ) {
+      const current = catalog.serviceDepartments.find(
+        (department) => department.code === room.serviceDepartmentCode,
+      );
+      if (current) {
+        return [
+          { value: current.code, label: current.name },
+          ...options,
+        ];
+      }
+    }
+
+    return options;
+  }, [
+    catalog.serviceDepartments,
+    compatibleServices,
+    room.serviceDepartmentCode,
+  ]);
+
+  const asset: RoomAssetView = {
+    rows: assetRows,
+    groups: assetGroups,
+    compatibleAssets,
+    placedAssetIds,
+    recommended,
+    quantity: assetQuantity,
+    costCents: assetCostCents,
+  };
+
+  const service: RoomServiceView = {
+    rows: serviceRows,
+    placedServiceIds,
+    departmentOptions,
+    compatibleServices,
+    units: serviceUnits,
+    chargeEgp: serviceChargeEgp,
+  };
+
+  return { asset, service };
+}

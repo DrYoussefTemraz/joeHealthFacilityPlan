@@ -1,0 +1,98 @@
+"use client";
+
+import type { PlannerLookups } from "@/lib/planner";
+import type { PlacedRoom, PlannerCatalog, RoomTemplate } from "@/lib/types";
+
+import type { BuildingPlanActions } from "../hooks/use-building-plan";
+import { useRoomViewModel } from "../hooks/use-room-view-model";
+import { RoomAssetSection } from "./room-asset-section";
+import { RoomBadges } from "./room-badges";
+import { RoomFooter } from "./room-footer";
+import { RoomHeader } from "./room-header";
+import { RoomServiceSection } from "./room-service-section";
+import { RoomUtilities } from "./room-utilities";
+
+type RoomCardProps = {
+  room: PlacedRoom;
+  template: RoomTemplate;
+  catalog: PlannerCatalog;
+  lookups: PlannerLookups;
+  actions: BuildingPlanActions;
+  onRemove: () => void;
+};
+
+export function RoomCard({
+  room,
+  template,
+  catalog,
+  lookups,
+  actions,
+  onRemove,
+}: RoomCardProps) {
+  const view = useRoomViewModel({ room, template, catalog, lookups });
+  const showServices = catalog.vertical === "healthcare";
+
+  return (
+    <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-4">
+      <RoomHeader
+        room={room}
+        template={template}
+        onRename={(name) => actions.renameRoom(room.id, name)}
+        onRemove={onRemove}
+      />
+
+      <RoomBadges
+        template={template}
+        areaSqm={room.areaSqm}
+        serviceUnits={view.service.units}
+        showServices={showServices}
+      />
+      <RoomUtilities utilities={template.utilities} />
+
+      <RoomAssetSection
+        roomName={room.name}
+        view={view.asset}
+        assetCategoryOrder={lookups.assetCategoryOrder}
+        onAddAsset={(assetId) => actions.addAsset(room.id, assetId)}
+        onChangeQuantity={(placedAssetId, delta) =>
+          actions.changeAssetQuantity(room.id, placedAssetId, delta)
+        }
+        onRemoveAsset={(placedAssetId) =>
+          actions.removeAsset(room.id, placedAssetId)
+        }
+        onAddRecommended={() =>
+          actions.addRecommended(room.id, view.asset.recommended)
+        }
+        onAddRecommendedItem={(assetId, quantity) =>
+          actions.addRecommendedItem(room.id, assetId, quantity)
+        }
+      />
+
+      <RoomFooter
+        assetQuantity={view.asset.quantity}
+        assetCostCents={view.asset.costCents}
+      />
+
+      {showServices ? (
+        <RoomServiceSection
+          roomName={room.name}
+          departmentCode={room.serviceDepartmentCode}
+          view={view.service}
+          serviceDepartments={catalog.serviceDepartments}
+          serviceCategories={catalog.serviceCategories}
+          serviceSpecialties={catalog.serviceSpecialties}
+          onDepartmentChange={(departmentCode) =>
+            actions.setServiceDepartment(room.id, departmentCode)
+          }
+          onAddService={(serviceId) => actions.addService(room.id, serviceId)}
+          onChangeQuantity={(placedServiceId, delta) =>
+            actions.changeServiceQuantity(room.id, placedServiceId, delta)
+          }
+          onRemoveService={(placedServiceId) =>
+            actions.removeService(room.id, placedServiceId)
+          }
+        />
+      ) : null}
+    </article>
+  );
+}
