@@ -30,6 +30,17 @@ type FloorCardProps = {
     assetId: string,
     quantity: number,
   ) => void;
+  onServiceDepartmentChange: (
+    roomId: string,
+    departmentCode?: string,
+  ) => void;
+  onAddService: (roomId: string, serviceId: string) => void;
+  onChangeServiceQuantity: (
+    roomId: string,
+    placedServiceId: string,
+    delta: number,
+  ) => void;
+  onRemoveService: (roomId: string, placedServiceId: string) => void;
 };
 
 export function FloorCard({
@@ -45,6 +56,10 @@ export function FloorCard({
   onRemoveAsset,
   onAddRecommended,
   onAddRecommendedItem,
+  onServiceDepartmentChange,
+  onAddService,
+  onChangeServiceQuantity,
+  onRemoveService,
 }: FloorCardProps) {
   const roomMap = useMemo(() => createRoomMap(catalog), [catalog]);
 
@@ -60,6 +75,15 @@ export function FloorCard({
     (total, room) => total + (roomMap.get(room.templateId)?.patientBeds ?? 0),
     0,
   );
+  const floorServices = rooms.reduce(
+    (total, room) =>
+      total +
+      (room.services ?? []).reduce(
+        (serviceTotal, service) => serviceTotal + service.quantity,
+        0,
+      ),
+    0,
+  );
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
@@ -70,6 +94,13 @@ export function FloorCard({
             {rooms.length} {rooms.length === 1 ? "room" : "rooms"} ·{" "}
             {formatArea(floorArea)} · {floorBeds}{" "}
             {floorBeds === 1 ? "bed" : "beds"}
+            {catalog.vertical === "healthcare" ? (
+              <>
+                {" "}
+                · {floorServices}{" "}
+                {floorServices === 1 ? "service" : "services"}
+              </>
+            ) : null}
           </p>
         </div>
 
@@ -144,6 +175,18 @@ export function FloorCard({
                 onAddRecommended={() => onAddRecommended(room.id)}
                 onAddRecommendedItem={(assetId, quantity) =>
                   onAddRecommendedItem(room.id, assetId, quantity)
+                }
+                onServiceDepartmentChange={(departmentCode) =>
+                  onServiceDepartmentChange(room.id, departmentCode)
+                }
+                onAddService={(serviceId) =>
+                  onAddService(room.id, serviceId)
+                }
+                onChangeServiceQuantity={(placedServiceId, delta) =>
+                  onChangeServiceQuantity(room.id, placedServiceId, delta)
+                }
+                onRemoveService={(placedServiceId) =>
+                  onRemoveService(room.id, placedServiceId)
                 }
               />
             );

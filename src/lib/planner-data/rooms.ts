@@ -666,6 +666,36 @@ export const roomTemplates: RoomTemplate[] = [
     utilities: ["emergency-power", "data", "cooling", "radiation-shielding"],
     recommendedSetup: setups.linacSetup,
   },
+  {
+    id: "neurodiagnostics-room",
+    name: "Neurodiagnostics room",
+    category: "diagnostic-imaging",
+    description: "EEG, EMG, evoked-potential and video-monitoring room.",
+    defaultAreaSqm: 25,
+    patientBeds: 0,
+    utilities: ["emergency-power", "data"],
+    recommendedSetup: setups.examSetup,
+  },
+  {
+    id: "pulmonary-function-lab",
+    name: "Pulmonary function lab",
+    category: "diagnostic-imaging",
+    description: "Spirometry, diffusion, lung-volume and exercise-testing room.",
+    defaultAreaSqm: 25,
+    patientBeds: 0,
+    utilities: ["emergency-power", "data", "oxygen"],
+    recommendedSetup: setups.echoSetup,
+  },
+  {
+    id: "sleep-lab",
+    name: "Sleep study lab",
+    category: "diagnostic-imaging",
+    description: "Polysomnography and CPAP titration room.",
+    defaultAreaSqm: 18,
+    patientBeds: 1,
+    utilities: ["emergency-power", "data", "oxygen", "vacuum"],
+    recommendedSetup: setups.examSetup,
+  },
 
   // Laboratory and pathology
   {

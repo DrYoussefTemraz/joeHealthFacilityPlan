@@ -49,6 +49,33 @@ export type BuildingAction =
       delta: number;
     }
   | { type: "removeAsset"; roomId: string; placedAssetId: string }
+  | {
+      type: "setServiceDepartment";
+      roomId: string;
+      departmentCode?: string;
+    }
+  | {
+      type: "addService";
+      roomId: string;
+      serviceId: string;
+      placedServiceId: string;
+    }
+  | {
+      type: "addServices";
+      roomId: string;
+      services: Array<{
+        serviceId: string;
+        quantity: number;
+        placedServiceId: string;
+      }>;
+    }
+  | {
+      type: "changeServiceQuantity";
+      roomId: string;
+      placedServiceId: string;
+      delta: number;
+    }
+  | { type: "removeService"; roomId: string; placedServiceId: string }
   | { type: "reset"; name?: string };
 
 export function buildingReducer(
@@ -192,6 +219,123 @@ export function buildingReducer(
                 ...room,
                 assets: room.assets.filter(
                   (asset) => asset.id !== action.placedAssetId,
+                ),
+              }
+            : room,
+        ),
+      };
+
+    case "setServiceDepartment":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                serviceDepartmentCode: action.departmentCode || undefined,
+              }
+            : room,
+        ),
+      };
+
+    case "addService":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+
+          const services = [...(room.services ?? [])];
+          const existing = services.find(
+            (service) => service.serviceId === action.serviceId,
+          );
+          if (existing) {
+            return {
+              ...room,
+              services: services.map((service) =>
+                service.id === existing.id
+                  ? { ...service, quantity: service.quantity + 1 }
+                  : service,
+              ),
+            };
+          }
+
+          return {
+            ...room,
+            services: [
+              ...services,
+              {
+                id: action.placedServiceId,
+                serviceId: action.serviceId,
+                quantity: 1,
+              },
+            ],
+          };
+        }),
+      };
+
+    case "addServices":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+
+          const services = [...(room.services ?? [])];
+          for (const item of action.services) {
+            const existing = services.find(
+              (service) => service.serviceId === item.serviceId,
+            );
+            if (existing) {
+              existing.quantity += item.quantity;
+            } else {
+              services.push({
+                id: item.placedServiceId,
+                serviceId: item.serviceId,
+                quantity: item.quantity,
+              });
+            }
+          }
+
+          return { ...room, services };
+        }),
+      };
+
+    case "changeServiceQuantity":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+
+          return {
+            ...room,
+            services: (room.services ?? [])
+              .map((service) =>
+                service.id === action.placedServiceId
+                  ? {
+                      ...service,
+                      quantity: Math.max(0, service.quantity + action.delta),
+                    }
+                  : service,
+              )
+              .filter((service) => service.quantity > 0),
+          };
+        }),
+      };
+
+    case "removeService":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                services: (room.services ?? []).filter(
+                  (service) => service.id !== action.placedServiceId,
                 ),
               }
             : room,

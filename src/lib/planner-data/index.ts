@@ -24,4 +24,9 @@ export const plannerCatalog: PlannerCatalog = {
   roomTemplates,
   assetTemplates,
   buildingPresets,
+  // Service reference data is imported separately from the workbook.
+  serviceTemplates: [],
+  serviceSpecialties: [],
+  serviceDepartments: [],
+  serviceCategories: [],
 };

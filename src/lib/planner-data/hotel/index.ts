@@ -23,4 +23,9 @@ export const hotelPlannerCatalog: PlannerCatalog = {
   roomTemplates: hotelRoomTemplates,
   assetTemplates: hotelAssetTemplates,
   buildingPresets: hotelBuildingPresets,
+  // Services are healthcare-only for now.
+  serviceTemplates: [],
+  serviceSpecialties: [],
+  serviceDepartments: [],
+  serviceCategories: [],
 };

@@ -14,6 +14,13 @@ import type {
   ReviewRequestInput,
   RoomCategory,
   RoomTemplate,
+  ServiceCategoryDef,
+  ServiceDepartment,
+  ServiceDepartmentType,
+  ServiceFamily,
+  ServicePriceStatus,
+  ServiceSpecialty,
+  ServiceTemplate,
   Zone,
 } from "./types";
 
@@ -39,6 +46,18 @@ type AssetRecord = Prisma.AssetTemplateGetPayload<Record<string, never>>;
 type RoomRecord = Prisma.RoomTemplateGetPayload<{
   include: { recommendedSetup: true };
 }>;
+type ServiceTemplateRecord = Prisma.ServiceTemplateGetPayload<{
+  include: { specialty: true; department: true };
+}>;
+type ServiceSpecialtyRecord = Prisma.ServiceSpecialtyGetPayload<
+  Record<string, never>
+>;
+type ServiceDepartmentRecord = Prisma.ServiceDepartmentGetPayload<
+  Record<string, never>
+>;
+type ServiceCategoryRecord = Prisma.ServiceCategoryDefGetPayload<
+  Record<string, never>
+>;
 type PresetRecord = Prisma.BuildingPresetGetPayload<{
   include: {
     floors: true;
@@ -178,10 +197,91 @@ function toRoom(row: RoomRecord): RoomTemplate {
     defaultAreaSqm: row.defaultAreaSqm,
     patientBeds: row.patientBeds,
     utilities: row.utilities as RoomTemplate["utilities"],
+    defaultServiceDepartmentCode:
+      row.defaultServiceDepartmentCode ?? undefined,
     recommendedSetup: row.recommendedSetup.map((asset) => ({
       assetId: asset.assetId,
       quantity: asset.quantity,
     })),
+  };
+}
+
+function toServiceSpecialty(row: ServiceSpecialtyRecord): ServiceSpecialty {
+  return {
+    code: row.code,
+    name: row.name,
+    serviceFamily: row.serviceFamily as ServiceFamily,
+    defaultDepartmentType:
+      row.defaultDepartmentType as ServiceDepartmentType,
+    defaultDepartmentCode: row.defaultDepartmentCode ?? undefined,
+    defaultEquipment: row.defaultEquipment ?? undefined,
+    subspecialties: row.subspecialties ?? undefined,
+    description: row.description ?? undefined,
+    commonServices: row.commonServices ?? undefined,
+    planningNotes: row.planningNotes ?? undefined,
+  };
+}
+
+function toServiceDepartment(
+  row: ServiceDepartmentRecord,
+): ServiceDepartment {
+  return {
+    code: row.code,
+    name: row.name,
+    departmentType: row.departmentType as ServiceDepartmentType,
+    serviceFamily: row.serviceFamily as ServiceFamily,
+    description: row.description ?? undefined,
+    typicalServices: row.typicalServices ?? undefined,
+    adjacencies: row.adjacencies ?? undefined,
+    notes: row.notes ?? undefined,
+  };
+}
+
+function toServiceCategory(
+  row: ServiceCategoryRecord,
+): ServiceCategoryDef {
+  return {
+    name: row.name,
+    definition: row.definition,
+    examples: row.examples ?? undefined,
+    defaultUnit: row.defaultUnit ?? undefined,
+    notes: row.notes ?? undefined,
+  };
+}
+
+function toServiceTemplate(row: ServiceTemplateRecord): ServiceTemplate {
+  return {
+    id: row.id,
+    code: row.id,
+    name: row.name,
+    category: row.category,
+    serviceFamily: row.serviceFamily as ServiceFamily,
+    specialtyCode: row.specialtyCode,
+    specialty: row.specialty.name,
+    subspecialty: row.subspecialty ?? undefined,
+    departmentCode: row.departmentCode,
+    department: row.department.name,
+    departmentType: row.departmentType as ServiceDepartmentType,
+    serviceSetting: row.serviceSetting,
+    unit: row.unit,
+    description: row.description ?? undefined,
+    durationMinutes: row.durationMinutes,
+    prepInstructions: row.prepInstructions ?? undefined,
+    planningUnit: row.planningUnit ?? undefined,
+    staffRoles: row.staffRoles ?? undefined,
+    equipmentGroup: row.equipmentGroup ?? undefined,
+    isClinical: row.isClinical,
+    isBillable: row.isBillable,
+    priceStatus: row.priceStatus as ServicePriceStatus,
+    chargeCode: row.chargeCode ?? undefined,
+    chargeAmountEgp: row.chargeAmountEgp,
+    chargeCurrency: row.chargeCurrency,
+    isRoomBased: row.isRoomBased,
+    roomCategories: row.roomCategories as RoomCategory[],
+    roomTemplateIds: row.roomTemplateIds,
+    arabicName: row.arabicName ?? undefined,
+    synonyms: row.synonyms ?? undefined,
+    dataQuality: row.dataQuality,
   };
 }
 
@@ -297,8 +397,17 @@ export async function getPlannerCatalog(
   cacheTag("planner-catalog", `planner-catalog-${vertical}`);
 
   const where = { vertical };
+  const isHealthcare = vertical === "healthcare";
 
-  const [assetRows, roomRows, presetRows] = await Promise.all([
+  const [
+    assetRows,
+    roomRows,
+    presetRows,
+    serviceRows,
+    specialtyRows,
+    departmentRows,
+    serviceCategoryRows,
+  ] = await Promise.all([
     prisma.assetTemplate.findMany({
       where,
       orderBy: { sortOrder: "asc" },
@@ -321,6 +430,28 @@ export async function getPlannerCatalog(
         },
       },
     }),
+    isHealthcare
+      ? prisma.serviceTemplate.findMany({
+          where: { vertical, isActive: true },
+          orderBy: [{ departmentCode: "asc" }, { sortOrder: "asc" }],
+          include: { specialty: true, department: true },
+        })
+      : Promise.resolve([] as ServiceTemplateRecord[]),
+    isHealthcare
+      ? prisma.serviceSpecialty.findMany({
+          orderBy: { sortOrder: "asc" },
+        })
+      : Promise.resolve([] as ServiceSpecialtyRecord[]),
+    isHealthcare
+      ? prisma.serviceDepartment.findMany({
+          orderBy: { sortOrder: "asc" },
+        })
+      : Promise.resolve([] as ServiceDepartmentRecord[]),
+    isHealthcare
+      ? prisma.serviceCategoryDef.findMany({
+          orderBy: { sortOrder: "asc" },
+        })
+      : Promise.resolve([] as ServiceCategoryRecord[]),
   ]);
 
   return {
@@ -328,5 +459,9 @@ export async function getPlannerCatalog(
     assetTemplates: assetRows.map(toAsset),
     roomTemplates: roomRows.map(toRoom),
     buildingPresets: presetRows.map(toPreset),
+    serviceTemplates: serviceRows.map(toServiceTemplate),
+    serviceSpecialties: specialtyRows.map(toServiceSpecialty),
+    serviceDepartments: departmentRows.map(toServiceDepartment),
+    serviceCategories: serviceCategoryRows.map(toServiceCategory),
   };
 }

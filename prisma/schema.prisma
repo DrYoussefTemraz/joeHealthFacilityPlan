@@ -97,19 +97,119 @@ model AssetTemplate {
 }
 
 model RoomTemplate {
-  id               String             @id
-  vertical         String             @default("healthcare")
-  name             String
-  category         String
-  description      String
-  defaultAreaSqm   Int
-  patientBeds      Int
-  utilities        String[]
-  sortOrder        Int                @default(0)
-  recommendedSetup RecommendedAsset[]
-  presetRooms      PresetRoom[]
+  id                            String             @id
+  vertical                      String             @default("healthcare")
+  name                          String
+  category                      String
+  description                   String
+  defaultAreaSqm                Int
+  patientBeds                   Int
+  utilities                     String[]
+  // Optional service profile used by the planner to narrow the service picker.
+  // Kept as a plain code rather than a foreign key because it is reference data
+  // that can be re-imported independently of the physical room catalogue.
+  defaultServiceDepartmentCode String?
+  sortOrder                     Int                @default(0)
+  recommendedSetup              RecommendedAsset[]
+  presetRooms                   PresetRoom[]
 
   @@index([category])
+  @@index([vertical])
+}
+
+// ---------------------------------------------------------------------------
+// Healthcare service catalogue
+// ---------------------------------------------------------------------------
+
+model ServiceSpecialty {
+  code                  String            @id
+  name                  String            @unique
+  serviceFamily         String
+  defaultDepartmentType String
+  defaultDepartmentCode String?
+  defaultEquipment      String?
+  subspecialties        String?
+  description           String?
+  commonServices        String?
+  planningNotes         String?
+  sortOrder             Int               @default(0)
+  services              ServiceTemplate[]
+
+  @@index([serviceFamily])
+}
+
+model ServiceDepartment {
+  code            String            @id
+  name            String            @unique
+  departmentType  String
+  serviceFamily   String
+  description     String?
+  typicalServices String?
+  adjacencies     String?
+  notes           String?
+  sortOrder       Int               @default(0)
+  services        ServiceTemplate[]
+
+  @@index([departmentType])
+  @@index([serviceFamily])
+}
+
+model ServiceCategoryDef {
+  name        String            @id
+  definition  String
+  examples    String?
+  defaultUnit String?
+  notes       String?
+  sortOrder   Int               @default(0)
+  services    ServiceTemplate[]
+}
+
+model ServiceTemplate {
+  id               String  @id // Workbook service code.
+  vertical         String  @default("healthcare")
+  name             String
+  category         String
+  serviceFamily    String
+  specialtyCode    String
+  subspecialty     String?
+  departmentCode   String
+  departmentType   String
+  serviceSetting   String
+  unit             String
+  description      String?
+  durationMinutes  Int?
+  prepInstructions String?
+  planningUnit     String?
+  staffRoles       String?
+  equipmentGroup   String?
+  isClinical       Boolean
+  isBillable       Boolean
+  priceStatus      String
+  chargeCode       String?
+  // Workbook prices are whole Egyptian pounds, not cents.
+  chargeAmountEgp  Int?
+  chargeCurrency   String  @default("EGP")
+  isActive         Boolean @default(true)
+  source           String?
+  arabicName       String?
+  synonyms         String?
+  dataQuality      String
+
+  // Planner relevance
+  roomCategories   String[] // RoomCategory values.
+  roomTemplateIds  String[] // Exact room template IDs where a precise mapping is known.
+  isRoomBased      Boolean  @default(true)
+
+  sortOrder        Int      @default(0)
+
+  specialty   ServiceSpecialty  @relation(fields: [specialtyCode], references: [code], onDelete: Restrict)
+  department  ServiceDepartment @relation(fields: [departmentCode], references: [code], onDelete: Restrict)
+  categoryDef ServiceCategoryDef @relation(fields: [category], references: [name], onDelete: Restrict)
+
+  @@index([departmentCode])
+  @@index([specialtyCode])
+  @@index([category])
+  @@index([isRoomBased])
   @@index([vertical])
 }
 

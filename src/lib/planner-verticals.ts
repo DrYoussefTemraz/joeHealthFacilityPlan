@@ -34,7 +34,7 @@ export const plannerVerticals: Record<
     eyebrow: "Interactive planning tool",
     title: "Build a virtual hospital",
     description:
-      "Add rooms floor by floor, then equip each one with the devices, equipment, medical furniture, non-medical furniture and machines it needs. The building, totals and bill of materials update as you go.",
+      "Add rooms floor by floor, equip each one with the devices, equipment and furniture it needs, and assign the clinical and support services delivered there. The building, totals, service schedule and bill of materials update as you go.",
     steps: [
       {
         title: "Add rooms",
@@ -42,14 +42,14 @@ export const plannerVerticals: Record<
           "Pick a hospital room type from the dropdown on any floor, from ICU bays and operating rooms to labs, pharmacies and plant rooms.",
       },
       {
-        title: "Equip every room",
+        title: "Equip and staff every room",
         description:
-          "Choose from five item groups — devices, equipment, medical furniture, non-medical furniture and machines — filtered to what fits that room.",
+          "Choose from five equipment groups, then set a service department profile and add compatible services with their unit, duration and EGP charge.",
       },
       {
         title: "Review the plan",
         description:
-          "See patient beds, floor area, utility requirements, estimated asset cost and an aggregated bill of materials as the building grows.",
+          "See patient beds, floor area, utility requirements, estimated asset cost, priced service charges and an aggregated service schedule.",
       },
     ],
     defaultBuildingName: "New virtual hospital",

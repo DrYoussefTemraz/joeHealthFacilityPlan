@@ -221,6 +221,97 @@ export interface RoomTemplate {
   patientBeds: number;
   utilities: MedicalUtility[];
   recommendedSetup: RecommendedAsset[];
+  /** Optional service profile used to narrow the room's service picker. */
+  defaultServiceDepartmentCode?: string;
+}
+
+/* Healthcare services catalogue */
+
+export type ServiceFamily =
+  | "Clinical"
+  | "Diagnostic"
+  | "Ancillary"
+  | "Administrative"
+  | "Support";
+
+export type ServicePriceStatus = "Priced" | "Unpriced" | "Not Billable";
+
+export type ServiceDepartmentType =
+  | "OPD"
+  | "IPD"
+  | "ER"
+  | "Day Case"
+  | "Diagnostic"
+  | "Ancillary"
+  | "PAD"
+  | "Support"
+  | "Home Care"
+  | "Telemedicine";
+
+export interface ServiceSpecialty {
+  code: string;
+  name: string;
+  serviceFamily: ServiceFamily;
+  defaultDepartmentType: ServiceDepartmentType;
+  defaultDepartmentCode?: string;
+  defaultEquipment?: string;
+  subspecialties?: string;
+  description?: string;
+  commonServices?: string;
+  planningNotes?: string;
+}
+
+export interface ServiceDepartment {
+  code: string;
+  name: string;
+  departmentType: ServiceDepartmentType;
+  serviceFamily: ServiceFamily;
+  description?: string;
+  typicalServices?: string;
+  adjacencies?: string;
+  notes?: string;
+}
+
+export interface ServiceCategoryDef {
+  name: string;
+  definition: string;
+  examples?: string;
+  defaultUnit?: string;
+  notes?: string;
+}
+
+export interface ServiceTemplate {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+  serviceFamily: ServiceFamily;
+  specialtyCode: string;
+  specialty: string;
+  subspecialty?: string;
+  departmentCode: string;
+  department: string;
+  departmentType: ServiceDepartmentType;
+  serviceSetting: string;
+  unit: string;
+  description?: string;
+  durationMinutes: number | null;
+  prepInstructions?: string;
+  planningUnit?: string;
+  staffRoles?: string;
+  equipmentGroup?: string;
+  isClinical: boolean;
+  isBillable: boolean;
+  priceStatus: ServicePriceStatus;
+  chargeCode?: string;
+  chargeAmountEgp: number | null;
+  chargeCurrency: string;
+  isRoomBased: boolean;
+  roomCategories: RoomCategory[];
+  roomTemplateIds: string[];
+  arabicName?: string;
+  synonyms?: string;
+  dataQuality: string;
 }
 
 export interface AssetTemplate {
@@ -267,6 +358,10 @@ export interface PlannerCatalog {
   roomTemplates: RoomTemplate[];
   assetTemplates: AssetTemplate[];
   buildingPresets: BuildingPreset[];
+  serviceTemplates: ServiceTemplate[];
+  serviceSpecialties: ServiceSpecialty[];
+  serviceDepartments: ServiceDepartment[];
+  serviceCategories: ServiceCategoryDef[];
 }
 
 export interface Floor {
@@ -282,6 +377,13 @@ export interface PlacedAsset {
   quantity: number;
 }
 
+export interface PlacedService {
+  /** Instance id, unique inside the building plan. */
+  id: string;
+  serviceId: string;
+  quantity: number;
+}
+
 export interface PlacedRoom {
   id: string;
   templateId: string;
@@ -289,6 +391,9 @@ export interface PlacedRoom {
   floorId: string;
   areaSqm: number;
   assets: PlacedAsset[];
+  services: PlacedService[];
+  /** Optional service department used to narrow the room's service list. */
+  serviceDepartmentCode?: string;
 }
 
 /** The client-side building state. Designed to be POSTed to an API later. */

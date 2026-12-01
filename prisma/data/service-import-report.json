@@ -1,0 +1,14 @@
+{
+  "workbook": "D:\\programming\\JoeHealthPlan\\prisma\\data\\Youssef-Implementation-Template-healthcare-services.xlsx",
+  "generatedAt": "2026-12-01T11:54:57.391Z",
+  "counts": {
+    "specialties": 65,
+    "departments": 139,
+    "categories": 15,
+    "services": 2516,
+    "roomBased": 2206,
+    "nonRoomBased": 310,
+    "unmappedRoomServices": 0
+  },
+  "unmappedRoomServices": []
+}

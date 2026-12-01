@@ -7,18 +7,35 @@ import {
   assetCategoryLabels,
   medicalUtilityLabels,
   roomCategoryLabels,
+  servicePriceStatusLabels,
+  servicePriceStatusVariants,
 } from "@/components/labels";
-import { formatArea, formatCurrency } from "@/lib/format";
+import {
+  formatArea,
+  formatCurrency,
+  formatDuration,
+  formatEgp,
+} from "@/lib/format";
 import {
   createAssetMap,
+  createServiceMap,
   getAssetCategoryOrder,
+  getCompatibleServices,
   getRecommendedAssets,
   getRoomAssetCost,
   getRoomAssetQuantity,
 } from "@/lib/planner";
-import type { AssetTemplate, PlacedAsset, PlannerCatalog, PlacedRoom, RoomTemplate } from "@/lib/types";
+import type {
+  AssetTemplate,
+  PlacedAsset,
+  PlacedRoom,
+  PlannerCatalog,
+  RoomTemplate,
+  ServiceTemplate,
+} from "@/lib/types";
 
 import { AssetPicker } from "./asset-picker";
+import { ServicePicker } from "./service-picker";
 
 type RoomCardProps = {
   room: PlacedRoom;
@@ -31,11 +48,21 @@ type RoomCardProps = {
   onRemoveAsset: (placedAssetId: string) => void;
   onAddRecommended: () => void;
   onAddRecommendedItem: (assetId: string, quantity: number) => void;
+  onServiceDepartmentChange: (departmentCode?: string) => void;
+  onAddService: (serviceId: string) => void;
+  onChangeServiceQuantity: (placedServiceId: string, delta: number) => void;
+  onRemoveService: (placedServiceId: string) => void;
 };
 
 type AssetRow = {
   placed: PlacedAsset;
   asset: AssetTemplate;
+};
+
+type ServiceRow = {
+  placedServiceId: string;
+  quantity: number;
+  service: ServiceTemplate;
 };
 
 export function RoomCard({
@@ -49,12 +76,75 @@ export function RoomCard({
   onRemoveAsset,
   onAddRecommended,
   onAddRecommendedItem,
+  onServiceDepartmentChange,
+  onAddService,
+  onChangeServiceQuantity,
+  onRemoveService,
 }: RoomCardProps) {
   const assetMap = useMemo(() => createAssetMap(catalog), [catalog]);
+  const serviceMap = useMemo(() => createServiceMap(catalog), [catalog]);
+  const compatibleServices = useMemo(
+    () => getCompatibleServices(catalog, template),
+    [catalog, template],
+  );
   const recommended = useMemo(
     () => getRecommendedAssets(catalog, template),
     [catalog, template],
   );
+
+  const serviceRows: ServiceRow[] = (room.services ?? [])
+    .flatMap((placed) => {
+      const service = serviceMap.get(placed.serviceId);
+      return service
+        ? [{ placedServiceId: placed.id, quantity: placed.quantity, service }]
+        : [];
+    })
+    .sort(
+      (a, b) =>
+        a.service.category.localeCompare(b.service.category) ||
+        a.service.name.localeCompare(b.service.name),
+    );
+  const serviceUnits = serviceRows.reduce(
+    (total, row) => total + row.quantity,
+    0,
+  );
+  const serviceChargeEgp = serviceRows.reduce(
+    (total, row) =>
+      total +
+      (row.service.priceStatus === "Priced"
+        ? (row.service.chargeAmountEgp ?? 0) * row.quantity
+        : 0),
+    0,
+  );
+  const placedServiceIds = new Set(
+    (room.services ?? []).map((service) => service.serviceId),
+  );
+  const departmentOptions = useMemo(() => {
+    const codes = new Set(
+      compatibleServices.map((service) => service.departmentCode),
+    );
+    const options = catalog.serviceDepartments
+      .filter((department) => codes.has(department.code))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (
+      room.serviceDepartmentCode &&
+      !options.some(
+        (department) => department.code === room.serviceDepartmentCode,
+      )
+    ) {
+      const current = catalog.serviceDepartments.find(
+        (department) => department.code === room.serviceDepartmentCode,
+      );
+      if (current) {
+        return [current, ...options];
+      }
+    }
+    return options;
+  }, [
+    catalog.serviceDepartments,
+    compatibleServices,
+    room.serviceDepartmentCode,
+  ]);
   const [showAllUtilities, setShowAllUtilities] = useState(false);
   const visibleUtilities = showAllUtilities
     ? template.utilities
@@ -113,6 +203,11 @@ export function RoomCard({
             ? "No beds"
             : `${template.patientBeds} ${template.patientBeds === 1 ? "bed" : "beds"}`}
         </Badge>
+        {catalog.vertical === "healthcare" && serviceUnits > 0 ? (
+          <Badge variant="brand">
+            {serviceUnits} {serviceUnits === 1 ? "service" : "services"}
+          </Badge>
+        ) : null}
         {visibleUtilities.map((utility) => (
           <Badge key={utility} variant="neutral">
             {medicalUtilityLabels[utility]}
@@ -238,6 +333,129 @@ export function RoomCard({
         onAddRecommended={onAddRecommended}
         onAddRecommendedItem={onAddRecommendedItem}
       />
+
+      {catalog.vertical === "healthcare" ? (
+        <div className="mt-4 rounded-xl border border-border bg-background">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+            <p className="text-xs font-semibold">Services</p>
+            <p className="text-xs text-muted-foreground">
+              {serviceUnits} {serviceUnits === 1 ? "unit" : "units"} ·{" "}
+              <span className="font-medium text-foreground">
+                {formatEgp(serviceChargeEgp)}
+              </span>
+            </p>
+          </div>
+
+          <div className="space-y-3 p-3">
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                Service department profile
+              </span>
+              <select
+                value={room.serviceDepartmentCode ?? ""}
+                onChange={(event) =>
+                  onServiceDepartmentChange(
+                    event.currentTarget.value || undefined,
+                  )
+                }
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <option value="">All compatible services</option>
+                {departmentOptions.map((department) => (
+                  <option key={department.code} value={department.code}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {serviceRows.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+                No services selected. Choose a department profile, then add
+                services below.
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                {serviceRows.map(({ placedServiceId, quantity, service }) => (
+                  <li
+                    key={placedServiceId}
+                    className="rounded-lg px-2 py-1.5 transition-colors hover:bg-muted"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium">
+                          {service.name}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                          <Badge
+                            variant={
+                              servicePriceStatusVariants[service.priceStatus]
+                            }
+                          >
+                            {servicePriceStatusLabels[service.priceStatus]}
+                          </Badge>
+                          <span>{service.unit}</span>
+                          <span>
+                            {formatDuration(service.durationMinutes ?? 0)}
+                          </span>
+                          {service.priceStatus === "Priced" &&
+                          service.chargeAmountEgp !== null ? (
+                            <span className="font-medium text-foreground">
+                              {formatEgp(service.chargeAmountEgp)} / unit
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeServiceQuantity(placedServiceId, -1)
+                          }
+                          aria-label={`Decrease ${service.name} in ${room.name}`}
+                          className="grid size-6 place-items-center rounded-md border border-border transition-colors hover:bg-background"
+                        >
+                          −
+                        </button>
+                        <span className="w-5 text-center text-xs font-medium">
+                          {quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeServiceQuantity(placedServiceId, 1)
+                          }
+                          aria-label={`Increase ${service.name} in ${room.name}`}
+                          className="grid size-6 place-items-center rounded-md border border-border transition-colors hover:bg-background"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveService(placedServiceId)}
+                          aria-label={`Remove ${service.name} from ${room.name}`}
+                          className="grid size-6 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:border-crit hover:text-crit"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <ServicePicker
+              key={room.serviceDepartmentCode ?? "all"}
+              room={template}
+              departmentCode={room.serviceDepartmentCode}
+              catalog={catalog}
+              placedServiceIds={placedServiceIds}
+              onAddService={onAddService}
+            />
+          </div>
+        </div>
+      ) : null}
     </article>
   );
 }

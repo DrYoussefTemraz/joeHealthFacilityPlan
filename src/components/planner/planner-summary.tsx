@@ -3,14 +3,23 @@ import {
   assetCategoryLabels,
   medicalUtilityLabels,
 } from "@/components/labels";
-import { formatArea, formatCurrency } from "@/lib/format";
-import type { BuildingSummary } from "@/lib/planner";
+import {
+  formatArea,
+  formatCurrency,
+  formatDuration,
+  formatEgp,
+} from "@/lib/format";
+import type { BuildingSummary, ServiceSummary } from "@/lib/planner";
 
 type PlannerSummaryProps = {
   summary: BuildingSummary;
+  serviceSummary?: ServiceSummary;
 };
 
-export function PlannerSummary({ summary }: PlannerSummaryProps) {
+export function PlannerSummary({
+  summary,
+  serviceSummary,
+}: PlannerSummaryProps) {
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-border bg-card p-5">
@@ -56,6 +65,55 @@ export function PlannerSummary({ summary }: PlannerSummaryProps) {
           </p>
         </div>
       </section>
+
+      {serviceSummary ? (
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-sm font-semibold">Services</h2>
+
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+            <div>
+              <dt className="text-xs text-muted-foreground">Service units</dt>
+              <dd className="mt-0.5 text-lg font-semibold">
+                {serviceSummary.serviceUnits}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                Distinct services
+              </dt>
+              <dd className="mt-0.5 text-lg font-semibold">
+                {serviceSummary.distinctServices}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Clinical units</dt>
+              <dd className="mt-0.5 text-lg font-semibold">
+                {serviceSummary.clinicalUnits}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Planned time</dt>
+              <dd className="mt-0.5 text-lg font-semibold">
+                {formatDuration(serviceSummary.totalDurationMinutes)}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-4 rounded-xl bg-brand-soft p-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              Priced service charges
+            </p>
+            <p className="mt-1 text-xl font-semibold">
+              {formatEgp(serviceSummary.chargeEgp)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {serviceSummary.pricedUnits} priced ·{" "}
+              {serviceSummary.unpricedUnits} unpriced ·{" "}
+              {serviceSummary.notBillableUnits} not billable
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="text-sm font-semibold">By category</h2>

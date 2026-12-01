@@ -5,6 +5,8 @@ import { useEffect, useMemo, useReducer, useState } from "react";
 import {
   calculateBillOfMaterials,
   calculateBuildingSummary,
+  calculateServiceSchedule,
+  calculateServiceSummary,
   createRoomMap,
   getRecommendedAssets,
 } from "@/lib/planner";
@@ -24,8 +26,10 @@ import {
 } from "./building-reducer";
 import { FloorCard } from "./floor-card";
 import { PlannerSummary } from "./planner-summary";
+import { ServiceSchedule } from "./service-schedule";
 
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 3;
+const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3]);
 
 function createId(prefix: string): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -44,6 +48,54 @@ function isBuildingPlan(value: unknown): value is BuildingPlan {
     Array.isArray(candidate.floors) &&
     Array.isArray(candidate.rooms)
   );
+}
+
+/**
+ * Version 1 plans have no services. Normalize every room so the rest of the
+ * planner can treat the service arrays as always present.
+ */
+function migrateServiceDepartment(
+  room: PlacedRoom,
+  version: number,
+): string | undefined {
+  const existing =
+    typeof room.serviceDepartmentCode === "string" &&
+    room.serviceDepartmentCode.length > 0
+      ? room.serviceDepartmentCode
+      : undefined;
+
+  // Before version 3, CCU had no services of its own and the burn unit was
+  // pinned to ICU, which hid burn-specific services. Normalize those saved
+  // rooms once during migration.
+  if (version < 3) {
+    if (room.templateId === "burn-unit-room") {
+      return undefined;
+    }
+    if (room.templateId === "ccu-bay" && existing === "CCU") {
+      return "ICU";
+    }
+  }
+
+  return existing;
+}
+
+function migrateBuildingPlan(
+  value: unknown,
+  version: number,
+): BuildingPlan | null {
+  if (!isBuildingPlan(value)) {
+    return null;
+  }
+
+  return {
+    ...value,
+    rooms: value.rooms.map((room) => ({
+      ...room,
+      assets: Array.isArray(room.assets) ? room.assets : [],
+      services: Array.isArray(room.services) ? room.services : [],
+      serviceDepartmentCode: migrateServiceDepartment(room, version),
+    })),
+  };
 }
 
 type BuildingPlannerProps = {
@@ -79,6 +131,14 @@ export function BuildingPlanner({
     () => calculateBillOfMaterials(building, catalog),
     [building, catalog],
   );
+  const serviceSummary = useMemo(
+    () => calculateServiceSummary(building, catalog),
+    [building, catalog],
+  );
+  const serviceSchedule = useMemo(
+    () => calculateServiceSchedule(building, catalog),
+    [building, catalog],
+  );
 
   useEffect(() => {
     try {
@@ -88,11 +148,13 @@ export function BuildingPlanner({
           version?: number;
           building?: unknown;
         };
-        if (
-          parsed.version === STORAGE_VERSION &&
-          isBuildingPlan(parsed.building)
-        ) {
-          dispatch({ type: "replace", building: parsed.building });
+        const migrated =
+          typeof parsed.version === "number" &&
+          SUPPORTED_STORAGE_VERSIONS.has(parsed.version)
+            ? migrateBuildingPlan(parsed.building, parsed.version)
+            : null;
+        if (migrated) {
+          dispatch({ type: "replace", building: migrated });
         }
       }
     } catch {
@@ -140,6 +202,8 @@ export function BuildingPlanner({
         floorId: floor.id,
         areaSqm: template.defaultAreaSqm,
         assets: [],
+        services: [],
+        serviceDepartmentCode: template.defaultServiceDepartmentCode,
       },
     });
     setStatus(`Added ${name} to ${floor.name}.`);
@@ -167,10 +231,15 @@ export function BuildingPlanner({
   }
 
   function removeRoom(room: PlacedRoom) {
-    const itemCount = room.assets.reduce(
+    const assetCount = room.assets.reduce(
       (total, asset) => total + asset.quantity,
       0,
     );
+    const serviceCount = (room.services ?? []).reduce(
+      (total, service) => total + service.quantity,
+      0,
+    );
+    const itemCount = assetCount + serviceCount;
     if (
       itemCount > 0 &&
       !window.confirm(
@@ -243,6 +312,28 @@ export function BuildingPlanner({
     setStatus(`Added the recommended setup to ${room.name}.`);
   }
 
+  function addService(roomId: string, serviceId: string) {
+    dispatch({
+      type: "addService",
+      roomId,
+      serviceId,
+      placedServiceId: createId("service"),
+    });
+  }
+
+  function changeServiceQuantity(
+    roomId: string,
+    placedServiceId: string,
+    delta: number,
+  ) {
+    dispatch({
+      type: "changeServiceQuantity",
+      roomId,
+      placedServiceId,
+      delta,
+    });
+  }
+
   function loadExample(presetId: string) {
     const preset = catalog.buildingPresets.find(
       (candidate: BuildingPreset) => candidate.id === presetId,
@@ -301,6 +392,8 @@ export function BuildingPlanner({
             floors[presetRoom.floorIndex]?.id ?? floors[0]?.id ?? "",
           areaSqm: template.defaultAreaSqm,
           assets,
+          services: [],
+          serviceDepartmentCode: template.defaultServiceDepartmentCode,
         },
       ];
     });
@@ -419,6 +512,18 @@ export function BuildingPlanner({
               }
               onAddRecommended={addRecommended}
               onAddRecommendedItem={addRecommendedItem}
+              onServiceDepartmentChange={(roomId, departmentCode) =>
+                dispatch({
+                  type: "setServiceDepartment",
+                  roomId,
+                  departmentCode,
+                })
+              }
+              onAddService={addService}
+              onChangeServiceQuantity={changeServiceQuantity}
+              onRemoveService={(roomId, placedServiceId) =>
+                dispatch({ type: "removeService", roomId, placedServiceId })
+              }
             />
           ))}
 
@@ -432,11 +537,19 @@ export function BuildingPlanner({
         </div>
 
         <aside className="lg:sticky lg:top-24">
-          <PlannerSummary summary={summary} />
+          <PlannerSummary
+            summary={summary}
+            serviceSummary={
+              catalog.vertical === "healthcare" ? serviceSummary : undefined
+            }
+          />
         </aside>
       </div>
 
       <BillOfMaterials rows={billOfMaterials} />
+      {catalog.vertical === "healthcare" ? (
+        <ServiceSchedule rows={serviceSchedule} />
+      ) : null}
 
       <p aria-live="polite" className="sr-only">
         {status}

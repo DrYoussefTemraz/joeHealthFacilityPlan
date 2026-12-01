@@ -7,6 +7,7 @@ import {
   hotelPlannerCatalog,
   plannerCatalog,
 } from "../src/lib/planner-data";
+import { ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT } from "../src/lib/planner-data/service-room-map";
 import type { AssetTemplate } from "../src/lib/types";
 
 const prisma = new PrismaClient();
@@ -364,6 +365,8 @@ async function seedCatalog() {
             defaultAreaSqm: room.defaultAreaSqm,
             patientBeds: room.patientBeds,
             utilities: room.utilities,
+            defaultServiceDepartmentCode:
+              ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT[room.id] || null,
             sortOrder: index,
           })),
         });

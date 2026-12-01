@@ -8,6 +8,7 @@ import type {
   ProjectCategory,
   ProjectPhase,
   RoomCategory,
+  ServicePriceStatus,
   ZoneCondition,
 } from "@/lib/types";
 
@@ -146,6 +147,21 @@ export const assetInstallationLabels: Record<AssetInstallation, string> = {
   fixed: "Fixed",
   "wall-mounted": "Wall mounted",
   "ceiling-mounted": "Ceiling mounted",
+};
+
+export const servicePriceStatusLabels: Record<ServicePriceStatus, string> = {
+  Priced: "Priced",
+  Unpriced: "Unpriced",
+  "Not Billable": "Not billable",
+};
+
+export const servicePriceStatusVariants: Record<
+  ServicePriceStatus,
+  BadgeVariant
+> = {
+  Priced: "good",
+  Unpriced: "warn",
+  "Not Billable": "neutral",
 };
 
 export const medicalUtilityLabels: Record<MedicalUtility, string> = {
