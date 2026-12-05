@@ -16,7 +16,10 @@ export function BuildingSummaryCard({ summary }: BuildingSummaryCardProps) {
         <SummaryStat label="Floors" value={summary.floorCount} />
         <SummaryStat label="Rooms" value={summary.roomCount} />
         <SummaryStat label="Beds" value={summary.patientBeds} />
-        <SummaryStat label="Floor area" value={formatArea(summary.areaSqm)} />
+        <SummaryStat
+          label="Net room area"
+          value={formatArea(summary.areaSqm)}
+        />
       </dl>
 
       <div className="mt-4 rounded-xl bg-brand-soft p-3">

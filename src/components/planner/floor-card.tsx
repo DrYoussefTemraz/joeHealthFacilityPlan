@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 
-import { roomCategoryLabels } from "@/components/labels";
+import { Badge } from "@/components/badge";
+import { floorKindLabels, roomCategoryLabels } from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
@@ -10,6 +11,7 @@ import { formatArea } from "@/lib/format";
 import { getRoomCategoryOrder, type PlannerLookups } from "@/lib/planner";
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
 
+import { FloorSettings } from "./floor/floor-settings";
 import type { BuildingPlanActions } from "./hooks/use-building-plan";
 import { RoomCard } from "./room/room-card";
 
@@ -47,7 +49,10 @@ export function FloorCard({
     [catalog.roomTemplates, catalog.vertical],
   );
 
-  const floorArea = rooms.reduce((total, room) => total + room.areaSqm, 0);
+  const netRoomArea = rooms.reduce(
+    (total, room) => total + room.areaSqm,
+    0,
+  );
   const floorBeds = rooms.reduce(
     (total, room) =>
       total + (lookups.roomMap.get(room.templateId)?.patientBeds ?? 0),
@@ -66,17 +71,40 @@ export function FloorCard({
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">{floor.name}</h2>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={floor.name}
+              onChange={(event) =>
+                actions.updateFloor(floor.id, {
+                  name: event.currentTarget.value,
+                })
+              }
+              className="min-w-0 max-w-full rounded-md border border-transparent bg-transparent px-0.5 py-0 text-base font-semibold outline-none transition-colors hover:border-border focus:border-border focus-visible:ring-2 focus-visible:ring-brand"
+              aria-label="Floor name"
+            />
+            <Badge variant="neutral">{floorKindLabels[floor.kind]}</Badge>
+            {!floor.countsTowardGfa ? (
+              <Badge variant="warn">Not in GFA</Badge>
+            ) : null}
+          </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {rooms.length} {rooms.length === 1 ? "room" : "rooms"} ·{" "}
-            {formatArea(floorArea)} · {floorBeds}{" "}
+            {rooms.length} {rooms.length === 1 ? "room" : "rooms"} · net{" "}
+            {formatArea(netRoomArea)} · gross{" "}
+            {formatArea(floor.grossAreaSqm)} · {floorBeds}{" "}
             {floorBeds === 1 ? "bed" : "beds"}
             {catalog.vertical === "healthcare" ? (
               <>
                 {" "}
                 · {floorServices}{" "}
                 {floorServices === 1 ? "service" : "services"}
+              </>
+            ) : null}
+            {floor.kind === "parking" ? (
+              <>
+                {" "}
+                · {floor.parkingSpaces ?? 0}{" "}
+                {floor.parkingSpaces === 1 ? "space" : "spaces"}
               </>
             ) : null}
           </p>
@@ -89,33 +117,48 @@ export function FloorCard({
             </Button>
           ) : null}
 
-          <Select
-            value=""
-            onChange={(event) => {
-              const templateId = event.currentTarget.value;
-              if (templateId) {
-                onAddRoom(templateId);
-              }
-            }}
-            placeholder="+ Add room…"
-            groups={groups.map((group) => ({
-              label: roomCategoryLabels[group.category],
-              options: group.rooms.map((room) => ({
-                value: room.id,
-                label: room.name,
-              })),
-            }))}
-            fullWidth={false}
-            className="rounded-full py-2 text-xs font-semibold"
-            aria-label={`Add room to ${floor.name}`}
-          />
+          {floor.kind !== "parking" ? (
+            <Select
+              value=""
+              onChange={(event) => {
+                const templateId = event.currentTarget.value;
+                if (templateId) {
+                  onAddRoom(templateId);
+                }
+              }}
+              placeholder="+ Add room…"
+              groups={groups.map((group) => ({
+                label: roomCategoryLabels[group.category],
+                options: group.rooms.map((room) => ({
+                  value: room.id,
+                  label: room.name,
+                })),
+              }))}
+              fullWidth={false}
+              className="rounded-full py-2 text-xs font-semibold"
+              aria-label={`Add room to ${floor.name}`}
+            />
+          ) : null}
         </div>
       </div>
 
+      <FloorSettings
+        floor={floor}
+        netRoomAreaSqm={netRoomArea}
+        onChange={(patch) => actions.updateFloor(floor.id, patch)}
+      />
+
       {rooms.length === 0 ? (
-        <EmptyState className="mt-5 p-6 text-sm">
-          This floor is empty. Choose a room type from the dropdown to start.
-        </EmptyState>
+        floor.kind === "parking" ? (
+          <EmptyState className="mt-5 p-6 text-sm">
+            Parking floor. Set the gross area and parking spaces above. Room
+            planning is not used on parking floors.
+          </EmptyState>
+        ) : (
+          <EmptyState className="mt-5 p-6 text-sm">
+            This floor is empty. Choose a room type from the dropdown to start.
+          </EmptyState>
+        )
       ) : (
         <div className="mt-5 grid gap-4 xl:grid-cols-2">
           {rooms.map((room) => {

@@ -1,0 +1,154 @@
+"use client";
+
+import { Badge } from "@/components/badge";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { formatArea } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import type { Floor, FloorKind, FloorPatch } from "@/lib/types";
+
+type FloorSettingsProps = {
+  floor: Floor;
+  netRoomAreaSqm: number;
+  onChange: (patch: FloorPatch) => void;
+};
+
+const floorKindOptions: Array<{ value: FloorKind; label: string }> = [
+  { value: "parking", label: "Parking" },
+  { value: "basement", label: "Basement" },
+  { value: "ground", label: "Ground" },
+  { value: "upper", label: "Upper floor" },
+];
+
+function toNonNegativeNumber(value: string): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
+export function FloorSettings({
+  floor,
+  netRoomAreaSqm,
+  onChange,
+}: FloorSettingsProps) {
+  const unallocatedAreaSqm = floor.grossAreaSqm - netRoomAreaSqm;
+  const grossAreaBelowRoomArea =
+    netRoomAreaSqm > 0 && floor.grossAreaSqm < netRoomAreaSqm;
+
+  return (
+    <div className="mt-4 rounded-xl border border-border bg-muted/30 p-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Field label="Floor type">
+          <Select
+            value={floor.kind}
+            onChange={(event) =>
+              onChange({ kind: event.currentTarget.value as FloorKind })
+            }
+            options={floorKindOptions}
+            aria-label={`Floor type for ${floor.name}`}
+          />
+        </Field>
+
+        <Field label="Level">
+          <Input
+            type="number"
+            step={1}
+            inputMode="numeric"
+            value={floor.level}
+            onChange={(event) =>
+              onChange({
+                level: Number(event.currentTarget.value) || 0,
+              })
+            }
+            aria-label={`Level for ${floor.name}`}
+          />
+        </Field>
+
+        <Field label="Gross floor area (m²)">
+          <Input
+            type="number"
+            min={0}
+            step={1}
+            inputMode="decimal"
+            value={floor.grossAreaSqm}
+            onChange={(event) =>
+              onChange({
+                grossAreaSqm: toNonNegativeNumber(
+                  event.currentTarget.value,
+                ),
+              })
+            }
+            aria-label={`Gross floor area for ${floor.name}`}
+          />
+        </Field>
+
+        {floor.kind === "parking" ? (
+          <Field label="Parking spaces">
+            <Input
+              type="number"
+              min={0}
+              step={1}
+              inputMode="numeric"
+              value={floor.parkingSpaces ?? 0}
+              onChange={(event) =>
+                onChange({
+                  parkingSpaces: toNonNegativeNumber(
+                    event.currentTarget.value,
+                  ),
+                })
+              }
+              aria-label={`Parking spaces on ${floor.name}`}
+            />
+          </Field>
+        ) : null}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 font-medium">
+          <input
+            type="checkbox"
+            checked={floor.countsTowardGfa}
+            onChange={(event) =>
+              onChange({ countsTowardGfa: event.currentTarget.checked })
+            }
+            className="h-4 w-4 rounded border-border accent-brand"
+          />
+          Counts toward allowed GFA
+        </label>
+
+        <span>
+          Net room area:{" "}
+          <span className="font-semibold text-foreground">
+            {formatArea(netRoomAreaSqm)}
+          </span>
+        </span>
+        <span>
+          Unallocated:{" "}
+          <span
+            className={cn(
+              "font-semibold",
+              unallocatedAreaSqm < 0 ? "text-crit" : "text-foreground",
+            )}
+          >
+            {formatArea(unallocatedAreaSqm)}
+          </span>
+        </span>
+
+        {grossAreaBelowRoomArea ? (
+          <Badge variant="warn">Gross area is below room area</Badge>
+        ) : null}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto"
+          disabled={netRoomAreaSqm <= 0}
+          onClick={() => onChange({ grossAreaSqm: netRoomAreaSqm })}
+        >
+          Use room area
+        </Button>
+      </div>
+    </div>
+  );
+}

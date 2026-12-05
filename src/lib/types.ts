@@ -364,11 +364,31 @@ export interface PlannerCatalog {
   serviceCategories: ServiceCategoryDef[];
 }
 
+export type FloorKind = "parking" | "basement" | "ground" | "upper";
+
+export interface SitePlan {
+  /** Total land available to the project, in square metres. */
+  landAreaSqm: number;
+  /** Building area permitted by the planning authority, in square metres. */
+  allowedBuildingAreaSqm: number;
+  /** Additional future-extension allowance as a percentage of the allowed area. */
+  futureExtensionPercent: number;
+}
+
 export interface Floor {
   id: string;
   name: string;
   level: number;
+  kind: FloorKind;
+  /** Gross floor area including circulation, walls, stairs, lifts and MEP. */
+  grossAreaSqm: number;
+  /** Whether this floor counts toward the government-allowed building area. */
+  countsTowardGfa: boolean;
+  /** Optional parking-space count for parking floors. */
+  parkingSpaces?: number;
 }
+
+export type FloorPatch = Partial<Omit<Floor, "id">>;
 
 export interface PlacedAsset {
   /** Instance id, unique inside the building plan. */
@@ -399,6 +419,7 @@ export interface PlacedRoom {
 /** The client-side building state. Designed to be POSTed to an API later. */
 export interface BuildingPlan {
   name: string;
+  site: SitePlan;
   floors: Floor[];
   rooms: PlacedRoom[];
 }

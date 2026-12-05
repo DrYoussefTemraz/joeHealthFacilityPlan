@@ -4,7 +4,14 @@ import { useEffect, useReducer, useState } from "react";
 
 import { createId } from "@/lib/id";
 import type { RecommendedAssetView } from "@/lib/planner";
-import type { BuildingPlan, Floor, RoomTemplate } from "@/lib/types";
+import type {
+  BuildingPlan,
+  Floor,
+  FloorKind,
+  FloorPatch,
+  RoomTemplate,
+  SitePlan,
+} from "@/lib/types";
 
 import {
   buildingReducer,
@@ -41,7 +48,9 @@ function plannerReducer(
 
 export type BuildingPlanActions = {
   renameBuilding: (name: string) => void;
-  addFloor: () => void;
+  updateSite: (patch: Partial<SitePlan>) => void;
+  addFloor: (kind: FloorKind) => void;
+  updateFloor: (floorId: string, patch: FloorPatch) => void;
   removeFloor: (floorId: string) => void;
   addRoom: (floorId: string, template: RoomTemplate) => void;
   renameRoom: (roomId: string, name: string) => void;
@@ -107,13 +116,48 @@ export function useBuildingPlan({
     }
   }, [building, hydrated, storageKey]);
 
-  function addFloor() {
-    const nextLevel =
-      Math.max(...building.floors.map((floor) => floor.level), -1) + 1;
+  function addFloor(kind: FloorKind) {
+    const levels = building.floors.map((floor) => floor.level);
+    const minLevel = levels.length > 0 ? Math.min(...levels) : 0;
+    const maxLevel = levels.length > 0 ? Math.max(...levels) : -1;
+
+    if (
+      kind === "ground" &&
+      building.floors.some((floor) => floor.level === 0)
+    ) {
+      setStatus("A ground floor already exists.");
+      return;
+    }
+
+    let level = 0;
+    let name = "Ground floor";
+
+    switch (kind) {
+      case "ground":
+        level = 0;
+        name = "Ground floor";
+        break;
+      case "basement":
+        level = Math.min(minLevel, 0) - 1;
+        name = `Basement ${Math.abs(level)}`;
+        break;
+      case "parking":
+        level = Math.min(minLevel, 0) - 1;
+        name = `Parking ${Math.abs(level)}`;
+        break;
+      case "upper":
+        level = Math.max(maxLevel, 0) + 1;
+        name = `Level ${level}`;
+        break;
+    }
+
     const floor: Floor = {
       id: createId("floor"),
-      name: `Level ${nextLevel}`,
-      level: nextLevel,
+      name,
+      level,
+      kind,
+      grossAreaSqm: 0,
+      countsTowardGfa: true,
     };
     dispatch({ type: "addFloor", floor });
     setStatus(`Added ${floor.name}.`);
@@ -198,7 +242,10 @@ export function useBuildingPlan({
 
   const actions: BuildingPlanActions = {
     renameBuilding: (name) => dispatch({ type: "rename", name }),
+    updateSite: (patch) => dispatch({ type: "updateSite", patch }),
     addFloor,
+    updateFloor: (floorId, patch) =>
+      dispatch({ type: "updateFloor", floorId, patch }),
     removeFloor,
     addRoom,
     renameRoom: (roomId, name) =>

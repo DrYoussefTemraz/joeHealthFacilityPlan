@@ -10,11 +10,13 @@ import {
   calculateBuildingSummary,
   calculateServiceSchedule,
   calculateServiceSummary,
+  calculateSiteSummary,
   createPlannerLookups,
 } from "@/lib/planner";
 import type {
   BuildingPreset,
   Floor,
+  FloorKind,
   PlacedAsset,
   PlacedRoom,
   PlannerCatalog,
@@ -23,6 +25,7 @@ import type {
 import { BillOfMaterials } from "./bill-of-materials";
 import { FloorCard } from "./floor-card";
 import { useBuildingPlan } from "./hooks/use-building-plan";
+import { SiteSetup } from "./site/site-setup";
 import { PlannerSummary } from "./summary/planner-summary";
 import { ServiceSchedule } from "./service-schedule";
 
@@ -64,6 +67,14 @@ export function BuildingPlanner({
     () => calculateServiceSchedule(building, catalog),
     [building, catalog],
   );
+  const siteSummary = useMemo(
+    () => calculateSiteSummary(building),
+    [building],
+  );
+  const sortedFloors = useMemo(
+    () => [...building.floors].sort((a, b) => a.level - b.level),
+    [building.floors],
+  );
 
   function loadExample(presetId: string) {
     const preset = catalog.buildingPresets.find(
@@ -86,6 +97,9 @@ export function BuildingPlanner({
       id: createId("floor"),
       name,
       level: index,
+      kind: index === 0 ? "ground" : "upper",
+      grossAreaSqm: 0,
+      countsTowardGfa: true,
     }));
 
     const templateCounts = new Map<string, number>();
@@ -129,7 +143,19 @@ export function BuildingPlanner({
       ];
     });
 
-    actions.replaceBuilding({ name: preset.name, floors, rooms });
+    const floorsWithGrossArea = floors.map((floor) => ({
+      ...floor,
+      grossAreaSqm: rooms
+        .filter((room) => room.floorId === floor.id)
+        .reduce((total, room) => total + room.areaSqm, 0),
+    }));
+
+    actions.replaceBuilding({
+      name: preset.name,
+      site: building.site,
+      floors: floorsWithGrossArea,
+      rooms,
+    });
     actions.announce(`Loaded ${preset.name}.`);
   }
 
@@ -224,9 +250,15 @@ export function BuildingPlanner({
         </p>
       </div>
 
+      <SiteSetup
+        site={building.site}
+        summary={siteSummary}
+        onChange={actions.updateSite}
+      />
+
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <div className="space-y-5">
-          {building.floors.map((floor) => (
+          {sortedFloors.map((floor) => (
             <FloorCard
               key={floor.id}
               floor={floor}
@@ -247,19 +279,31 @@ export function BuildingPlanner({
             />
           ))}
 
-          <Button
-            variant="dashed"
-            size="lg"
-            className="w-full rounded-2xl"
-            onClick={actions.addFloor}
+          <select
+            value=""
+            onChange={(event) => {
+              const kind = event.currentTarget.value as FloorKind;
+              if (kind) {
+                actions.addFloor(kind);
+              }
+            }}
+            className="w-full cursor-pointer rounded-2xl border border-dashed border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground outline-none transition-colors hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
+            aria-label="Add a floor"
           >
-            + Add floor
-          </Button>
+            <option value="">+ Add floor…</option>
+            <option value="basement">Add basement floor</option>
+            <option value="parking">Add parking floor</option>
+            <option value="upper">Add upper floor</option>
+            {!building.floors.some((floor) => floor.level === 0) ? (
+              <option value="ground">Add ground floor</option>
+            ) : null}
+          </select>
         </div>
 
         <aside className="lg:sticky lg:top-24">
           <PlannerSummary
             summary={summary}
+            siteSummary={siteSummary}
             serviceSummary={
               catalog.vertical === "healthcare" ? serviceSummary : undefined
             }

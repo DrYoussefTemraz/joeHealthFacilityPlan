@@ -1,12 +1,40 @@
-import type { BuildingPlan, Floor, PlacedRoom } from "@/lib/types";
+import { EMPTY_SITE_PLAN } from "@/lib/planner/site";
+import type {
+  BuildingPlan,
+  Floor,
+  FloorPatch,
+  PlacedRoom,
+  SitePlan,
+} from "@/lib/types";
 
 export const EMPTY_BUILDING_NAME = "New virtual hospital";
 
 /** Static ids keep the first server render deterministic. */
 const DEFAULT_FLOORS: Floor[] = [
-  { id: "floor-ground", name: "Ground floor", level: 0 },
-  { id: "floor-1", name: "Level 1", level: 1 },
-  { id: "floor-2", name: "Level 2", level: 2 },
+  {
+    id: "floor-ground",
+    name: "Ground floor",
+    level: 0,
+    kind: "ground",
+    grossAreaSqm: 0,
+    countsTowardGfa: true,
+  },
+  {
+    id: "floor-1",
+    name: "Level 1",
+    level: 1,
+    kind: "upper",
+    grossAreaSqm: 0,
+    countsTowardGfa: true,
+  },
+  {
+    id: "floor-2",
+    name: "Level 2",
+    level: 2,
+    kind: "upper",
+    grossAreaSqm: 0,
+    countsTowardGfa: true,
+  },
 ];
 
 export function createEmptyBuilding(
@@ -14,6 +42,7 @@ export function createEmptyBuilding(
 ): BuildingPlan {
   return {
     name,
+    site: { ...EMPTY_SITE_PLAN },
     floors: DEFAULT_FLOORS.map((floor) => ({ ...floor })),
     rooms: [],
   };
@@ -22,7 +51,9 @@ export function createEmptyBuilding(
 export type BuildingAction =
   | { type: "replace"; building: BuildingPlan }
   | { type: "rename"; name: string }
+  | { type: "updateSite"; patch: Partial<SitePlan> }
   | { type: "addFloor"; floor: Floor }
+  | { type: "updateFloor"; floorId: string; patch: FloorPatch }
   | { type: "removeFloor"; floorId: string }
   | { type: "addRoom"; room: PlacedRoom }
   | { type: "renameRoom"; roomId: string; name: string }
@@ -89,8 +120,21 @@ export function buildingReducer(
     case "rename":
       return { ...state, name: action.name };
 
+    case "updateSite":
+      return { ...state, site: { ...state.site, ...action.patch } };
+
     case "addFloor":
       return { ...state, floors: [...state.floors, action.floor] };
+
+    case "updateFloor":
+      return {
+        ...state,
+        floors: state.floors.map((floor) =>
+          floor.id === action.floorId
+            ? { ...floor, ...action.patch }
+            : floor,
+        ),
+      };
 
     case "removeFloor": {
       const hasRooms = state.rooms.some(

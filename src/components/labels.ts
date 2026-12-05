@@ -3,6 +3,7 @@ import type {
   AssetInstallation,
   FacilityStatus,
   FacilityType,
+  FloorKind,
   MedicalUtility,
   PlannerVertical,
   ProjectCategory,
@@ -84,6 +85,13 @@ export const projectCategoryLabels: Record<ProjectCategory, string> = {
 };
 
 /* Virtual building planner labels */
+
+export const floorKindLabels: Record<FloorKind, string> = {
+  parking: "Parking",
+  basement: "Basement",
+  ground: "Ground",
+  upper: "Upper floor",
+};
 
 export const roomCategoryLabels: Record<RoomCategory, string> = {
   inpatient: "Inpatient & acute care",

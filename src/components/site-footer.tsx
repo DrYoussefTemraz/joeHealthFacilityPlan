@@ -27,7 +27,7 @@ export async function SiteFooter() {
     <footer className="mt-20 border-t border-border bg-muted">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-4">
-          <Logo />
+          <Logo variant="full" />
           <p className="max-w-xs text-sm leading-6 text-muted-foreground">
             Master planning and capital programs for healthcare facilities, from
             first concept through to commissioning.

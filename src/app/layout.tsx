@@ -23,6 +23,16 @@ export const metadata: Metadata = {
   },
   description:
     "Plan, phase and track capital projects across a healthcare facility portfolio: site capacity, functional zones, budgets and approvals.",
+  icons: {
+    icon: [
+      { url: "/joehealthplan-favicon.ico", sizes: "any" },
+      {
+        url: "/joehealthplan-favicon-32.png",
+        type: "image/png",
+        sizes: "32x32",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
