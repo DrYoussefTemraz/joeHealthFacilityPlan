@@ -3,12 +3,13 @@ import type {
   BuildingPlan,
   Floor,
   FloorKind,
+  NonRoomAreaLine,
   PlacedRoom,
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 4;
-export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4]);
+export const STORAGE_VERSION = 5;
+export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4, 5]);
 
 function isBuildingPlan(value: unknown): value is BuildingPlan {
   if (!value || typeof value !== "object") {
@@ -70,6 +71,34 @@ function normalizeSite(value: unknown): SitePlan {
       nonNegativeNumber(candidate.futureExtensionPercent),
     ),
   };
+}
+
+function normalizeNonRoomAreas(value: unknown): NonRoomAreaLine[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.map((item, index) => {
+    const candidate =
+      item && typeof item === "object"
+        ? (item as Partial<NonRoomAreaLine>)
+        : {};
+
+    return {
+      id:
+        typeof candidate.id === "string"
+          ? candidate.id
+          : `nonroom-${index}`,
+      label:
+        typeof candidate.label === "string" && candidate.label.length > 0
+          ? candidate.label
+          : "Non-room area",
+      percentOfGross: Math.min(
+        100,
+        nonNegativeNumber(candidate.percentOfGross),
+      ),
+    };
+  });
 }
 
 function inferFloorKind(level: number): FloorKind {
@@ -156,6 +185,7 @@ export function migrateBuildingPlan(
       parkingSpaces: isFiniteNumber(floor.parkingSpaces)
         ? Math.max(0, floor.parkingSpaces)
         : undefined,
+      nonRoomAreas: normalizeNonRoomAreas(floor.nonRoomAreas),
     } satisfies Floor;
   });
 

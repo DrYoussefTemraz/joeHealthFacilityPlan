@@ -3,6 +3,8 @@ import type {
   BuildingPlan,
   Floor,
   FloorPatch,
+  NonRoomAreaLine,
+  NonRoomAreaLinePatch,
   PlacedRoom,
   SitePlan,
 } from "@/lib/types";
@@ -18,6 +20,7 @@ const DEFAULT_FLOORS: Floor[] = [
     kind: "ground",
     grossAreaSqm: 0,
     countsTowardGfa: true,
+    nonRoomAreas: [],
   },
   {
     id: "floor-1",
@@ -26,6 +29,7 @@ const DEFAULT_FLOORS: Floor[] = [
     kind: "upper",
     grossAreaSqm: 0,
     countsTowardGfa: true,
+    nonRoomAreas: [],
   },
   {
     id: "floor-2",
@@ -34,6 +38,7 @@ const DEFAULT_FLOORS: Floor[] = [
     kind: "upper",
     grossAreaSqm: 0,
     countsTowardGfa: true,
+    nonRoomAreas: [],
   },
 ];
 
@@ -54,6 +59,14 @@ export type BuildingAction =
   | { type: "updateSite"; patch: Partial<SitePlan> }
   | { type: "addFloor"; floor: Floor }
   | { type: "updateFloor"; floorId: string; patch: FloorPatch }
+  | { type: "addNonRoomArea"; floorId: string; line: NonRoomAreaLine }
+  | {
+      type: "updateNonRoomArea";
+      floorId: string;
+      lineId: string;
+      patch: NonRoomAreaLinePatch;
+    }
+  | { type: "removeNonRoomArea"; floorId: string; lineId: string }
   | { type: "removeFloor"; floorId: string }
   | { type: "addRoom"; room: PlacedRoom }
   | { type: "renameRoom"; roomId: string; name: string }
@@ -132,6 +145,51 @@ export function buildingReducer(
         floors: state.floors.map((floor) =>
           floor.id === action.floorId
             ? { ...floor, ...action.patch }
+            : floor,
+        ),
+      };
+
+    case "addNonRoomArea":
+      return {
+        ...state,
+        floors: state.floors.map((floor) =>
+          floor.id === action.floorId
+            ? {
+                ...floor,
+                nonRoomAreas: [...(floor.nonRoomAreas ?? []), action.line],
+              }
+            : floor,
+        ),
+      };
+
+    case "updateNonRoomArea":
+      return {
+        ...state,
+        floors: state.floors.map((floor) =>
+          floor.id === action.floorId
+            ? {
+                ...floor,
+                nonRoomAreas: (floor.nonRoomAreas ?? []).map((line) =>
+                  line.id === action.lineId
+                    ? { ...line, ...action.patch }
+                    : line,
+                ),
+              }
+            : floor,
+        ),
+      };
+
+    case "removeNonRoomArea":
+      return {
+        ...state,
+        floors: state.floors.map((floor) =>
+          floor.id === action.floorId
+            ? {
+                ...floor,
+                nonRoomAreas: (floor.nonRoomAreas ?? []).filter(
+                  (line) => line.id !== action.lineId,
+                ),
+              }
             : floor,
         ),
       };

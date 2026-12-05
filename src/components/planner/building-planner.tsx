@@ -100,6 +100,7 @@ export function BuildingPlanner({
       kind: index === 0 ? "ground" : "upper",
       grossAreaSqm: 0,
       countsTowardGfa: true,
+      nonRoomAreas: [],
     }));
 
     const templateCounts = new Map<string, number>();

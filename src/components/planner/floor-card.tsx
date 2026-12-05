@@ -11,6 +11,7 @@ import { formatArea } from "@/lib/format";
 import { getRoomCategoryOrder, type PlannerLookups } from "@/lib/planner";
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
 
+import { FloorNonRoomAreas } from "./floor/floor-non-room-areas";
 import { FloorSettings } from "./floor/floor-settings";
 import type { BuildingPlanActions } from "./hooks/use-building-plan";
 import { RoomCard } from "./room/room-card";
@@ -146,6 +147,21 @@ export function FloorCard({
         floor={floor}
         netRoomAreaSqm={netRoomArea}
         onChange={(patch) => actions.updateFloor(floor.id, patch)}
+      />
+
+      <FloorNonRoomAreas
+        floor={floor}
+        netRoomAreaSqm={netRoomArea}
+        onAdd={(label) => actions.addNonRoomArea(floor.id, label)}
+        onUpdate={(lineId, patch) =>
+          actions.updateNonRoomArea(floor.id, lineId, patch)
+        }
+        onRemove={(lineId) =>
+          actions.removeNonRoomArea(floor.id, lineId)
+        }
+        onUseSuggestedGross={(grossAreaSqm) =>
+          actions.updateFloor(floor.id, { grossAreaSqm })
+        }
       />
 
       {rooms.length === 0 ? (

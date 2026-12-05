@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 type SummaryStatProps = {
-  label: string;
+  label: ReactNode;
   value: string | number;
 };
 

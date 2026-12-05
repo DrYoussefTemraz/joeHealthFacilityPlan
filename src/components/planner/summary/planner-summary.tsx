@@ -6,6 +6,7 @@ import type {
 
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
+import { GlossaryCard } from "./glossary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
 import { SiteCapacitySummaryCard } from "./site-capacity-summary-card";
 import { UtilitySummaryCard } from "./utility-summary-card";
@@ -28,6 +29,7 @@ export function PlannerSummary({
       {serviceSummary ? <ServiceSummaryCard summary={serviceSummary} /> : null}
       <AssetCategorySummaryCard categories={summary.categories} />
       <UtilitySummaryCard utilities={summary.utilities} />
+      <GlossaryCard />
     </div>
   );
 }

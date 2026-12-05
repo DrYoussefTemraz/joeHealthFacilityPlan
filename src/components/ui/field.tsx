@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 type FieldProps = {
-  label: string;
+  label: ReactNode;
   children: ReactNode;
   hint?: string;
   srOnly?: boolean;

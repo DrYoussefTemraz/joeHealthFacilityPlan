@@ -9,6 +9,7 @@ import type {
   Floor,
   FloorKind,
   FloorPatch,
+  NonRoomAreaLinePatch,
   RoomTemplate,
   SitePlan,
 } from "@/lib/types";
@@ -51,6 +52,13 @@ export type BuildingPlanActions = {
   updateSite: (patch: Partial<SitePlan>) => void;
   addFloor: (kind: FloorKind) => void;
   updateFloor: (floorId: string, patch: FloorPatch) => void;
+  addNonRoomArea: (floorId: string, label?: string) => void;
+  updateNonRoomArea: (
+    floorId: string,
+    lineId: string,
+    patch: NonRoomAreaLinePatch,
+  ) => void;
+  removeNonRoomArea: (floorId: string, lineId: string) => void;
   removeFloor: (floorId: string) => void;
   addRoom: (floorId: string, template: RoomTemplate) => void;
   renameRoom: (roomId: string, name: string) => void;
@@ -158,9 +166,29 @@ export function useBuildingPlan({
       kind,
       grossAreaSqm: 0,
       countsTowardGfa: true,
+      nonRoomAreas: [],
     };
     dispatch({ type: "addFloor", floor });
     setStatus(`Added ${floor.name}.`);
+  }
+
+  function addNonRoomArea(floorId: string, label = "Custom non-room area") {
+    const floor = building.floors.find((candidate) => candidate.id === floorId);
+    if (!floor) {
+      return;
+    }
+
+    const name = label.trim() || "Non-room area";
+    dispatch({
+      type: "addNonRoomArea",
+      floorId,
+      line: {
+        id: createId("nonroom"),
+        label: name,
+        percentOfGross: 0,
+      },
+    });
+    setStatus(`Added ${name} to ${floor.name}.`);
   }
 
   function removeFloor(floorId: string) {
@@ -246,6 +274,11 @@ export function useBuildingPlan({
     addFloor,
     updateFloor: (floorId, patch) =>
       dispatch({ type: "updateFloor", floorId, patch }),
+    addNonRoomArea,
+    updateNonRoomArea: (floorId, lineId, patch) =>
+      dispatch({ type: "updateNonRoomArea", floorId, lineId, patch }),
+    removeNonRoomArea: (floorId, lineId) =>
+      dispatch({ type: "removeNonRoomArea", floorId, lineId }),
     removeFloor,
     addRoom,
     renameRoom: (roomId, name) =>

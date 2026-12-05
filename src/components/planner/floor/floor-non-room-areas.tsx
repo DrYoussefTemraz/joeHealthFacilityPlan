@@ -1,0 +1,290 @@
+"use client";
+
+import { Badge } from "@/components/badge";
+import { Button } from "@/components/ui/button";
+import { GlossaryTerm } from "@/components/ui/glossary-term";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/cn";
+import { formatArea } from "@/lib/format";
+import { calculateFloorNonRoomSummary } from "@/lib/planner";
+import type {
+  Floor,
+  NonRoomAreaLinePatch,
+} from "@/lib/types";
+
+type FloorNonRoomAreasProps = {
+  floor: Floor;
+  netRoomAreaSqm: number;
+  onAdd: (label?: string) => void;
+  onUpdate: (lineId: string, patch: NonRoomAreaLinePatch) => void;
+  onRemove: (lineId: string) => void;
+  onUseSuggestedGross: (grossAreaSqm: number) => void;
+};
+
+const generalSuggestions = [
+  "Corridors",
+  "Stairs and lifts",
+  "Lobby / reception",
+  "Walls and structure",
+  "MEP and shafts",
+  "Storage / support",
+  "Other",
+];
+
+const parkingSuggestions = [
+  "Parking circulation",
+  "Ramps",
+  "Parking structure",
+  "MEP and shafts",
+  "Other",
+];
+
+function toNonNegativeNumber(value: string): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
+function formatPercentValue(value: number): string {
+  return `${new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+  }).format(value)}%`;
+}
+
+export function FloorNonRoomAreas({
+  floor,
+  netRoomAreaSqm,
+  onAdd,
+  onUpdate,
+  onRemove,
+  onUseSuggestedGross,
+}: FloorNonRoomAreasProps) {
+  const lines = floor.nonRoomAreas ?? [];
+  const suggestions =
+    floor.kind === "parking" ? parkingSuggestions : generalSuggestions;
+  const {
+    totalPercent,
+    definedAreaSqm,
+    actualUnallocatedAreaSqm,
+    actualNonRoomPercent,
+    differenceAreaSqm,
+    suggestedGrossAreaSqm,
+  } = calculateFloorNonRoomSummary(floor, netRoomAreaSqm);
+  const suggestedGross = suggestedGrossAreaSqm ?? 0;
+  const suggestedGrossRounded = Math.round(suggestedGross * 100) / 100;
+  const canEstimate = suggestedGrossAreaSqm !== null;
+
+  const status =
+    totalPercent > 100
+      ? {
+          variant: "crit" as const,
+          label: "Over 100%",
+          detail:
+            "Non-room total exceeds 100% of the floor's gross area.",
+        }
+      : floor.grossAreaSqm <= 0
+        ? {
+            variant: "neutral" as const,
+            label: "Set gross area",
+            detail:
+              "Enter the gross floor area or use the suggested gross area.",
+          }
+        : netRoomAreaSqm > floor.grossAreaSqm
+          ? {
+              variant: "warn" as const,
+              label: "Room area exceeds gross",
+              detail:
+                "Net room area is larger than the floor's gross floor area.",
+            }
+          : differenceAreaSqm > 0.5
+            ? {
+                variant: "warn" as const,
+                label: "Breakdown exceeds unallocated",
+                detail: `Defined non-room area is ${formatArea(
+                  differenceAreaSqm,
+                )} above the actual unallocated area.`,
+              }
+            : differenceAreaSqm < -0.5
+              ? {
+                  variant: "neutral" as const,
+                  label: "Unassigned area",
+                  detail: `${formatArea(
+                    Math.abs(differenceAreaSqm),
+                  )} of unallocated area is not assigned to a non-room type.`,
+                }
+              : {
+                  variant: "good" as const,
+                  label: "Breakdown matches",
+                  detail:
+                    "Defined non-room area matches the unallocated area.",
+                };
+
+  const detailClass =
+    status.variant === "crit"
+      ? "text-crit"
+      : status.variant === "warn"
+        ? "text-warn"
+        : "text-muted-foreground";
+
+  return (
+    <div className="mt-3 rounded-xl border border-border bg-background p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-xs font-semibold">
+            <GlossaryTerm term="nonRoomBreakdown">
+              Non-room area breakdown
+            </GlossaryTerm>
+          </h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Percentages are of this floor&apos;s gross area.
+          </p>
+        </div>
+        <Badge variant={status.variant}>{status.label}</Badge>
+      </div>
+
+      {lines.length === 0 ? (
+        <p className="mt-3 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+          No non-room types yet. Add corridors, stairs, walls, MEP or other
+          space to explain the unallocated area.
+        </p>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <div className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] gap-2 text-[11px] font-medium text-muted-foreground sm:grid">
+            <span>Type</span>
+            <span>% of gross</span>
+            <span className="text-right">Area</span>
+            <span />
+          </div>
+          {lines.map((line) => (
+            <div
+              key={line.id}
+              className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] sm:items-center"
+            >
+              <Input
+                value={line.label}
+                onChange={(event) =>
+                  onUpdate(line.id, {
+                    label: event.currentTarget.value,
+                  })
+                }
+                className="py-1.5 text-xs"
+                aria-label="Non-room area type"
+                placeholder="e.g. Corridors"
+              />
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                step={0.5}
+                inputMode="decimal"
+                value={line.percentOfGross}
+                onChange={(event) =>
+                  onUpdate(line.id, {
+                    percentOfGross: Math.min(
+                      100,
+                      toNonNegativeNumber(event.currentTarget.value),
+                    ),
+                  })
+                }
+                className="py-1.5 text-xs"
+                aria-label={`Percentage for ${line.label || "non-room area"}`}
+              />
+              <span className="text-xs text-muted-foreground sm:text-right">
+                {formatArea(
+                  (floor.grossAreaSqm * line.percentOfGross) / 100,
+                )}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="justify-self-start sm:justify-self-end"
+                onClick={() => onRemove(line.id)}
+                aria-label={`Remove ${line.label || "non-room area"}`}
+              >
+                ×
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Select
+          value=""
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            if (value) {
+              onAdd(value === "__custom" ? "Custom non-room area" : value);
+            }
+          }}
+          placeholder="+ Add non-room type…"
+          options={[
+            ...suggestions.map((suggestion) => ({
+              value: suggestion,
+              label: suggestion,
+            })),
+            { value: "__custom", label: "Custom type" },
+          ]}
+          fullWidth={false}
+          className="rounded-full py-2 text-xs font-semibold"
+          aria-label={`Add non-room type to ${floor.name}`}
+        />
+        <span className="text-xs text-muted-foreground">
+          Total:{" "}
+          <span className="font-semibold text-foreground">
+            {formatPercentValue(totalPercent)}
+          </span>{" "}
+          · {formatArea(definedAreaSqm)}
+        </span>
+      </div>
+
+      <div className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground sm:grid-cols-3">
+        <div>
+          <p>
+            <GlossaryTerm term="actualNonRoom">
+              Actual non-room
+            </GlossaryTerm>
+          </p>
+          <p className="mt-0.5 font-semibold text-foreground">
+            {formatArea(actualUnallocatedAreaSqm)} ·{" "}
+            {formatPercentValue(actualNonRoomPercent)}
+          </p>
+        </div>
+        <div>
+          <p>
+            <GlossaryTerm term="nonRoomAllowance">
+              Defined non-room
+            </GlossaryTerm>
+          </p>
+          <p className="mt-0.5 font-semibold text-foreground">
+            {formatArea(definedAreaSqm)} · {formatPercentValue(totalPercent)}
+          </p>
+        </div>
+        <div>
+          <p>
+            <GlossaryTerm term="suggestedGross">
+              Suggested gross
+            </GlossaryTerm>
+          </p>
+          <p className="mt-0.5 font-semibold text-foreground">
+            {canEstimate ? formatArea(suggestedGrossRounded) : "—"}
+          </p>
+        </div>
+      </div>
+
+      <p className={cn("mt-2 text-xs", detailClass)}>{status.detail}</p>
+
+      {canEstimate &&
+      Math.abs(suggestedGrossRounded - floor.grossAreaSqm) > 0.5 ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-2"
+          onClick={() => onUseSuggestedGross(suggestedGrossRounded)}
+        >
+          Use suggested gross ({formatArea(suggestedGrossRounded)})
+        </Button>
+      ) : null}
+    </div>
+  );
+}

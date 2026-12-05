@@ -1,3 +1,4 @@
+import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { AssetPrice } from "@/components/ui/price";
 import { formatArea } from "@/lib/format";
 import type { BuildingSummary } from "@/lib/planner";
@@ -17,7 +18,7 @@ export function BuildingSummaryCard({ summary }: BuildingSummaryCardProps) {
         <SummaryStat label="Rooms" value={summary.roomCount} />
         <SummaryStat label="Beds" value={summary.patientBeds} />
         <SummaryStat
-          label="Net room area"
+          label={<GlossaryTerm term="netRoomArea">Net room area</GlossaryTerm>}
           value={formatArea(summary.areaSqm)}
         />
       </dl>

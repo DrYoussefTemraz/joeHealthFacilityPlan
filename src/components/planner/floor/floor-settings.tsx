@@ -3,6 +3,7 @@
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { formatArea } from "@/lib/format";
@@ -39,7 +40,9 @@ export function FloorSettings({
   return (
     <div className="mt-4 rounded-xl border border-border bg-muted/30 p-3">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Field label="Floor type">
+        <Field
+          label={<GlossaryTerm term="floorType">Floor type</GlossaryTerm>}
+        >
           <Select
             value={floor.kind}
             onChange={(event) =>
@@ -50,7 +53,9 @@ export function FloorSettings({
           />
         </Field>
 
-        <Field label="Level">
+        <Field
+          label={<GlossaryTerm term="floorLevel">Level</GlossaryTerm>}
+        >
           <Input
             type="number"
             step={1}
@@ -65,7 +70,13 @@ export function FloorSettings({
           />
         </Field>
 
-        <Field label="Gross floor area (m²)">
+        <Field
+          label={
+            <GlossaryTerm term="grossFloorArea">
+              Gross floor area (m²)
+            </GlossaryTerm>
+          }
+        >
           <Input
             type="number"
             min={0}
@@ -84,7 +95,13 @@ export function FloorSettings({
         </Field>
 
         {floor.kind === "parking" ? (
-          <Field label="Parking spaces">
+          <Field
+            label={
+              <GlossaryTerm term="parkingSpaces">
+                Parking spaces
+              </GlossaryTerm>
+            }
+          >
             <Input
               type="number"
               min={0}
@@ -114,17 +131,19 @@ export function FloorSettings({
             }
             className="h-4 w-4 rounded border-border accent-brand"
           />
-          Counts toward allowed GFA
+          <GlossaryTerm term="countsTowardGfa">
+            Counts toward allowed GFA
+          </GlossaryTerm>
         </label>
 
         <span>
-          Net room area:{" "}
+          <GlossaryTerm term="netRoomArea">Net room area</GlossaryTerm>:{" "}
           <span className="font-semibold text-foreground">
             {formatArea(netRoomAreaSqm)}
           </span>
         </span>
         <span>
-          Unallocated:{" "}
+          <GlossaryTerm term="unallocatedArea">Unallocated</GlossaryTerm>:{" "}
           <span
             className={cn(
               "font-semibold",

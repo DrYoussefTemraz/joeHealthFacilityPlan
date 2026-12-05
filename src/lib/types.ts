@@ -375,6 +375,16 @@ export interface SitePlan {
   futureExtensionPercent: number;
 }
 
+export interface NonRoomAreaLine {
+  id: string;
+  /** User-facing type, such as Corridors, Stairs and lifts, or MEP. */
+  label: string;
+  /** Percentage of this floor's gross area. */
+  percentOfGross: number;
+}
+
+export type NonRoomAreaLinePatch = Partial<Omit<NonRoomAreaLine, "id">>;
+
 export interface Floor {
   id: string;
   name: string;
@@ -386,6 +396,8 @@ export interface Floor {
   countsTowardGfa: boolean;
   /** Optional parking-space count for parking floors. */
   parkingSpaces?: number;
+  /** Per-floor non-room area types and their share of gross area. */
+  nonRoomAreas: NonRoomAreaLine[];
 }
 
 export type FloorPatch = Partial<Omit<Floor, "id">>;

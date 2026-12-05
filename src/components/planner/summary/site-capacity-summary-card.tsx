@@ -1,4 +1,5 @@
 import { Badge } from "@/components/badge";
+import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { formatArea } from "@/lib/format";
 import type { SiteSummary } from "@/lib/planner";
 
@@ -38,25 +39,40 @@ export function SiteCapacitySummaryCard({
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <SummaryStat label="Land" value={formatArea(summary.landAreaSqm)} />
         <SummaryStat
-          label="Allowed"
+          label={<GlossaryTerm term="landArea">Land</GlossaryTerm>}
+          value={formatArea(summary.landAreaSqm)}
+        />
+        <SummaryStat
+          label={
+            <GlossaryTerm term="allowedBuildingArea">Allowed</GlossaryTerm>
+          }
           value={formatArea(summary.allowedBuildingAreaSqm)}
         />
         <SummaryStat
-          label="Extension"
+          label={
+            <GlossaryTerm term="futureExtension">Extension</GlossaryTerm>
+          }
           value={formatArea(summary.futureExtensionAreaSqm)}
         />
         <SummaryStat
-          label="Total allowed"
+          label={
+            <GlossaryTerm term="totalAllowedArea">Total allowed</GlossaryTerm>
+          }
           value={formatArea(summary.totalAllowedAreaSqm)}
         />
         <SummaryStat
-          label="Planned GFA"
+          label={<GlossaryTerm term="plannedGfa">Planned GFA</GlossaryTerm>}
           value={formatArea(summary.plannedGfaSqm)}
         />
         <SummaryStat
-          label={summary.isOverLimit ? "Over by" : "Remaining"}
+          label={
+            summary.isOverLimit ? (
+              "Over by"
+            ) : (
+              <GlossaryTerm term="remainingGfa">Remaining</GlossaryTerm>
+            )
+          }
           value={formatArea(
             summary.isOverLimit
               ? summary.overLimitAreaSqm
@@ -67,23 +83,27 @@ export function SiteCapacitySummaryCard({
 
       <div className="mt-4 space-y-1 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
         <p>
-          Total built area:{" "}
+          <GlossaryTerm term="totalBuiltArea">Total built area</GlossaryTerm>:{" "}
           <span className="font-semibold text-foreground">
             {formatArea(summary.totalBuiltAreaSqm)}
           </span>
         </p>
         <p>
-          Net room area:{" "}
+          <GlossaryTerm term="netRoomArea">Net room area</GlossaryTerm>:{" "}
           <span className="font-semibold text-foreground">
             {formatArea(summary.netRoomAreaSqm)}
           </span>
         </p>
         <p>
-          Base allowance: {formatArea(summary.baseUsedAreaSqm)} used ·{" "}
+          <GlossaryTerm term="allowedBuildingArea">
+            Base allowance
+          </GlossaryTerm>
+          : {formatArea(summary.baseUsedAreaSqm)} used ·{" "}
           {formatArea(summary.remainingBaseAreaSqm)} left
         </p>
         <p>
-          Extension: {formatArea(summary.extensionUsedAreaSqm)} used ·{" "}
+          <GlossaryTerm term="futureExtension">Extension</GlossaryTerm>:{" "}
+          {formatArea(summary.extensionUsedAreaSqm)} used ·{" "}
           {formatArea(summary.remainingExtensionAreaSqm)} left
         </p>
         <p>

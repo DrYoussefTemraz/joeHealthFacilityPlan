@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/badge";
 import { Field } from "@/components/ui/field";
+import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { Input } from "@/components/ui/input";
 import { formatArea } from "@/lib/format";
 import type { SiteSummary } from "@/lib/planner";
@@ -39,7 +40,11 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <Field label="Land area (m²)">
+        <Field
+          label={
+            <GlossaryTerm term="landArea">Land area (m²)</GlossaryTerm>
+          }
+        >
           <Input
             type="number"
             min={0}
@@ -54,7 +59,13 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
           />
         </Field>
 
-        <Field label="Allowed building area (m²)">
+        <Field
+          label={
+            <GlossaryTerm term="allowedBuildingArea">
+              Allowed building area (m²)
+            </GlossaryTerm>
+          }
+        >
           <Input
             type="number"
             min={0}
@@ -72,7 +83,11 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
         </Field>
 
         <Field
-          label="Future extension (%)"
+          label={
+            <GlossaryTerm term="futureExtension">
+              Future extension (%)
+            </GlossaryTerm>
+          }
           hint="Added to the allowed building area."
         >
           <Input
@@ -96,19 +111,27 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
 
       <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-3 text-sm sm:grid-cols-3">
         <div>
-          <p className="text-xs text-muted-foreground">Future extension</p>
+          <p className="text-xs text-muted-foreground">
+            <GlossaryTerm term="futureExtension">Future extension</GlossaryTerm>
+          </p>
           <p className="mt-0.5 font-semibold">
             {formatArea(summary.futureExtensionAreaSqm)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Total allowed area</p>
+          <p className="text-xs text-muted-foreground">
+            <GlossaryTerm term="totalAllowedArea">
+              Total allowed area
+            </GlossaryTerm>
+          </p>
           <p className="mt-0.5 font-semibold">
             {formatArea(summary.totalAllowedAreaSqm)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Planned GFA</p>
+          <p className="text-xs text-muted-foreground">
+            <GlossaryTerm term="plannedGfa">Planned GFA</GlossaryTerm>
+          </p>
           <p className="mt-0.5 font-semibold">
             {formatArea(summary.plannedGfaSqm)}
           </p>
