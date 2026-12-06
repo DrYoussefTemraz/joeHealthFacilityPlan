@@ -13,6 +13,8 @@ import type { Floor, FloorKind, FloorPatch } from "@/lib/types";
 type FloorSettingsProps = {
   floor: Floor;
   netRoomAreaSqm: number;
+  footprintAreaSqm: number;
+  isFootprintConfigured: boolean;
   onChange: (patch: FloorPatch) => void;
 };
 
@@ -31,11 +33,18 @@ function toNonNegativeNumber(value: string): number {
 export function FloorSettings({
   floor,
   netRoomAreaSqm,
+  footprintAreaSqm,
+  isFootprintConfigured,
   onChange,
 }: FloorSettingsProps) {
   const unallocatedAreaSqm = floor.grossAreaSqm - netRoomAreaSqm;
-  const grossAreaBelowRoomArea =
+  const layoutAreaBelowRoomArea =
     netRoomAreaSqm > 0 && floor.grossAreaSqm < netRoomAreaSqm;
+  const floorOverFootprintAreaSqm =
+    isFootprintConfigured &&
+    floor.grossAreaSqm > footprintAreaSqm + 0.5
+      ? floor.grossAreaSqm - footprintAreaSqm
+      : 0;
 
   return (
     <div className="mt-4 rounded-xl border border-border bg-muted/30 p-3">
@@ -72,9 +81,14 @@ export function FloorSettings({
 
         <Field
           label={
-            <GlossaryTerm term="grossFloorArea">
-              Gross floor area (m²)
+            <GlossaryTerm term="floorLayoutArea">
+              Floor layout area (m²)
             </GlossaryTerm>
+          }
+          hint={
+            isFootprintConfigured
+              ? `Fingerprint limit: ${formatArea(footprintAreaSqm)}`
+              : "Set land area and fingerprint % to check the limit."
           }
         >
           <Input
@@ -90,7 +104,7 @@ export function FloorSettings({
                 ),
               })
             }
-            aria-label={`Gross floor area for ${floor.name}`}
+            aria-label={`Floor layout area for ${floor.name}`}
           />
         </Field>
 
@@ -122,20 +136,6 @@ export function FloorSettings({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-        <label className="flex items-center gap-2 font-medium">
-          <input
-            type="checkbox"
-            checked={floor.countsTowardGfa}
-            onChange={(event) =>
-              onChange({ countsTowardGfa: event.currentTarget.checked })
-            }
-            className="h-4 w-4 rounded border-border accent-brand"
-          />
-          <GlossaryTerm term="countsTowardGfa">
-            Counts toward allowed GFA
-          </GlossaryTerm>
-        </label>
-
         <span>
           <GlossaryTerm term="netRoomArea">Net room area</GlossaryTerm>:{" "}
           <span className="font-semibold text-foreground">
@@ -154,8 +154,16 @@ export function FloorSettings({
           </span>
         </span>
 
-        {grossAreaBelowRoomArea ? (
-          <Badge variant="warn">Gross area is below room area</Badge>
+        {floorOverFootprintAreaSqm > 0 ? (
+          <Badge variant="crit">
+            Over fingerprint by {formatArea(floorOverFootprintAreaSqm)}
+          </Badge>
+        ) : null}
+
+        {layoutAreaBelowRoomArea ? (
+          <Badge variant="warn">
+            Floor layout area is below room area
+          </Badge>
         ) : null}
 
         <Button

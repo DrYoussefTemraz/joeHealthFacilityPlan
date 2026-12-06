@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { formatArea } from "@/lib/format";
-import { getRoomCategoryOrder, type PlannerLookups } from "@/lib/planner";
+import {
+  getRoomCategoryOrder,
+  getRoomServiceCount,
+  type PlannerLookups,
+} from "@/lib/planner";
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
 
 import { FloorNonRoomAreas } from "./floor/floor-non-room-areas";
@@ -22,6 +26,8 @@ type FloorCardProps = {
   catalog: PlannerCatalog;
   lookups: PlannerLookups;
   actions: BuildingPlanActions;
+  footprintAreaSqm: number;
+  isFootprintConfigured: boolean;
   onAddRoom: (templateId: string) => void;
   onRemoveFloor: () => void;
   onRemoveRoom: (roomId: string) => void;
@@ -33,6 +39,8 @@ export function FloorCard({
   catalog,
   lookups,
   actions,
+  footprintAreaSqm,
+  isFootprintConfigured,
   onAddRoom,
   onRemoveFloor,
   onRemoveRoom,
@@ -60,12 +68,7 @@ export function FloorCard({
     0,
   );
   const floorServices = rooms.reduce(
-    (total, room) =>
-      total +
-      (room.services ?? []).reduce(
-        (serviceTotal, service) => serviceTotal + service.quantity,
-        0,
-      ),
+    (total, room) => total + getRoomServiceCount(room),
     0,
   );
 
@@ -85,13 +88,10 @@ export function FloorCard({
               aria-label="Floor name"
             />
             <Badge variant="neutral">{floorKindLabels[floor.kind]}</Badge>
-            {!floor.countsTowardGfa ? (
-              <Badge variant="warn">Not in GFA</Badge>
-            ) : null}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {rooms.length} {rooms.length === 1 ? "room" : "rooms"} · net{" "}
-            {formatArea(netRoomArea)} · gross{" "}
+            {formatArea(netRoomArea)} · layout{" "}
             {formatArea(floor.grossAreaSqm)} · {floorBeds}{" "}
             {floorBeds === 1 ? "bed" : "beds"}
             {catalog.vertical === "healthcare" ? (
@@ -146,6 +146,8 @@ export function FloorCard({
       <FloorSettings
         floor={floor}
         netRoomAreaSqm={netRoomArea}
+        footprintAreaSqm={footprintAreaSqm}
+        isFootprintConfigured={isFootprintConfigured}
         onChange={(patch) => actions.updateFloor(floor.id, patch)}
       />
 

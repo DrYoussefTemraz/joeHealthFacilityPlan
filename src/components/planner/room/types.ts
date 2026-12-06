@@ -36,7 +36,6 @@ export type RoomAssetView = {
 
 export type RoomServiceRow = {
   placedServiceId: string;
-  quantity: number;
   service: ServiceTemplate;
 };
 
@@ -45,7 +44,7 @@ export type RoomServiceView = {
   placedServiceIds: ReadonlySet<string>;
   departmentOptions: PlannerOption[];
   compatibleServices: ServiceTemplate[];
-  units: number;
+  count: number;
   chargeEgp: number;
 };
 

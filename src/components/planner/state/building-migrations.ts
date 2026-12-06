@@ -5,11 +5,12 @@ import type {
   FloorKind,
   NonRoomAreaLine,
   PlacedRoom,
+  PlacedService,
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 5;
-export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4, 5]);
+export const STORAGE_VERSION = 7;
+export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4, 5, 6, 7]);
 
 function isBuildingPlan(value: unknown): value is BuildingPlan {
   if (!value || typeof value !== "object") {
@@ -63,6 +64,10 @@ function normalizeSite(value: unknown): SitePlan {
 
   return {
     landAreaSqm: nonNegativeNumber(candidate.landAreaSqm),
+    footprintPercent: Math.min(
+      100,
+      nonNegativeNumber(candidate.footprintPercent),
+    ),
     allowedBuildingAreaSqm: nonNegativeNumber(
       candidate.allowedBuildingAreaSqm,
     ),
@@ -120,6 +125,55 @@ function normalizeFloorKind(value: unknown, level: number): FloorKind {
     : inferFloorKind(level);
 }
 
+type LegacyPlacedService = {
+  id?: unknown;
+  serviceId?: unknown;
+  quantity?: unknown;
+};
+
+function normalizePlacedServices(
+  value: unknown,
+  roomIndex: number,
+): PlacedService[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const services: PlacedService[] = [];
+
+  value.forEach((candidate, serviceIndex) => {
+    if (!candidate || typeof candidate !== "object") {
+      return;
+    }
+
+    const legacy = candidate as LegacyPlacedService;
+    if (
+      typeof legacy.serviceId !== "string" ||
+      legacy.serviceId.length === 0
+    ) {
+      return;
+    }
+    if (isFiniteNumber(legacy.quantity) && legacy.quantity <= 0) {
+      return;
+    }
+    if (seen.has(legacy.serviceId)) {
+      return;
+    }
+
+    seen.add(legacy.serviceId);
+    services.push({
+      id:
+        typeof legacy.id === "string" && legacy.id.length > 0
+          ? legacy.id
+          : `service-${roomIndex}-${serviceIndex}`,
+      serviceId: legacy.serviceId,
+    });
+  });
+
+  return services;
+}
+
 export function migrateBuildingPlan(
   value: unknown,
   version: number,
@@ -128,10 +182,10 @@ export function migrateBuildingPlan(
     return null;
   }
 
-  const rooms = value.rooms.map((room) => ({
+  const rooms = value.rooms.map((room, roomIndex) => ({
     ...room,
     assets: Array.isArray(room.assets) ? room.assets : [],
-    services: Array.isArray(room.services) ? room.services : [],
+    services: normalizePlacedServices(room.services, roomIndex),
     serviceDepartmentCode: migrateServiceDepartment(room, version),
   }));
 
@@ -178,10 +232,6 @@ export function migrateBuildingPlan(
       level,
       kind,
       grossAreaSqm,
-      countsTowardGfa:
-        typeof floor.countsTowardGfa === "boolean"
-          ? floor.countsTowardGfa
-          : true,
       parkingSpaces: isFiniteNumber(floor.parkingSpaces)
         ? Math.max(0, floor.parkingSpaces)
         : undefined,

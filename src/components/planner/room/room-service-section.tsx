@@ -23,7 +23,6 @@ type RoomServiceSectionProps = {
   serviceSpecialties: ServiceSpecialty[];
   onDepartmentChange: (departmentCode?: string) => void;
   onAddService: (serviceId: string) => void;
-  onChangeQuantity: (placedServiceId: string, delta: number) => void;
   onRemoveService: (placedServiceId: string) => void;
 };
 
@@ -36,15 +35,14 @@ export function RoomServiceSection({
   serviceSpecialties,
   onDepartmentChange,
   onAddService,
-  onChangeQuantity,
   onRemoveService,
 }: RoomServiceSectionProps) {
   return (
     <div className="mt-4 rounded-xl border border-border bg-background">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-        <p className="text-xs font-semibold">Services</p>
+        <p className="text-xs font-semibold">Services provided</p>
         <p className="text-xs text-muted-foreground">
-          {view.units} {view.units === 1 ? "unit" : "units"} ·{" "}
+          {view.count} {view.count === 1 ? "service" : "services"} ·{" "}
           <ServicePrice
             egp={view.chargeEgp}
             className="font-medium text-foreground"
@@ -77,7 +75,6 @@ export function RoomServiceSection({
                 key={row.placedServiceId}
                 row={row}
                 roomName={roomName}
-                onChangeQuantity={onChangeQuantity}
                 onRemove={onRemoveService}
               />
             ))}

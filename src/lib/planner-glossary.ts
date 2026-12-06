@@ -4,25 +4,35 @@ export const plannerGlossary = {
     definition:
       "The total site area available to the project, in square metres.",
   },
-  allowedBuildingArea: {
-    label: "Allowed building area",
+  footprintPercent: {
+    label: "Fingerprint %",
     definition:
-      "The building area permitted by the planning authority before any future-extension allowance.",
+      "The maximum building footprint allowed by the planning authority, as a percentage of the land area.",
+  },
+  footprintArea: {
+    label: "Fingerprint area",
+    definition:
+      "Land area multiplied by the fingerprint percentage. No single floor layout may exceed this area.",
+  },
+  governmentTotalBuildingArea: {
+    label: "Government total building area",
+    definition:
+      "The total building area permitted by the planning authority, entered directly in square metres. It is not derived from land area.",
   },
   futureExtension: {
     label: "Future extension",
     definition:
-      "Additional building area allowed by the planning authority, calculated as a percentage of the allowed building area.",
+      "Additional building area allowed by the planning authority, calculated as a percentage of the government total building area.",
   },
-  totalAllowedArea: {
-    label: "Total allowed area",
+  totalAllowedBuildingArea: {
+    label: "Total allowed building area",
     definition:
-      "The allowed building area plus the future-extension allowance.",
+      "The government total building area plus the future-extension allowance.",
   },
-  grossFloorArea: {
-    label: "Gross floor area",
+  floorLayoutArea: {
+    label: "Floor layout area",
     definition:
-      "The whole floor area, including rooms, corridors, stairs, lifts, walls, shafts and MEP spaces.",
+      "The whole floor area, including rooms, corridors, stairs, lifts, walls, shafts and MEP spaces. It is checked against the fingerprint area.",
   },
   netRoomArea: {
     label: "Net room area",
@@ -31,47 +41,37 @@ export const plannerGlossary = {
   unallocatedArea: {
     label: "Unallocated area",
     definition:
-      "Gross floor area minus net room area. It includes corridors, stairs, lifts, walls, shafts, MEP and other non-room space.",
+      "Floor layout area minus net room area. It includes corridors, stairs, lifts, walls, shafts, MEP and other non-room space.",
   },
-  plannedGfa: {
-    label: "Planned GFA",
+  totalBuildingArea: {
+    label: "Total building area",
     definition:
-      "The sum of gross floor areas on floors that count toward the government allowance.",
+      "The sum of every floor's layout area, including parking and basements.",
   },
-  totalBuiltArea: {
-    label: "Total built area",
+  remainingBuildingArea: {
+    label: "Remaining building area",
     definition:
-      "The sum of gross floor areas on every floor, including parking and basements.",
-  },
-  gfa: {
-    label: "GFA",
-    definition:
-      "Gross floor area. Only floors marked as counting toward GFA are included in the allowance check.",
-  },
-  remainingGfa: {
-    label: "Remaining GFA",
-    definition:
-      "The part of the total allowed area that is not yet used by planned GFA.",
+      "The part of the total allowed building area that is not yet used by the total building area.",
   },
   nonRoomAllowance: {
     label: "Non-room allowance",
     definition:
-      "The share of a floor's gross area used for non-room space such as corridors, stairs, walls, shafts and MEP.",
+      "The share of a floor's layout area used for non-room space such as corridors, stairs, walls, shafts and MEP.",
   },
   nonRoomBreakdown: {
     label: "Non-room area breakdown",
     definition:
-      "A per-floor list of non-room space types and their percentage of the floor's gross area.",
+      "A per-floor list of non-room space types and their percentage of the floor's layout area.",
   },
   actualNonRoom: {
     label: "Actual non-room area",
     definition:
-      "Gross floor area minus net room area. It is the space not occupied by planned rooms.",
+      "Floor layout area minus net room area. It is the space not occupied by planned rooms.",
   },
-  suggestedGross: {
-    label: "Suggested gross area",
+  suggestedFloorLayoutArea: {
+    label: "Suggested floor layout area",
     definition:
-      "Gross floor area estimated from net room area and the non-room breakdown: net ÷ (1 − non-room %).",
+      "Floor layout area estimated from net room area and the non-room breakdown: net ÷ (1 − non-room %).",
   },
   floorType: {
     label: "Floor type",
@@ -83,11 +83,6 @@ export const plannerGlossary = {
     definition:
       "The vertical position of the floor. Basements use negative levels, ground is 0, and upper floors use positive levels.",
   },
-  countsTowardGfa: {
-    label: "Counts toward GFA",
-    definition:
-      "When enabled, this floor's gross area counts against the government-allowed building area.",
-  },
   parkingSpaces: {
     label: "Parking spaces",
     definition: "The optional number of parking spaces on a parking floor.",
@@ -95,7 +90,7 @@ export const plannerGlossary = {
   efficiency: {
     label: "Efficiency",
     definition:
-      "Net room area divided by gross floor area. The remainder is non-room space.",
+      "Net room area divided by floor layout area. The remainder is non-room space.",
   },
 } as const;
 

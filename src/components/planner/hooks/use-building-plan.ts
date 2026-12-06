@@ -81,11 +81,6 @@ export type BuildingPlanActions = {
   removeAsset: (roomId: string, placedAssetId: string) => void;
   setServiceDepartment: (roomId: string, departmentCode?: string) => void;
   addService: (roomId: string, serviceId: string) => void;
-  changeServiceQuantity: (
-    roomId: string,
-    placedServiceId: string,
-    delta: number,
-  ) => void;
   removeService: (roomId: string, placedServiceId: string) => void;
   replaceBuilding: (building: BuildingPlan) => void;
   resetBuilding: () => void;
@@ -165,7 +160,6 @@ export function useBuildingPlan({
       level,
       kind,
       grossAreaSqm: 0,
-      countsTowardGfa: true,
       nonRoomAreas: [],
     };
     dispatch({ type: "addFloor", floor });
@@ -325,13 +319,6 @@ export function useBuildingPlan({
         roomId,
         serviceId,
         placedServiceId: createId("service"),
-      }),
-    changeServiceQuantity: (roomId, placedServiceId, delta) =>
-      dispatch({
-        type: "changeServiceQuantity",
-        roomId,
-        placedServiceId,
-        delta,
       }),
     removeService: (roomId, placedServiceId) =>
       dispatch({ type: "removeService", roomId, placedServiceId }),

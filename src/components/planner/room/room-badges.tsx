@@ -6,14 +6,14 @@ import type { RoomTemplate } from "@/lib/types";
 type RoomBadgesProps = {
   template: RoomTemplate;
   areaSqm: number;
-  serviceUnits: number;
+  serviceCount: number;
   showServices: boolean;
 };
 
 export function RoomBadges({
   template,
   areaSqm,
-  serviceUnits,
+  serviceCount,
   showServices,
 }: RoomBadgesProps) {
   return (
@@ -25,9 +25,9 @@ export function RoomBadges({
           ? "No beds"
           : `${template.patientBeds} ${template.patientBeds === 1 ? "bed" : "beds"}`}
       </Badge>
-      {showServices && serviceUnits > 0 ? (
+      {showServices && serviceCount > 0 ? (
         <Badge variant="brand">
-          {serviceUnits} {serviceUnits === 1 ? "service" : "services"}
+          {serviceCount} {serviceCount === 1 ? "service" : "services"}
         </Badge>
       ) : null}
     </div>

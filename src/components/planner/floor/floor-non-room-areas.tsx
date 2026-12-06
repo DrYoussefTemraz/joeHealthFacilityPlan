@@ -80,21 +80,21 @@ export function FloorNonRoomAreas({
           variant: "crit" as const,
           label: "Over 100%",
           detail:
-            "Non-room total exceeds 100% of the floor's gross area.",
+            "Non-room total exceeds 100% of the floor's layout area.",
         }
       : floor.grossAreaSqm <= 0
         ? {
             variant: "neutral" as const,
-            label: "Set gross area",
+            label: "Set layout area",
             detail:
-              "Enter the gross floor area or use the suggested gross area.",
+              "Enter the floor layout area or use the suggested layout area.",
           }
         : netRoomAreaSqm > floor.grossAreaSqm
           ? {
               variant: "warn" as const,
-              label: "Room area exceeds gross",
+              label: "Room area exceeds layout",
               detail:
-                "Net room area is larger than the floor's gross floor area.",
+                "Net room area is larger than the floor's layout area.",
             }
           : differenceAreaSqm > 0.5
             ? {
@@ -136,7 +136,7 @@ export function FloorNonRoomAreas({
             </GlossaryTerm>
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Percentages are of this floor&apos;s gross area.
+            Percentages are of this floor&apos;s layout area.
           </p>
         </div>
         <Badge variant={status.variant}>{status.label}</Badge>
@@ -151,7 +151,7 @@ export function FloorNonRoomAreas({
         <div className="mt-3 space-y-2">
           <div className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] gap-2 text-[11px] font-medium text-muted-foreground sm:grid">
             <span>Type</span>
-            <span>% of gross</span>
+            <span>% of layout</span>
             <span className="text-right">Area</span>
             <span />
           </div>
@@ -262,8 +262,8 @@ export function FloorNonRoomAreas({
         </div>
         <div>
           <p>
-            <GlossaryTerm term="suggestedGross">
-              Suggested gross
+            <GlossaryTerm term="suggestedFloorLayoutArea">
+              Suggested layout
             </GlossaryTerm>
           </p>
           <p className="mt-0.5 font-semibold text-foreground">
@@ -282,7 +282,7 @@ export function FloorNonRoomAreas({
           className="mt-2"
           onClick={() => onUseSuggestedGross(suggestedGrossRounded)}
         >
-          Use suggested gross ({formatArea(suggestedGrossRounded)})
+          Use suggested layout area ({formatArea(suggestedGrossRounded)})
         </Button>
       ) : null}
     </div>

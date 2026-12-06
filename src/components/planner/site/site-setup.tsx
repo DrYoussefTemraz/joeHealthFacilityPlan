@@ -20,26 +20,26 @@ function toNonNegativeNumber(value: string): number {
 }
 
 export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
-  const status = summary.isOverLimit
-    ? { variant: "crit" as const, label: "Over allowance" }
-    : !summary.isConfigured
-      ? { variant: "warn" as const, label: "Set site limits" }
-      : { variant: "good" as const, label: "Within allowance" };
+  const status = !summary.isConfigured
+    ? { variant: "warn" as const, label: "Set site limits" }
+    : summary.isOverLimit
+      ? { variant: "crit" as const, label: "Over limits" }
+      : { variant: "good" as const, label: "Within limits" };
 
   return (
     <section className="mt-6 rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Site &amp; building allowance</h2>
+          <h2 className="font-semibold">Site &amp; building limits</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Set the land area and the building area permitted by the planning
-            authority.
+            Set the land, the allowed footprint and the government total
+            building area.
           </p>
         </div>
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Field
           label={
             <GlossaryTerm term="landArea">Land area (m²)</GlossaryTerm>
@@ -61,10 +61,37 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
 
         <Field
           label={
-            <GlossaryTerm term="allowedBuildingArea">
-              Allowed building area (m²)
+            <GlossaryTerm term="footprintPercent">
+              Fingerprint (%)
             </GlossaryTerm>
           }
+          hint="Percentage of land area."
+        >
+          <Input
+            type="number"
+            min={0}
+            max={100}
+            step={0.5}
+            inputMode="decimal"
+            value={site.footprintPercent}
+            onChange={(event) =>
+              onChange({
+                footprintPercent: Math.min(
+                  100,
+                  toNonNegativeNumber(event.currentTarget.value),
+                ),
+              })
+            }
+          />
+        </Field>
+
+        <Field
+          label={
+            <GlossaryTerm term="governmentTotalBuildingArea">
+              Government total building area (m²)
+            </GlossaryTerm>
+          }
+          hint="Entered directly; not derived from land."
         >
           <Input
             type="number"
@@ -88,7 +115,7 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
               Future extension (%)
             </GlossaryTerm>
           }
-          hint="Added to the allowed building area."
+          hint="Added to the government total building area."
         >
           <Input
             type="number"
@@ -109,7 +136,15 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
         </Field>
       </div>
 
-      <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-3 text-sm sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="text-xs text-muted-foreground">
+            <GlossaryTerm term="footprintArea">Fingerprint area</GlossaryTerm>
+          </p>
+          <p className="mt-0.5 font-semibold">
+            {formatArea(summary.footprintAreaSqm)}
+          </p>
+        </div>
         <div>
           <p className="text-xs text-muted-foreground">
             <GlossaryTerm term="futureExtension">Future extension</GlossaryTerm>
@@ -120,28 +155,39 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
         </div>
         <div>
           <p className="text-xs text-muted-foreground">
-            <GlossaryTerm term="totalAllowedArea">
-              Total allowed area
+            <GlossaryTerm term="totalAllowedBuildingArea">
+              Total allowed building area
             </GlossaryTerm>
           </p>
           <p className="mt-0.5 font-semibold">
-            {formatArea(summary.totalAllowedAreaSqm)}
+            {formatArea(summary.totalAllowedBuildingAreaSqm)}
           </p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">
-            <GlossaryTerm term="plannedGfa">Planned GFA</GlossaryTerm>
+            <GlossaryTerm term="totalBuildingArea">
+              Total building area
+            </GlossaryTerm>
           </p>
           <p className="mt-0.5 font-semibold">
-            {formatArea(summary.plannedGfaSqm)}
+            {formatArea(summary.totalBuildingAreaSqm)}
           </p>
         </div>
       </div>
 
-      {summary.isOverLimit ? (
+      {summary.allowedBuildingAreaSqm > 0 &&
+      summary.isOverBuildingArea ? (
         <p className="mt-2 text-xs font-medium text-crit">
-          Planned GFA exceeds the total allowed area by{" "}
-          {formatArea(summary.overLimitAreaSqm)}.
+          Total building area exceeds the total allowed building area by{" "}
+          {formatArea(summary.overBuildingAreaSqm)}.
+        </p>
+      ) : null}
+
+      {summary.isOverFootprint ? (
+        <p className="mt-2 text-xs font-medium text-crit">
+          {summary.floorsOverFootprintCount}{" "}
+          {summary.floorsOverFootprintCount === 1 ? "floor exceeds" : "floors exceed"}{" "}
+          the fingerprint area of {formatArea(summary.footprintAreaSqm)}.
         </p>
       ) : null}
     </section>

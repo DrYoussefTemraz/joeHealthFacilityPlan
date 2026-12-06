@@ -44,7 +44,7 @@ export function RoomCard({
       <RoomBadges
         template={template}
         areaSqm={room.areaSqm}
-        serviceUnits={view.service.units}
+        serviceCount={view.service.count}
         showServices={showServices}
       />
       <RoomUtilities utilities={template.utilities} />
@@ -85,9 +85,6 @@ export function RoomCard({
             actions.setServiceDepartment(room.id, departmentCode)
           }
           onAddService={(serviceId) => actions.addService(room.id, serviceId)}
-          onChangeQuantity={(placedServiceId, delta) =>
-            actions.changeServiceQuantity(room.id, placedServiceId, delta)
-          }
           onRemoveService={(placedServiceId) =>
             actions.removeService(room.id, placedServiceId)
           }

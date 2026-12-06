@@ -24,17 +24,17 @@ export function ServiceSchedule({ rows }: ServiceScheduleProps) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">
-            Service schedule
+            Service coverage
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Selected clinical and support services aggregated across the
-            building. Charges are in Egyptian pounds and are kept separate from
-            the USD equipment estimate.
+            building. Each room provides a service once. Charges are in Egyptian
+            pounds and are kept separate from the USD equipment estimate.
           </p>
         </div>
         <p className="text-sm text-muted-foreground">
           {rows.length} {rows.length === 1 ? "service" : "services"} ·{" "}
-          {formatDuration(totalMinutes)} planned ·{" "}
+          {formatDuration(totalMinutes)} estimated ·{" "}
           <span className="font-semibold text-foreground">
             {formatEgp(totalEgp)}
           </span>
@@ -44,20 +44,19 @@ export function ServiceSchedule({ rows }: ServiceScheduleProps) {
       {rows.length === 0 ? (
         <EmptyState className="mt-6 p-6 text-sm">
           No services selected yet. Open a room and add services from its
-          Services section.
+          services panel.
         </EmptyState>
       ) : (
         <DataTable
           className="mt-6"
           tableClassName="min-w-[64rem]"
-          caption="Aggregated service list with quantities, duration and EGP charges"
+          caption="Aggregated service coverage with rooms, estimated duration and EGP charges"
           columns={[
             { key: "service", label: "Service" },
             { key: "department", label: "Department" },
             { key: "status", label: "Status" },
-            { key: "quantity", label: "Qty", align: "right" },
             { key: "rooms", label: "Rooms", align: "right" },
-            { key: "duration", label: "Duration", align: "right" },
+            { key: "duration", label: "Est. time", align: "right" },
             { key: "charge", label: "Charge", align: "right" },
           ]}
           rows={rows.map((row) => ({
@@ -80,7 +79,6 @@ export function ServiceSchedule({ rows }: ServiceScheduleProps) {
               >
                 {servicePriceStatusLabels[row.service.priceStatus]}
               </Badge>,
-              row.quantity,
               <span key="rooms" className="text-muted-foreground">
                 {row.roomCount}
               </span>,
@@ -96,7 +94,7 @@ export function ServiceSchedule({ rows }: ServiceScheduleProps) {
           }))}
           footer={
             <tr className="border-t border-border bg-muted/50">
-              <th scope="row" colSpan={6} className="p-4 text-left">
+              <th scope="row" colSpan={5} className="p-4 text-left">
                 Total priced service charges
               </th>
               <td className="p-4 text-right font-semibold">

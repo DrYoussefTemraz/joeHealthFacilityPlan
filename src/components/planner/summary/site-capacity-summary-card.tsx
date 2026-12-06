@@ -10,29 +10,56 @@ type SiteCapacitySummaryCardProps = {
   summary: SiteSummary;
 };
 
+function formatPercentValue(value: number): string {
+  return `${new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+  }).format(value)}%`;
+}
+
 export function SiteCapacitySummaryCard({
   summary,
 }: SiteCapacitySummaryCardProps) {
-  const status = summary.isOverLimit
-    ? { variant: "crit" as const, label: "Over allowance" }
-    : !summary.isConfigured
-      ? { variant: "warn" as const, label: "Set site limits" }
-      : { variant: "good" as const, label: "Within allowance" };
-  const barWidth = Math.min(summary.utilizationPct, 100);
+  const status = !summary.isConfigured
+    ? { variant: "warn" as const, label: "Set site limits" }
+    : summary.isOverLimit
+      ? { variant: "crit" as const, label: "Over limits" }
+      : { variant: "good" as const, label: "Within limits" };
+  const isBuildingAreaConfigured = summary.allowedBuildingAreaSqm > 0;
+  const barWidth = isBuildingAreaConfigured
+    ? Math.min(summary.utilizationPct, 100)
+    : 0;
+  const capacityLabel = !isBuildingAreaConfigured ? (
+    "Remaining"
+  ) : summary.isOverBuildingArea ? (
+    "Over by"
+  ) : (
+    <GlossaryTerm term="remainingBuildingArea">Remaining</GlossaryTerm>
+  );
+  const capacityValue = !isBuildingAreaConfigured
+    ? "—"
+    : formatArea(
+        summary.isOverBuildingArea
+          ? summary.overBuildingAreaSqm
+          : summary.remainingBuildingAreaSqm,
+      );
 
   return (
     <SummaryCard title="Site capacity">
       <div className="mt-3 flex items-center justify-between gap-2">
         <Badge variant={status.variant}>{status.label}</Badge>
         <span className="text-xs text-muted-foreground">
-          {summary.utilizationPct.toFixed(0)}% used
+          {isBuildingAreaConfigured
+            ? `${summary.utilizationPct.toFixed(0)}% of total allowed`
+            : "Set total building area to check capacity"}
         </span>
       </div>
 
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
         <div
           className={`h-full rounded-full ${
-            summary.isOverLimit ? "bg-crit" : "bg-brand"
+            isBuildingAreaConfigured && summary.isOverBuildingArea
+              ? "bg-crit"
+              : "bg-brand"
           }`}
           style={{ width: `${barWidth}%` }}
         />
@@ -45,7 +72,21 @@ export function SiteCapacitySummaryCard({
         />
         <SummaryStat
           label={
-            <GlossaryTerm term="allowedBuildingArea">Allowed</GlossaryTerm>
+            <GlossaryTerm term="footprintPercent">Fingerprint</GlossaryTerm>
+          }
+          value={formatPercentValue(summary.footprintPercent)}
+        />
+        <SummaryStat
+          label={
+            <GlossaryTerm term="footprintArea">Fingerprint area</GlossaryTerm>
+          }
+          value={formatArea(summary.footprintAreaSqm)}
+        />
+        <SummaryStat
+          label={
+            <GlossaryTerm term="governmentTotalBuildingArea">
+              Government total
+            </GlossaryTerm>
           }
           value={formatArea(summary.allowedBuildingAreaSqm)}
         />
@@ -57,37 +98,24 @@ export function SiteCapacitySummaryCard({
         />
         <SummaryStat
           label={
-            <GlossaryTerm term="totalAllowedArea">Total allowed</GlossaryTerm>
+            <GlossaryTerm term="totalAllowedBuildingArea">
+              Total allowed
+            </GlossaryTerm>
           }
-          value={formatArea(summary.totalAllowedAreaSqm)}
-        />
-        <SummaryStat
-          label={<GlossaryTerm term="plannedGfa">Planned GFA</GlossaryTerm>}
-          value={formatArea(summary.plannedGfaSqm)}
+          value={formatArea(summary.totalAllowedBuildingAreaSqm)}
         />
         <SummaryStat
           label={
-            summary.isOverLimit ? (
-              "Over by"
-            ) : (
-              <GlossaryTerm term="remainingGfa">Remaining</GlossaryTerm>
-            )
+            <GlossaryTerm term="totalBuildingArea">
+              Total building area
+            </GlossaryTerm>
           }
-          value={formatArea(
-            summary.isOverLimit
-              ? summary.overLimitAreaSqm
-              : summary.remainingGfaSqm,
-          )}
+          value={formatArea(summary.totalBuildingAreaSqm)}
         />
+        <SummaryStat label={capacityLabel} value={capacityValue} />
       </dl>
 
       <div className="mt-4 space-y-1 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
-        <p>
-          <GlossaryTerm term="totalBuiltArea">Total built area</GlossaryTerm>:{" "}
-          <span className="font-semibold text-foreground">
-            {formatArea(summary.totalBuiltAreaSqm)}
-          </span>
-        </p>
         <p>
           <GlossaryTerm term="netRoomArea">Net room area</GlossaryTerm>:{" "}
           <span className="font-semibold text-foreground">
@@ -95,7 +123,13 @@ export function SiteCapacitySummaryCard({
           </span>
         </p>
         <p>
-          <GlossaryTerm term="allowedBuildingArea">
+          <GlossaryTerm term="unallocatedArea">Unallocated area</GlossaryTerm>:{" "}
+          <span className="font-semibold text-foreground">
+            {formatArea(summary.unallocatedAreaSqm)}
+          </span>
+        </p>
+        <p>
+          <GlossaryTerm term="governmentTotalBuildingArea">
             Base allowance
           </GlossaryTerm>
           : {formatArea(summary.baseUsedAreaSqm)} used ·{" "}
@@ -111,11 +145,30 @@ export function SiteCapacitySummaryCard({
           <span className="font-semibold text-foreground">
             {summary.floorCount}
           </span>{" "}
-          · GFA-counted: {summary.gfaFloorCount} · Parking:{" "}
-          {summary.parkingFloorCount}
+          · Parking: {summary.parkingFloorCount}
           {summary.basementFloorCount > 0
             ? ` · Basement: ${summary.basementFloorCount}`
             : ""}
+        </p>
+        <p
+          className={
+            summary.isOverFootprint ? "font-medium text-crit" : undefined
+          }
+        >
+          <GlossaryTerm term="footprintArea">
+            Floors over fingerprint
+          </GlossaryTerm>
+          :{" "}
+          <span className="font-semibold">
+            {summary.floorsOverFootprintCount}
+          </span>{" "}
+          of {summary.floorCount}
+        </p>
+        <p>
+          Largest floor layout:{" "}
+          <span className="font-semibold text-foreground">
+            {formatArea(summary.maxFloorLayoutAreaSqm)}
+          </span>
         </p>
       </div>
     </SummaryCard>

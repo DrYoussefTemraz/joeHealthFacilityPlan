@@ -121,7 +121,6 @@ export function useRoomViewModel({
           ? [
               {
                 placedServiceId: placed.id,
-                quantity: placed.quantity,
                 service,
               },
             ]
@@ -135,10 +134,7 @@ export function useRoomViewModel({
       );
   }, [lookups.serviceCategoryOrder, lookups.serviceMap, room.services]);
 
-  const serviceUnits = useMemo(
-    () => serviceRows.reduce((total, row) => total + row.quantity, 0),
-    [serviceRows],
-  );
+  const serviceCount = serviceRows.length;
 
   const serviceChargeEgp = useMemo(
     () =>
@@ -146,7 +142,7 @@ export function useRoomViewModel({
         (total, row) =>
           total +
           (row.service.priceStatus === "Priced"
-            ? (row.service.chargeAmountEgp ?? 0) * row.quantity
+            ? (row.service.chargeAmountEgp ?? 0)
             : 0),
         0,
       ),
@@ -210,7 +206,7 @@ export function useRoomViewModel({
     placedServiceIds,
     departmentOptions,
     compatibleServices,
-    units: serviceUnits,
+    count: serviceCount,
     chargeEgp: serviceChargeEgp,
   };
 

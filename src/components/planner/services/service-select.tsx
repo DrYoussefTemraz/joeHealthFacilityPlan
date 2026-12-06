@@ -31,12 +31,16 @@ export function ServiceSelect({
         }
         groups={groups.map((group) => ({
           label: group.category,
-          options: group.services.map((service) => ({
-            value: service.id,
-            label: `${service.name} · ${service.department}${
-              placedServiceIds.has(service.id) ? " (added)" : ""
-            }`,
-          })),
+          options: group.services.map((service) => {
+            const added = placedServiceIds.has(service.id);
+            return {
+              value: service.id,
+              label: `${service.name} · ${service.department}${
+                added ? " (added)" : ""
+              }`,
+              disabled: added,
+            };
+          }),
         }))}
       />
     </Field>

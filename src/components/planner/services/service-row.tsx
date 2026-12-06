@@ -5,7 +5,7 @@ import {
   servicePriceStatusLabels,
   servicePriceStatusVariants,
 } from "@/components/labels";
-import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { IconButton } from "@/components/ui/icon-button";
 import { ServicePrice } from "@/components/ui/price";
 import { formatDuration } from "@/lib/format";
 
@@ -14,17 +14,11 @@ import type { RoomServiceRow } from "../room/types";
 type ServiceRowProps = {
   row: RoomServiceRow;
   roomName: string;
-  onChangeQuantity: (placedServiceId: string, delta: number) => void;
   onRemove: (placedServiceId: string) => void;
 };
 
-export function ServiceRow({
-  row,
-  roomName,
-  onChangeQuantity,
-  onRemove,
-}: ServiceRowProps) {
-  const { service, placedServiceId, quantity } = row;
+export function ServiceRow({ row, roomName, onRemove }: ServiceRowProps) {
+  const { service, placedServiceId } = row;
 
   return (
     <li className="rounded-lg px-2 py-1.5 transition-colors hover:bg-muted">
@@ -40,20 +34,18 @@ export function ServiceRow({
             {service.priceStatus === "Priced" &&
             service.chargeAmountEgp !== null ? (
               <span className="font-medium text-foreground">
-                <ServicePrice egp={service.chargeAmountEgp} /> / unit
+                <ServicePrice egp={service.chargeAmountEgp} />
               </span>
             ) : null}
           </div>
         </div>
-        <QuantityStepper
-          value={quantity}
-          onDecrease={() => onChangeQuantity(placedServiceId, -1)}
-          onIncrease={() => onChangeQuantity(placedServiceId, 1)}
-          onRemove={() => onRemove(placedServiceId)}
-          decreaseLabel={`Decrease ${service.name} in ${roomName}`}
-          increaseLabel={`Increase ${service.name} in ${roomName}`}
-          removeLabel={`Remove ${service.name} from ${roomName}`}
-        />
+        <IconButton
+          label={`Remove ${service.name} from ${roomName}`}
+          tone="danger"
+          onClick={() => onRemove(placedServiceId)}
+        >
+          ×
+        </IconButton>
       </div>
     </li>
   );

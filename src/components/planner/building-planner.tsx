@@ -12,6 +12,7 @@ import {
   calculateServiceSummary,
   calculateSiteSummary,
   createPlannerLookups,
+  getRoomServiceCount,
 } from "@/lib/planner";
 import type {
   BuildingPreset,
@@ -99,7 +100,6 @@ export function BuildingPlanner({
       level: index,
       kind: index === 0 ? "ground" : "upper",
       grossAreaSqm: 0,
-      countsTowardGfa: true,
       nonRoomAreas: [],
     }));
 
@@ -170,10 +170,7 @@ export function BuildingPlanner({
       (total, asset) => total + asset.quantity,
       0,
     );
-    const serviceCount = (room.services ?? []).reduce(
-      (total, service) => total + service.quantity,
-      0,
-    );
+    const serviceCount = getRoomServiceCount(room);
     const itemCount = assetCount + serviceCount;
     if (
       itemCount > 0 &&
@@ -269,6 +266,8 @@ export function BuildingPlanner({
               catalog={catalog}
               lookups={lookups}
               actions={actions}
+              footprintAreaSqm={siteSummary.footprintAreaSqm}
+              isFootprintConfigured={siteSummary.isFootprintConfigured}
               onAddRoom={(templateId) => {
                 const template = lookups.roomMap.get(templateId);
                 if (template) {

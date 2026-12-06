@@ -19,7 +19,6 @@ const DEFAULT_FLOORS: Floor[] = [
     level: 0,
     kind: "ground",
     grossAreaSqm: 0,
-    countsTowardGfa: true,
     nonRoomAreas: [],
   },
   {
@@ -28,7 +27,6 @@ const DEFAULT_FLOORS: Floor[] = [
     level: 1,
     kind: "upper",
     grossAreaSqm: 0,
-    countsTowardGfa: true,
     nonRoomAreas: [],
   },
   {
@@ -37,7 +35,6 @@ const DEFAULT_FLOORS: Floor[] = [
     level: 2,
     kind: "upper",
     grossAreaSqm: 0,
-    countsTowardGfa: true,
     nonRoomAreas: [],
   },
 ];
@@ -103,21 +100,6 @@ export type BuildingAction =
       roomId: string;
       serviceId: string;
       placedServiceId: string;
-    }
-  | {
-      type: "addServices";
-      roomId: string;
-      services: Array<{
-        serviceId: string;
-        quantity: number;
-        placedServiceId: string;
-      }>;
-    }
-  | {
-      type: "changeServiceQuantity";
-      roomId: string;
-      placedServiceId: string;
-      delta: number;
     }
   | { type: "removeService"; roomId: string; placedServiceId: string }
   | { type: "reset"; name?: string };
@@ -348,19 +330,13 @@ export function buildingReducer(
             return room;
           }
 
-          const services = [...(room.services ?? [])];
-          const existing = services.find(
-            (service) => service.serviceId === action.serviceId,
-          );
-          if (existing) {
-            return {
-              ...room,
-              services: services.map((service) =>
-                service.id === existing.id
-                  ? { ...service, quantity: service.quantity + 1 }
-                  : service,
-              ),
-            };
+          const services = room.services ?? [];
+          if (
+            services.some(
+              (service) => service.serviceId === action.serviceId,
+            )
+          ) {
+            return room;
           }
 
           return {
@@ -370,61 +346,8 @@ export function buildingReducer(
               {
                 id: action.placedServiceId,
                 serviceId: action.serviceId,
-                quantity: 1,
               },
             ],
-          };
-        }),
-      };
-
-    case "addServices":
-      return {
-        ...state,
-        rooms: state.rooms.map((room) => {
-          if (room.id !== action.roomId) {
-            return room;
-          }
-
-          const services = [...(room.services ?? [])];
-          for (const item of action.services) {
-            const existing = services.find(
-              (service) => service.serviceId === item.serviceId,
-            );
-            if (existing) {
-              existing.quantity += item.quantity;
-            } else {
-              services.push({
-                id: item.placedServiceId,
-                serviceId: item.serviceId,
-                quantity: item.quantity,
-              });
-            }
-          }
-
-          return { ...room, services };
-        }),
-      };
-
-    case "changeServiceQuantity":
-      return {
-        ...state,
-        rooms: state.rooms.map((room) => {
-          if (room.id !== action.roomId) {
-            return room;
-          }
-
-          return {
-            ...room,
-            services: (room.services ?? [])
-              .map((service) =>
-                service.id === action.placedServiceId
-                  ? {
-                      ...service,
-                      quantity: Math.max(0, service.quantity + action.delta),
-                    }
-                  : service,
-              )
-              .filter((service) => service.quantity > 0),
           };
         }),
       };

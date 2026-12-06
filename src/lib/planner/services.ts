@@ -9,19 +9,18 @@ import type {
 import { createServiceMap } from "./catalog";
 
 export interface ServiceSummary {
-  serviceUnits: number;
+  serviceCount: number;
   distinctServices: number;
-  clinicalUnits: number;
-  pricedUnits: number;
-  unpricedUnits: number;
-  notBillableUnits: number;
+  clinicalServiceCount: number;
+  pricedServiceCount: number;
+  unpricedServiceCount: number;
+  notBillableServiceCount: number;
   totalDurationMinutes: number;
   chargeEgp: number;
 }
 
 export interface ServiceScheduleRow {
   service: ServiceTemplate;
-  quantity: number;
   roomCount: number;
   durationMinutes: number;
   chargeEgp: number;
@@ -62,11 +61,8 @@ export function getCompatibleServices(
     );
 }
 
-export function getRoomServiceUnits(room: PlacedRoom): number {
-  return (room.services ?? []).reduce(
-    (total, service) => total + service.quantity,
-    0,
-  );
+export function getRoomServiceCount(room: PlacedRoom): number {
+  return (room.services ?? []).length;
 }
 
 export function calculateServiceSummary(
@@ -75,11 +71,11 @@ export function calculateServiceSummary(
 ): ServiceSummary {
   const services = createServiceMap(catalog);
   const distinct = new Set<string>();
-  let serviceUnits = 0;
-  let clinicalUnits = 0;
-  let pricedUnits = 0;
-  let unpricedUnits = 0;
-  let notBillableUnits = 0;
+  let serviceCount = 0;
+  let clinicalServiceCount = 0;
+  let pricedServiceCount = 0;
+  let unpricedServiceCount = 0;
+  let notBillableServiceCount = 0;
   let totalDurationMinutes = 0;
   let chargeEgp = 0;
 
@@ -91,30 +87,29 @@ export function calculateServiceSummary(
       }
 
       distinct.add(service.id);
-      serviceUnits += placed.quantity;
+      serviceCount += 1;
       if (service.isClinical) {
-        clinicalUnits += placed.quantity;
+        clinicalServiceCount += 1;
       }
       if (service.priceStatus === "Priced") {
-        pricedUnits += placed.quantity;
-        chargeEgp += (service.chargeAmountEgp ?? 0) * placed.quantity;
+        pricedServiceCount += 1;
+        chargeEgp += service.chargeAmountEgp ?? 0;
       } else if (service.priceStatus === "Unpriced") {
-        unpricedUnits += placed.quantity;
+        unpricedServiceCount += 1;
       } else {
-        notBillableUnits += placed.quantity;
+        notBillableServiceCount += 1;
       }
-      totalDurationMinutes +=
-        (service.durationMinutes ?? 0) * placed.quantity;
+      totalDurationMinutes += service.durationMinutes ?? 0;
     }
   }
 
   return {
-    serviceUnits,
+    serviceCount,
     distinctServices: distinct.size,
-    clinicalUnits,
-    pricedUnits,
-    unpricedUnits,
-    notBillableUnits,
+    clinicalServiceCount,
+    pricedServiceCount,
+    unpricedServiceCount,
+    notBillableServiceCount,
     totalDurationMinutes,
     chargeEgp,
   };
@@ -130,7 +125,7 @@ export function calculateServiceSchedule(
   );
   const rows = new Map<
     string,
-    { service: ServiceTemplate; quantity: number; roomIds: Set<string> }
+    { service: ServiceTemplate; roomIds: Set<string> }
   >();
 
   for (const room of building.rooms) {
@@ -142,12 +137,10 @@ export function calculateServiceSchedule(
 
       const existing = rows.get(service.id);
       if (existing) {
-        existing.quantity += placed.quantity;
         existing.roomIds.add(room.id);
       } else {
         rows.set(service.id, {
           service,
-          quantity: placed.quantity,
           roomIds: new Set([room.id]),
         });
       }
@@ -157,12 +150,12 @@ export function calculateServiceSchedule(
   return Array.from(rows.values())
     .map((row) => ({
       service: row.service,
-      quantity: row.quantity,
       roomCount: row.roomIds.size,
-      durationMinutes: (row.service.durationMinutes ?? 0) * row.quantity,
+      durationMinutes:
+        (row.service.durationMinutes ?? 0) * row.roomIds.size,
       chargeEgp:
         row.service.priceStatus === "Priced"
-          ? (row.service.chargeAmountEgp ?? 0) * row.quantity
+          ? (row.service.chargeAmountEgp ?? 0) * row.roomIds.size
           : 0,
     }))
     .sort(
