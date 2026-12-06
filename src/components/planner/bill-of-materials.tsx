@@ -15,7 +15,7 @@ export function BillOfMaterials({ rows }: BillOfMaterialsProps) {
   );
 
   return (
-    <section className="mt-12">
+    <section id="bill-of-materials" className="mt-12 scroll-mt-28">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">

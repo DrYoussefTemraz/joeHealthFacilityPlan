@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import type { PlannerLookups } from "@/lib/planner";
 import type { PlacedRoom, PlannerCatalog, RoomTemplate } from "@/lib/types";
 
@@ -10,6 +12,7 @@ import { RoomBadges } from "./room-badges";
 import { RoomFooter } from "./room-footer";
 import { RoomHeader } from "./room-header";
 import { RoomServiceSection } from "./room-service-section";
+import { RoomSettings } from "./room-settings";
 import { RoomUtilities } from "./room-utilities";
 
 type RoomCardProps = {
@@ -31,13 +34,16 @@ export function RoomCard({
 }: RoomCardProps) {
   const view = useRoomViewModel({ room, template, catalog, lookups });
   const showServices = catalog.vertical === "healthcare";
+  const [expanded, setExpanded] = useState(true);
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-4">
+    <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 shadow-sm">
       <RoomHeader
         room={room}
         template={template}
+        expanded={expanded}
         onRename={(name) => actions.renameRoom(room.id, name)}
+        onToggleExpanded={() => setExpanded((value) => !value)}
         onRemove={onRemove}
       />
 
@@ -47,49 +53,60 @@ export function RoomCard({
         serviceCount={view.service.count}
         showServices={showServices}
       />
-      <RoomUtilities utilities={template.utilities} />
+      {expanded ? (
+        <>
+          <RoomSettings
+            room={room}
+            template={template}
+            onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
+          />
+          <RoomUtilities utilities={template.utilities} />
 
-      <RoomAssetSection
-        roomName={room.name}
-        view={view.asset}
-        assetCategoryOrder={lookups.assetCategoryOrder}
-        onAddAsset={(assetId) => actions.addAsset(room.id, assetId)}
-        onChangeQuantity={(placedAssetId, delta) =>
-          actions.changeAssetQuantity(room.id, placedAssetId, delta)
-        }
-        onRemoveAsset={(placedAssetId) =>
-          actions.removeAsset(room.id, placedAssetId)
-        }
-        onAddRecommended={() =>
-          actions.addRecommended(room.id, view.asset.recommended)
-        }
-        onAddRecommendedItem={(assetId, quantity) =>
-          actions.addRecommendedItem(room.id, assetId, quantity)
-        }
-      />
+          <RoomAssetSection
+            roomName={room.name}
+            view={view.asset}
+            assetCategoryOrder={lookups.assetCategoryOrder}
+            onAddAsset={(assetId) => actions.addAsset(room.id, assetId)}
+            onChangeQuantity={(placedAssetId, delta) =>
+              actions.changeAssetQuantity(room.id, placedAssetId, delta)
+            }
+            onRemoveAsset={(placedAssetId) =>
+              actions.removeAsset(room.id, placedAssetId)
+            }
+            onAddRecommended={() =>
+              actions.addRecommended(room.id, view.asset.recommended)
+            }
+            onAddRecommendedItem={(assetId, quantity) =>
+              actions.addRecommendedItem(room.id, assetId, quantity)
+            }
+          />
+
+          {showServices ? (
+            <RoomServiceSection
+              roomName={room.name}
+              departmentCode={room.serviceDepartmentCode}
+              view={view.service}
+              serviceDepartments={catalog.serviceDepartments}
+              serviceCategories={catalog.serviceCategories}
+              serviceSpecialties={catalog.serviceSpecialties}
+              onDepartmentChange={(departmentCode) =>
+                actions.setServiceDepartment(room.id, departmentCode)
+              }
+              onAddService={(serviceId) =>
+                actions.addService(room.id, serviceId)
+              }
+              onRemoveService={(placedServiceId) =>
+                actions.removeService(room.id, placedServiceId)
+              }
+            />
+          ) : null}
+        </>
+      ) : null}
 
       <RoomFooter
         assetQuantity={view.asset.quantity}
         assetCostCents={view.asset.costCents}
       />
-
-      {showServices ? (
-        <RoomServiceSection
-          roomName={room.name}
-          departmentCode={room.serviceDepartmentCode}
-          view={view.service}
-          serviceDepartments={catalog.serviceDepartments}
-          serviceCategories={catalog.serviceCategories}
-          serviceSpecialties={catalog.serviceSpecialties}
-          onDepartmentChange={(departmentCode) =>
-            actions.setServiceDepartment(room.id, departmentCode)
-          }
-          onAddService={(serviceId) => actions.addService(room.id, serviceId)}
-          onRemoveService={(placedServiceId) =>
-            actions.removeService(room.id, placedServiceId)
-          }
-        />
-      ) : null}
     </article>
   );
 }

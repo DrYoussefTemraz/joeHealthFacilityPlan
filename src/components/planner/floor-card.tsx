@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/badge";
 import { floorKindLabels, roomCategoryLabels } from "@/components/labels";
@@ -71,9 +71,10 @@ export function FloorCard({
     (total, room) => total + getRoomServiceCount(room),
     0,
   );
+  const [expanded, setExpanded] = useState(true);
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5">
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -88,12 +89,17 @@ export function FloorCard({
               aria-label="Floor name"
             />
             <Badge variant="neutral">{floorKindLabels[floor.kind]}</Badge>
+            {floor.grossAreaSqm <= 0 ? (
+              <Badge variant="warn">Layout area not set</Badge>
+            ) : null}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {rooms.length} {rooms.length === 1 ? "room" : "rooms"} · net{" "}
             {formatArea(netRoomArea)} · layout{" "}
-            {formatArea(floor.grossAreaSqm)} · {floorBeds}{" "}
-            {floorBeds === 1 ? "bed" : "beds"}
+            {floor.grossAreaSqm <= 0
+              ? "not set"
+              : formatArea(floor.grossAreaSqm)}{" "}
+            · {floorBeds} {floorBeds === 1 ? "bed" : "beds"}
             {catalog.vertical === "healthcare" ? (
               <>
                 {" "}
@@ -112,6 +118,15 @@ export function FloorCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+          >
+            {expanded ? "Collapse" : "Expand"}
+          </Button>
+
           {rooms.length === 0 ? (
             <Button variant="danger" size="sm" onClick={onRemoveFloor}>
               Remove floor
@@ -143,8 +158,10 @@ export function FloorCard({
         </div>
       </div>
 
-      <FloorSettings
-        floor={floor}
+      {expanded ? (
+        <>
+          <FloorSettings
+            floor={floor}
         netRoomAreaSqm={netRoomArea}
         footprintAreaSqm={footprintAreaSqm}
         isFootprintConfigured={isFootprintConfigured}
@@ -160,6 +177,9 @@ export function FloorCard({
         }
         onRemove={(lineId) =>
           actions.removeNonRoomArea(floor.id, lineId)
+        }
+        onUseRoomArea={(grossAreaSqm) =>
+          actions.updateFloor(floor.id, { grossAreaSqm })
         }
         onUseSuggestedGross={(grossAreaSqm) =>
           actions.updateFloor(floor.id, { grossAreaSqm })
@@ -199,6 +219,8 @@ export function FloorCard({
           })}
         </div>
       )}
+        </>
+      ) : null}
     </section>
   );
 }

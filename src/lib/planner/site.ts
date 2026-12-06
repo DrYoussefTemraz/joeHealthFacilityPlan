@@ -17,7 +17,9 @@ export interface SiteSummary {
   totalAllowedBuildingAreaSqm: number;
   totalBuildingAreaSqm: number;
   netRoomAreaSqm: number;
-  unallocatedAreaSqm: number;
+  unallocatedAreaSqm: number | null;
+  overAllocatedAreaSqm: number;
+  isTotalBuildingAreaConfigured: boolean;
   baseUsedAreaSqm: number;
   extensionUsedAreaSqm: number;
   remainingBaseAreaSqm: number;
@@ -91,6 +93,13 @@ export function calculateSiteSummary(building: BuildingPlan): SiteSummary {
     (total, room) => total + nonNegative(room.areaSqm),
     0,
   );
+  const isTotalBuildingAreaConfigured = totalBuildingAreaSqm > 0;
+  const unallocatedAreaSqm = isTotalBuildingAreaConfigured
+    ? Math.max(totalBuildingAreaSqm - netRoomAreaSqm, 0)
+    : null;
+  const overAllocatedAreaSqm = isTotalBuildingAreaConfigured
+    ? Math.max(netRoomAreaSqm - totalBuildingAreaSqm, 0)
+    : 0;
 
   const baseUsedAreaSqm = Math.min(
     totalBuildingAreaSqm,
@@ -135,7 +144,9 @@ export function calculateSiteSummary(building: BuildingPlan): SiteSummary {
     totalAllowedBuildingAreaSqm,
     totalBuildingAreaSqm,
     netRoomAreaSqm,
-    unallocatedAreaSqm: totalBuildingAreaSqm - netRoomAreaSqm,
+    unallocatedAreaSqm,
+    overAllocatedAreaSqm,
+    isTotalBuildingAreaConfigured,
     baseUsedAreaSqm,
     extensionUsedAreaSqm,
     remainingBaseAreaSqm,

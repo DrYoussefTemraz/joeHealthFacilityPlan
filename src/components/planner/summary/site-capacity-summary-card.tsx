@@ -124,10 +124,30 @@ export function SiteCapacitySummaryCard({
         </p>
         <p>
           <GlossaryTerm term="unallocatedArea">Unallocated area</GlossaryTerm>:{" "}
-          <span className="font-semibold text-foreground">
-            {formatArea(summary.unallocatedAreaSqm)}
+          <span className="font-semibold tabular-nums text-foreground">
+            {summary.unallocatedAreaSqm === null
+              ? "—"
+              : formatArea(summary.unallocatedAreaSqm)}
           </span>
         </p>
+        {summary.unallocatedAreaSqm === null ? (
+          <p>Set floor layout areas to calculate unallocated area.</p>
+        ) : null}
+        {summary.unallocatedAreaSqm !== null &&
+        summary.unallocatedAreaSqm <= 0.5 &&
+        summary.overAllocatedAreaSqm <= 0.5 &&
+        summary.netRoomAreaSqm > 0 ? (
+          <p>
+            The total building area equals net room area. Increase it to include
+            non-room and unplanned space.
+          </p>
+        ) : null}
+        {summary.overAllocatedAreaSqm > 0.5 ? (
+          <p className="font-medium text-warn">
+            Room area exceeds total building area by{" "}
+            {formatArea(summary.overAllocatedAreaSqm)}.
+          </p>
+        ) : null}
         <p>
           <GlossaryTerm term="governmentTotalBuildingArea">
             Base allowance

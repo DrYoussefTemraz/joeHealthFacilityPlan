@@ -10,8 +10,8 @@
   --brand: #0f766e;
   --brand-foreground: #ffffff;
   --brand-soft: #e6f6f3;
-  --good: #0f766e;
-  --good-soft: #e6f6f3;
+  --good: #15803d;
+  --good-soft: #eaf7ef;
   --warn: #b45309;
   --warn-soft: #fdf3e3;
   --crit: #b91c1c;
@@ -29,8 +29,8 @@
     --brand: #2dd4bf;
     --brand-foreground: #04231f;
     --brand-soft: #0d2b28;
-    --good: #2dd4bf;
-    --good-soft: #0d2b28;
+    --good: #4ade80;
+    --good-soft: #10261a;
     --warn: #fbbf24;
     --warn-soft: #2a2110;
     --crit: #f87171;
@@ -66,4 +66,20 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

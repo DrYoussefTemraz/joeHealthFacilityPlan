@@ -42,17 +42,20 @@ export function DataTable({
       )}
     >
       <table
-        className={cn("w-full border-collapse text-sm", tableClassName)}
+        className={cn(
+          "w-full border-collapse text-sm tabular-nums",
+          tableClassName,
+        )}
       >
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-border">
+          <tr className="sticky top-0 z-10 border-b border-border bg-card">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
                 className={cn(
-                  "p-4 font-medium text-muted-foreground",
+                  "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
                   column.align === "right" ? "text-right" : "text-left",
                   column.className,
                 )}
@@ -64,11 +67,14 @@ export function DataTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="border-b border-border last:border-0">
+            <tr
+              key={row.id}
+              className="border-b border-border transition-colors last:border-0 hover:bg-muted/50"
+            >
               {row.cells.map((cell, index) => {
                 const column = columns[index];
                 const cellClassName = cn(
-                  "p-4",
+                  "px-4 py-3",
                   column?.align === "right" ? "text-right" : "text-left",
                 );
 

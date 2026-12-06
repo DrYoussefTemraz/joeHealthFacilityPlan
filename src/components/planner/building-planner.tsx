@@ -76,6 +76,44 @@ export function BuildingPlanner({
     () => [...building.floors].sort((a, b) => a.level - b.level),
     [building.floors],
   );
+  const nextStep = useMemo(() => {
+    if (!siteSummary.isConfigured) {
+      return { href: "#site-limits", label: "Set site limits" };
+    }
+
+    const floorWithUnsetLayout = sortedFloors.find(
+      (floor) => floor.grossAreaSqm <= 0,
+    );
+    if (floorWithUnsetLayout) {
+      return {
+        href: `#floor-${floorWithUnsetLayout.id}`,
+        label: "Set layout area",
+      };
+    }
+
+    if (building.rooms.length === 0) {
+      return { href: "#floors", label: "Add a room" };
+    }
+
+    if (building.rooms.some((room) => room.assets.length === 0)) {
+      return { href: "#floors", label: "Equip a room" };
+    }
+
+    if (
+      catalog.vertical === "healthcare" &&
+      serviceSummary.serviceCount === 0
+    ) {
+      return { href: "#floors", label: "Add a service" };
+    }
+
+    return { href: "#bill-of-materials", label: "Review plan" };
+  }, [
+    building.rooms,
+    catalog.vertical,
+    serviceSummary.serviceCount,
+    siteSummary.isConfigured,
+    sortedFloors,
+  ]);
 
   function loadExample(presetId: string) {
     const preset = catalog.buildingPresets.find(
@@ -144,17 +182,10 @@ export function BuildingPlanner({
       ];
     });
 
-    const floorsWithGrossArea = floors.map((floor) => ({
-      ...floor,
-      grossAreaSqm: rooms
-        .filter((room) => room.floorId === floor.id)
-        .reduce((total, room) => total + room.areaSqm, 0),
-    }));
-
     actions.replaceBuilding({
       name: preset.name,
       site: building.site,
-      floors: floorsWithGrossArea,
+      floors,
       rooms,
     });
     actions.announce(`Loaded ${preset.name}.`);
@@ -200,7 +231,7 @@ export function BuildingPlanner({
 
   return (
     <div>
-      <div className="mt-8 rounded-2xl border border-border bg-card p-5">
+      <div className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="min-w-0 flex-1">
             <span className="text-xs font-medium text-muted-foreground">
@@ -248,35 +279,104 @@ export function BuildingPlanner({
         </p>
       </div>
 
-      <SiteSetup
-        site={building.site}
-        summary={siteSummary}
-        onChange={actions.updateSite}
-      />
+      <nav
+        id="planner-nav"
+        aria-label="Planner sections"
+        className="sticky top-0 z-30 -mx-6 mt-6 scroll-mt-28 border-y border-border bg-background/95 px-6 py-2 backdrop-blur"
+      >
+        <div className="flex items-center gap-1 overflow-x-auto text-xs font-semibold">
+          {[
+            { href: "#site-limits", label: "Site & limits" },
+            { href: "#floors", label: "Floors" },
+            { href: "#summary", label: "Summary" },
+            { href: "#bill-of-materials", label: "BOM" },
+            ...(catalog.vertical === "healthcare"
+              ? [{ href: "#service-coverage", label: "Services" }]
+              : []),
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="shrink-0 rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {item.label}
+            </a>
+          ))}
+          <a
+            href={nextStep.href}
+            className="ml-auto shrink-0 rounded-full bg-brand px-3 py-1.5 text-brand-foreground"
+          >
+            {nextStep.label} →
+          </a>
+        </div>
+      </nav>
+
+      <div id="site-limits" className="scroll-mt-28">
+        <SiteSetup
+          site={building.site}
+          summary={siteSummary}
+          onChange={actions.updateSite}
+        />
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
-        <div className="space-y-5">
-          {sortedFloors.map((floor) => (
-            <FloorCard
-              key={floor.id}
-              floor={floor}
-              rooms={building.rooms.filter(
+        <div id="floors" className="scroll-mt-28 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold tracking-tight">Floors</h2>
+            <p className="text-xs text-muted-foreground">
+              Jump to a floor or add the next one.
+            </p>
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {sortedFloors.map((floor) => {
+              const roomCount = building.rooms.filter(
                 (room) => room.floorId === floor.id,
-              )}
-              catalog={catalog}
-              lookups={lookups}
-              actions={actions}
-              footprintAreaSqm={siteSummary.footprintAreaSqm}
-              isFootprintConfigured={siteSummary.isFootprintConfigured}
-              onAddRoom={(templateId) => {
-                const template = lookups.roomMap.get(templateId);
-                if (template) {
-                  actions.addRoom(floor.id, template);
-                }
-              }}
-              onRemoveFloor={() => actions.removeFloor(floor.id)}
-              onRemoveRoom={removeRoom}
-            />
+              ).length;
+              return (
+                <a
+                  key={floor.id}
+                  href={`#floor-${floor.id}`}
+                  className="min-w-36 shrink-0 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-brand"
+                >
+                  <span className="block text-xs font-semibold">
+                    {floor.name}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    {roomCount} {roomCount === 1 ? "room" : "rooms"}
+                    {floor.grossAreaSqm <= 0 ? " · layout unset" : ""}
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+
+          {sortedFloors.map((floor) => (
+            <div
+              key={floor.id}
+              id={`floor-${floor.id}`}
+              className="scroll-mt-28"
+            >
+              <FloorCard
+                floor={floor}
+                rooms={building.rooms.filter(
+                  (room) => room.floorId === floor.id,
+                )}
+                catalog={catalog}
+                lookups={lookups}
+                actions={actions}
+                footprintAreaSqm={siteSummary.footprintAreaSqm}
+                isFootprintConfigured={siteSummary.isFootprintConfigured}
+                onAddRoom={(templateId) => {
+                  const template = lookups.roomMap.get(templateId);
+                  if (template) {
+                    actions.addRoom(floor.id, template);
+                  }
+                }}
+                onRemoveFloor={() => actions.removeFloor(floor.id)}
+                onRemoveRoom={removeRoom}
+              />
+            </div>
           ))}
 
           <select
@@ -300,7 +400,7 @@ export function BuildingPlanner({
           </select>
         </div>
 
-        <aside className="lg:sticky lg:top-24">
+        <aside id="summary" className="scroll-mt-28 lg:sticky lg:top-28">
           <PlannerSummary
             summary={summary}
             siteSummary={siteSummary}
@@ -315,6 +415,15 @@ export function BuildingPlanner({
       {catalog.vertical === "healthcare" ? (
         <ServiceSchedule rows={serviceSchedule} />
       ) : null}
+
+      <div className="mt-8 flex justify-end">
+        <a
+          href="#planner-nav"
+          className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+        >
+          Back to top ↑
+        </a>
+      </div>
 
       <p aria-live="polite" className="sr-only">
         {status}

@@ -2,10 +2,12 @@ import type { Floor } from "../types";
 
 export interface FloorNonRoomSummary {
   totalPercent: number;
-  definedAreaSqm: number;
-  actualUnallocatedAreaSqm: number;
-  actualNonRoomPercent: number;
-  differenceAreaSqm: number;
+  isLayoutConfigured: boolean;
+  definedAreaSqm: number | null;
+  actualUnallocatedAreaSqm: number | null;
+  actualNonRoomPercent: number | null;
+  overAllocatedAreaSqm: number;
+  differenceAreaSqm: number | null;
   suggestedGrossAreaSqm: number | null;
 }
 
@@ -23,14 +25,24 @@ export function calculateFloorNonRoomSummary(
   );
   const grossAreaSqm = nonNegative(floor.grossAreaSqm);
   const netAreaSqm = nonNegative(netRoomAreaSqm);
-  const definedAreaSqm = (grossAreaSqm * totalPercent) / 100;
-  const actualUnallocatedAreaSqm = grossAreaSqm - netAreaSqm;
+  const isLayoutConfigured = grossAreaSqm > 0;
+  const definedAreaSqm = isLayoutConfigured
+    ? (grossAreaSqm * totalPercent) / 100
+    : null;
+  const overAllocatedAreaSqm = isLayoutConfigured
+    ? Math.max(netAreaSqm - grossAreaSqm, 0)
+    : 0;
+  const actualUnallocatedAreaSqm = isLayoutConfigured
+    ? Math.max(grossAreaSqm - netAreaSqm, 0)
+    : null;
   const actualNonRoomPercent =
-    grossAreaSqm > 0
+    isLayoutConfigured && actualUnallocatedAreaSqm !== null
       ? (actualUnallocatedAreaSqm / grossAreaSqm) * 100
-      : 0;
+      : null;
   const differenceAreaSqm =
-    definedAreaSqm - actualUnallocatedAreaSqm;
+    definedAreaSqm !== null && actualUnallocatedAreaSqm !== null
+      ? definedAreaSqm - actualUnallocatedAreaSqm
+      : null;
   const suggestedGrossAreaSqm =
     netAreaSqm > 0 && totalPercent < 100
       ? netAreaSqm / (1 - totalPercent / 100)
@@ -38,9 +50,11 @@ export function calculateFloorNonRoomSummary(
 
   return {
     totalPercent,
+    isLayoutConfigured,
     definedAreaSqm,
     actualUnallocatedAreaSqm,
     actualNonRoomPercent,
+    overAllocatedAreaSqm,
     differenceAreaSqm,
     suggestedGrossAreaSqm,
   };

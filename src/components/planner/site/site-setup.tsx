@@ -27,7 +27,7 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
       : { variant: "good" as const, label: "Within limits" };
 
   return (
-    <section className="mt-6 rounded-2xl border border-border bg-card p-5">
+    <section className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">Site &amp; building limits</h2>
@@ -136,7 +136,7 @@ export function SiteSetup({ site, summary, onChange }: SiteSetupProps) {
         </Field>
       </div>
 
-      <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-3 text-sm tabular-nums sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="text-xs text-muted-foreground">
             <GlossaryTerm term="footprintArea">Fingerprint area</GlossaryTerm>

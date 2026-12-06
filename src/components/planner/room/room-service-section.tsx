@@ -38,19 +38,19 @@ export function RoomServiceSection({
   onRemoveService,
 }: RoomServiceSectionProps) {
   return (
-    <div className="mt-4 rounded-xl border border-border bg-background">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+    <div className="mt-4 border-t border-border pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
         <p className="text-xs font-semibold">Services provided</p>
         <p className="text-xs text-muted-foreground">
           {view.count} {view.count === 1 ? "service" : "services"} ·{" "}
           <ServicePrice
             egp={view.chargeEgp}
-            className="font-medium text-foreground"
+            className="font-medium tabular-nums text-foreground"
           />
         </p>
       </div>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3">
         <Field label="Service department profile">
           <Select
             value={departmentCode ?? ""}

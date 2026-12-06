@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { formatArea } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { calculateFloorNonRoomSummary } from "@/lib/planner";
 import type { Floor, FloorKind, FloorPatch } from "@/lib/types";
 
 type FloorSettingsProps = {
@@ -37,14 +38,30 @@ export function FloorSettings({
   isFootprintConfigured,
   onChange,
 }: FloorSettingsProps) {
-  const unallocatedAreaSqm = floor.grossAreaSqm - netRoomAreaSqm;
-  const layoutAreaBelowRoomArea =
-    netRoomAreaSqm > 0 && floor.grossAreaSqm < netRoomAreaSqm;
+  const isLayoutConfigured = floor.grossAreaSqm > 0;
+  const unallocatedAreaSqm = isLayoutConfigured
+    ? Math.max(floor.grossAreaSqm - netRoomAreaSqm, 0)
+    : null;
+  const overAllocatedAreaSqm = isLayoutConfigured
+    ? Math.max(netRoomAreaSqm - floor.grossAreaSqm, 0)
+    : 0;
   const floorOverFootprintAreaSqm =
     isFootprintConfigured &&
     floor.grossAreaSqm > footprintAreaSqm + 0.5
       ? floor.grossAreaSqm - footprintAreaSqm
       : 0;
+  const nonRoomSummary = calculateFloorNonRoomSummary(
+    floor,
+    netRoomAreaSqm,
+  );
+  const suggestedGrossAreaSqm =
+    nonRoomSummary.suggestedGrossAreaSqm === null
+      ? null
+      : Math.round(nonRoomSummary.suggestedGrossAreaSqm * 100) / 100;
+  const canUseSuggestedLayout =
+    suggestedGrossAreaSqm !== null &&
+    suggestedGrossAreaSqm > netRoomAreaSqm + 0.5 &&
+    Math.abs(suggestedGrossAreaSqm - floor.grossAreaSqm) > 0.5;
 
   return (
     <div className="mt-4 rounded-xl border border-border bg-muted/30 p-3">
@@ -144,13 +161,10 @@ export function FloorSettings({
         </span>
         <span>
           <GlossaryTerm term="unallocatedArea">Unallocated</GlossaryTerm>:{" "}
-          <span
-            className={cn(
-              "font-semibold",
-              unallocatedAreaSqm < 0 ? "text-crit" : "text-foreground",
-            )}
-          >
-            {formatArea(unallocatedAreaSqm)}
+          <span className="font-semibold tabular-nums text-foreground">
+            {unallocatedAreaSqm === null
+              ? "—"
+              : formatArea(unallocatedAreaSqm)}
           </span>
         </span>
 
@@ -160,22 +174,52 @@ export function FloorSettings({
           </Badge>
         ) : null}
 
-        {layoutAreaBelowRoomArea ? (
+        {overAllocatedAreaSqm > 0.5 ? (
           <Badge variant="warn">
-            Floor layout area is below room area
+            Over-allocated by {formatArea(overAllocatedAreaSqm)}
           </Badge>
         ) : null}
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          disabled={netRoomAreaSqm <= 0}
-          onClick={() => onChange({ grossAreaSqm: netRoomAreaSqm })}
-        >
-          Use room area
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={netRoomAreaSqm <= 0}
+            onClick={() => onChange({ grossAreaSqm: netRoomAreaSqm })}
+          >
+            Use room area
+          </Button>
+          {canUseSuggestedLayout && suggestedGrossAreaSqm !== null ? (
+            <Button
+              size="sm"
+              onClick={() =>
+                onChange({ grossAreaSqm: suggestedGrossAreaSqm })
+              }
+            >
+              Use suggested ({formatArea(suggestedGrossAreaSqm)})
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {isLayoutConfigured &&
+      unallocatedAreaSqm !== null &&
+      unallocatedAreaSqm <= 0.5 &&
+      overAllocatedAreaSqm <= 0.5 &&
+      netRoomAreaSqm > 0 ? (
+        <p
+          className={cn(
+            "mt-2 text-[11px]",
+            nonRoomSummary.totalPercent > 0
+              ? "text-warn"
+              : "text-muted-foreground",
+          )}
+        >
+          {nonRoomSummary.totalPercent > 0
+            ? "The layout area equals net room area, so there is no space left for non-room areas. Increase the layout area or use the suggested layout."
+            : "The layout area equals net room area. Increase it if you need space for corridors, walls, MEP, or other non-room areas."}
+        </p>
+      ) : null}
     </div>
   );
 }

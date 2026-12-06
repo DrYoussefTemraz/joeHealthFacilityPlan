@@ -62,6 +62,7 @@ export type BuildingPlanActions = {
   removeFloor: (floorId: string) => void;
   addRoom: (floorId: string, template: RoomTemplate) => void;
   renameRoom: (roomId: string, name: string) => void;
+  updateRoomArea: (roomId: string, areaSqm: number) => void;
   removeRoom: (roomId: string) => void;
   addAsset: (roomId: string, assetId: string) => void;
   addRecommended: (
@@ -277,6 +278,8 @@ export function useBuildingPlan({
     addRoom,
     renameRoom: (roomId, name) =>
       dispatch({ type: "renameRoom", roomId, name }),
+    updateRoomArea: (roomId, areaSqm) =>
+      dispatch({ type: "updateRoomArea", roomId, areaSqm }),
     removeRoom: (roomId) => {
       const room = building.rooms.find((candidate) => candidate.id === roomId);
       dispatch({ type: "removeRoom", roomId });

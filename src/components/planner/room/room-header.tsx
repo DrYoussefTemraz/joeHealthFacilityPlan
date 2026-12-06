@@ -6,14 +6,18 @@ import type { PlacedRoom, RoomTemplate } from "@/lib/types";
 type RoomHeaderProps = {
   room: PlacedRoom;
   template: RoomTemplate;
+  expanded: boolean;
   onRename: (name: string) => void;
+  onToggleExpanded: () => void;
   onRemove: () => void;
 };
 
 export function RoomHeader({
   room,
   template,
+  expanded,
   onRename,
+  onToggleExpanded,
   onRemove,
 }: RoomHeaderProps) {
   return (
@@ -31,13 +35,23 @@ export function RoomHeader({
           {template.description}
         </p>
       </div>
-      <IconButton
-        label={`Remove ${room.name}`}
-        onClick={onRemove}
-        className="size-7 rounded-full text-sm"
-      >
-        ×
-      </IconButton>
+      <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={onToggleExpanded}
+          aria-expanded={expanded}
+          className="rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {expanded ? "Collapse" : "Expand"}
+        </button>
+        <IconButton
+          label={`Remove ${room.name}`}
+          onClick={onRemove}
+          className="size-7 rounded-full text-sm"
+        >
+          ×
+        </IconButton>
+      </div>
     </div>
   );
 }

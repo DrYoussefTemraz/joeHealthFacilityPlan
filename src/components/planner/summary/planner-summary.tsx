@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import type {
   BuildingSummary,
   ServiceSummary,
@@ -17,19 +21,82 @@ type PlannerSummaryProps = {
   serviceSummary?: ServiceSummary;
 };
 
+type SummaryTab = "capacity" | "costs" | "services" | "glossary";
+
 export function PlannerSummary({
   summary,
   siteSummary,
   serviceSummary,
 }: PlannerSummaryProps) {
+  const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
+  const tabs: Array<{ id: SummaryTab; label: string }> = [
+    { id: "capacity", label: "Capacity" },
+    { id: "costs", label: "Costs" },
+    ...(serviceSummary
+      ? [{ id: "services" as const, label: "Services" }]
+      : []),
+    { id: "glossary", label: "Glossary" },
+  ];
+  const selectedTab = tabs.some((tab) => tab.id === activeTab)
+    ? activeTab
+    : "capacity";
+
   return (
-    <div className="space-y-4">
-      <SiteCapacitySummaryCard summary={siteSummary} />
-      <BuildingSummaryCard summary={summary} />
-      {serviceSummary ? <ServiceSummaryCard summary={serviceSummary} /> : null}
-      <AssetCategorySummaryCard categories={summary.categories} />
-      <UtilitySummaryCard utilities={summary.utilities} />
-      <GlossaryCard />
+    <div className="space-y-3">
+      <div
+        role="tablist"
+        aria-label="Plan summary"
+        className="flex flex-wrap gap-1 rounded-full border border-border bg-card p-1 text-xs font-semibold"
+      >
+        {tabs.map((tab) => {
+          const selected = tab.id === selectedTab;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`summary-panel-${tab.id}`}
+              id={`summary-tab-${tab.id}`}
+              onClick={() => setActiveTab(tab.id)}
+              className={
+                selected
+                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground"
+                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              }
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`summary-panel-${selectedTab}`}
+        aria-labelledby={`summary-tab-${selectedTab}`}
+        className="space-y-4"
+      >
+        {selectedTab === "capacity" ? (
+          <>
+            <SiteCapacitySummaryCard summary={siteSummary} />
+            <BuildingSummaryCard summary={summary} />
+          </>
+        ) : null}
+
+        {selectedTab === "costs" ? (
+          <>
+            <AssetCategorySummaryCard categories={summary.categories} />
+            <UtilitySummaryCard utilities={summary.utilities} />
+          </>
+        ) : null}
+
+        {selectedTab === "services" && serviceSummary ? (
+          <ServiceSummaryCard summary={serviceSummary} />
+        ) : null}
+
+        {selectedTab === "glossary" ? <GlossaryCard /> : null}
+      </div>
     </div>
   );
 }

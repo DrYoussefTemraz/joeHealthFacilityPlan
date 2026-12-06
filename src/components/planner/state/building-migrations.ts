@@ -9,8 +9,8 @@ import type {
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 7;
-export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4, 5, 6, 7]);
+export const STORAGE_VERSION = 8;
+export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
 
 function isBuildingPlan(value: unknown): value is BuildingPlan {
   if (!value || typeof value !== "object") {
@@ -215,9 +215,35 @@ export function migrateBuildingPlan(
     const level = isFiniteNumber(floor.level) ? floor.level : index;
     const kind = normalizeFloorKind(floor.kind, level);
     const fallbackGrossArea = roomAreaByFloor.get(String(floor.id)) ?? 0;
-    const grossAreaSqm = isFiniteNumber(floor.grossAreaSqm)
+    const nonRoomAreas = normalizeNonRoomAreas(floor.nonRoomAreas);
+    const nonRoomTotalPercent = nonRoomAreas.reduce(
+      (total, line) => total + line.percentOfGross,
+      0,
+    );
+    const suggestedGrossAreaSqm =
+      fallbackGrossArea > 0 &&
+      nonRoomTotalPercent > 0 &&
+      nonRoomTotalPercent < 100
+        ? Math.round(
+            (fallbackGrossArea / (1 - nonRoomTotalPercent / 100)) * 100,
+          ) / 100
+        : null;
+    let grossAreaSqm = isFiniteNumber(floor.grossAreaSqm)
       ? Math.max(0, floor.grossAreaSqm)
       : fallbackGrossArea;
+
+    // Version 7 briefly seeded a floor's layout area with the net room area
+    // when the first room was added, which made unallocated area permanently
+    // zero. Repair those auto-seeded floors once when non-room percentages
+    // exist by applying the suggested layout area.
+    if (
+      version < 8 &&
+      fallbackGrossArea > 0 &&
+      nonRoomTotalPercent > 0 &&
+      Math.abs(grossAreaSqm - fallbackGrossArea) <= 0.5
+    ) {
+      grossAreaSqm = suggestedGrossAreaSqm ?? 0;
+    }
 
     return {
       id: typeof floor.id === "string" ? floor.id : `floor-${index}`,
@@ -235,7 +261,7 @@ export function migrateBuildingPlan(
       parkingSpaces: isFiniteNumber(floor.parkingSpaces)
         ? Math.max(0, floor.parkingSpaces)
         : undefined,
-      nonRoomAreas: normalizeNonRoomAreas(floor.nonRoomAreas),
+      nonRoomAreas,
     } satisfies Floor;
   });
 

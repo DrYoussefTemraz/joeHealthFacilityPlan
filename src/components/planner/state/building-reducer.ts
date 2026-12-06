@@ -67,6 +67,7 @@ export type BuildingAction =
   | { type: "removeFloor"; floorId: string }
   | { type: "addRoom"; room: PlacedRoom }
   | { type: "renameRoom"; roomId: string; name: string }
+  | { type: "updateRoomArea"; roomId: string; areaSqm: number }
   | { type: "removeRoom"; roomId: string }
   | {
       type: "addAsset";
@@ -197,6 +198,16 @@ export function buildingReducer(
         ...state,
         rooms: state.rooms.map((room) =>
           room.id === action.roomId ? { ...room, name: action.name } : room,
+        ),
+      };
+
+    case "updateRoomArea":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? { ...room, areaSqm: Math.max(0, action.areaSqm) }
+            : room,
         ),
       };
 
