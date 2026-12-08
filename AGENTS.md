@@ -200,3 +200,11 @@ Run lint, type-check and build before considering a change finished.
 - Load example replaces the building after confirmation.
 - Empty states, mobile stacking and dark mode look correct.
 - No hydration warnings and no synchronous random IDs during prerender.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

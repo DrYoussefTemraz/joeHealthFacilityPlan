@@ -9,7 +9,7 @@ import {
 } from "@/lib/review-request";
 
 const fieldClassName =
-  "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25";
+  "w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/25";
 
 const labelClassName = "block text-sm font-medium";
 

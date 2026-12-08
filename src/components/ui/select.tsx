@@ -36,7 +36,7 @@ export function Select({
     <select
       className={cn(
         fullWidth ? "w-full" : "w-auto",
-        "rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand",
+        "rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand",
         className,
       )}
       {...props}

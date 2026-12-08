@@ -100,6 +100,8 @@ export type IconName =
   | "check"
   | "alert"
   | "refresh"
+  | "sun"
+  | "moon"
   | "arrow-right";
 
 export interface PlanningCapability {

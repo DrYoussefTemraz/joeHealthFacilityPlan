@@ -80,7 +80,7 @@ export function FlowInspector({
               rows={3}
               maxLength={280}
               placeholder="Write the step or hint…"
-              className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand"
             />
           </Field>
 
