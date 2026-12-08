@@ -12,8 +12,10 @@ import {
   calculateServiceSummary,
   calculateSiteSummary,
   createPlannerLookups,
+  deriveActionHints,
   getRoomServiceCount,
 } from "@/lib/planner";
+import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
   BuildingPreset,
   Floor,
@@ -24,6 +26,7 @@ import type {
 } from "@/lib/types";
 
 import { BillOfMaterials } from "./bill-of-materials";
+import { ActionPlanSection } from "./action-plan/action-plan-section";
 import { FloorCard } from "./floor-card";
 import { useBuildingPlan } from "./hooks/use-building-plan";
 import { SiteSetup } from "./site/site-setup";
@@ -72,6 +75,11 @@ export function BuildingPlanner({
     () => calculateSiteSummary(building),
     [building],
   );
+  const actionHints = useMemo(
+    () => deriveActionHints(building, catalog),
+    [building, catalog],
+  );
+  const actionPlanCopy = plannerVerticals[catalog.vertical].actionPlan;
   const sortedFloors = useMemo(
     () => [...building.floors].sort((a, b) => a.level - b.level),
     [building.floors],
@@ -187,6 +195,7 @@ export function BuildingPlanner({
       site: building.site,
       floors,
       rooms,
+      actionFlow: building.actionFlow,
     });
     actions.announce(`Loaded ${preset.name}.`);
   }
@@ -221,7 +230,7 @@ export function BuildingPlanner({
     if (
       building.rooms.length > 0 &&
       !window.confirm(
-        "Reset the building? All rooms, items and the saved browser copy will be cleared.",
+        "Reset the building? All rooms, items, the plan of action and the saved browser copy will be cleared.",
       )
     ) {
       return;
@@ -290,6 +299,7 @@ export function BuildingPlanner({
             { href: "#floors", label: "Floors" },
             { href: "#summary", label: "Summary" },
             { href: "#bill-of-materials", label: "BOM" },
+            { href: "#action-plan", label: "Action plan" },
             ...(catalog.vertical === "healthcare"
               ? [{ href: "#service-coverage", label: "Services" }]
               : []),
@@ -415,6 +425,15 @@ export function BuildingPlanner({
       {catalog.vertical === "healthcare" ? (
         <ServiceSchedule rows={serviceSchedule} />
       ) : null}
+
+      <ActionPlanSection
+        flow={building.actionFlow}
+        hints={actionHints}
+        buildingName={building.name}
+        copy={actionPlanCopy}
+        disclaimer={disclaimer}
+        actions={actions}
+      />
 
       <div className="mt-8 flex justify-end">
         <a

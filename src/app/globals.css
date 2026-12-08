@@ -83,3 +83,38 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/**
+ * Print the plan-of-action handout on its own. The class is toggled on <body>
+ * while the planner prints and only the detached `.action-plan-print` sheet
+ * stays in the document flow, so no blank planner pages follow it.
+ */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body.is-printing-action-plan {
+    background: #ffffff;
+  }
+
+  body.is-printing-action-plan > header,
+  body.is-printing-action-plan > main,
+  body.is-printing-action-plan > footer {
+    display: none !important;
+  }
+
+  body.is-printing-action-plan > .action-plan-print {
+    display: block;
+    width: 100%;
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  body.is-printing-action-plan > .action-plan-print svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+

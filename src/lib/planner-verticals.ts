@@ -5,6 +5,14 @@ export interface PlannerStep {
   description: string;
 }
 
+export interface PlannerActionPlanContent {
+  eyebrow: string;
+  title: string;
+  intro: string;
+  hint: string;
+  printSubtitle: string;
+}
+
 export interface PlannerVerticalContent {
   vertical: PlannerVertical;
   href: string;
@@ -16,6 +24,7 @@ export interface PlannerVerticalContent {
   defaultBuildingName: string;
   storageKey: string;
   disclaimer: string;
+  actionPlan: PlannerActionPlanContent;
 }
 
 /**
@@ -56,6 +65,14 @@ export const plannerVerticals: Record<
     storageKey: "joehealthplan.virtual-building.v1",
     disclaimer:
       "Illustrative catalog with preliminary cost estimates — not for procurement or clinical guidance.",
+    actionPlan: {
+      eyebrow: "Customer deliverable",
+      title: "Plan of action",
+      intro:
+        "Draft the sequence you want to hand over. Add shapes, write each step, and draw arrows between them. Suggested steps come from the current plan, but the wording and order are yours.",
+      hint: "This flowchart is your own summary of the plan. It is not procurement, cost, sequencing or clinical guidance.",
+      printSubtitle: "JoeHealthPlan · hospital planning tool · preliminary plan of action",
+    },
   },
   hospitality: {
     vertical: "hospitality",
@@ -86,5 +103,13 @@ export const plannerVerticals: Record<
     storageKey: "joehealthplan.virtual-hotel.v1",
     disclaimer:
       "Illustrative catalog with preliminary cost estimates — not for procurement or design guidance.",
+    actionPlan: {
+      eyebrow: "Customer deliverable",
+      title: "Plan of action",
+      intro:
+        "Draft the sequence you want to hand over. Add shapes, write each step, and draw arrows between them. Suggested steps come from the current plan, but the wording and order are yours.",
+      hint: "This flowchart is your own summary of the plan. It is not procurement, cost, sequencing or design guidance.",
+      printSubtitle: "JoeHealthPlan · hotel planning tool · preliminary plan of action",
+    },
   },
 };

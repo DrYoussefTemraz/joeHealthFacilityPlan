@@ -9,6 +9,7 @@ import type {
 } from "@/lib/planner";
 
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
+import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
 import { GlossaryCard } from "./glossary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
@@ -86,6 +87,7 @@ export function PlannerSummary({
 
         {selectedTab === "costs" ? (
           <>
+            <AssetPrioritySummaryCard priorities={summary.priorities} />
             <AssetCategorySummaryCard categories={summary.categories} />
             <UtilitySummaryCard utilities={summary.utilities} />
           </>

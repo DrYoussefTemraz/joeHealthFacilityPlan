@@ -1,16 +1,33 @@
+import { isAssetPriority } from "@/lib/planner/catalog";
+import { normalizeActionFlow } from "@/lib/planner/action-flow";
 import { EMPTY_SITE_PLAN } from "@/lib/planner/site";
 import type {
+  AssetCategory,
+  AssetPriority,
   BuildingPlan,
   Floor,
   FloorKind,
   NonRoomAreaLine,
+  PlacedAsset,
   PlacedRoom,
   PlacedService,
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 8;
-export const SUPPORTED_STORAGE_VERSIONS = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
+export const STORAGE_VERSION = 10;
+export const SUPPORTED_STORAGE_VERSIONS = new Set([
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+]);
+
+const ASSET_CATEGORIES = new Set<AssetCategory>([
+  "device",
+  "equipment",
+  "medical-furniture",
+  "non-medical-furniture",
+  "guest-furniture",
+  "public-furniture",
+  "machine",
+]);
 
 function isBuildingPlan(value: unknown): value is BuildingPlan {
   if (!value || typeof value !== "object") {
@@ -174,6 +191,67 @@ function normalizePlacedServices(
   return services;
 }
 
+function normalizePlacedAssets(
+  value: unknown,
+  roomIndex: number,
+): PlacedAsset[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.flatMap((candidate, assetIndex) => {
+    if (!candidate || typeof candidate !== "object") {
+      return [];
+    }
+
+    const legacy = candidate as Partial<PlacedAsset> & {
+      priority?: unknown;
+    };
+    if (
+      typeof legacy.assetId !== "string" ||
+      legacy.assetId.length === 0
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        id:
+          typeof legacy.id === "string" && legacy.id.length > 0
+            ? legacy.id
+            : `asset-${roomIndex}-${assetIndex}`,
+        assetId: legacy.assetId,
+        quantity: isFiniteNumber(legacy.quantity)
+          ? Math.max(0, legacy.quantity)
+          : 1,
+        ...(isAssetPriority(legacy.priority)
+          ? { priority: legacy.priority }
+          : {}),
+      },
+    ];
+  });
+}
+
+function normalizeCategoryPriorities(
+  value: unknown,
+): Partial<Record<AssetCategory, AssetPriority>> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const priorities: Partial<Record<AssetCategory, AssetPriority>> = {};
+  for (const [category, priority] of Object.entries(value)) {
+    if (
+      ASSET_CATEGORIES.has(category as AssetCategory) &&
+      isAssetPriority(priority)
+    ) {
+      priorities[category as AssetCategory] = priority;
+    }
+  }
+
+  return Object.keys(priorities).length > 0 ? priorities : undefined;
+}
+
 export function migrateBuildingPlan(
   value: unknown,
   version: number,
@@ -182,11 +260,12 @@ export function migrateBuildingPlan(
     return null;
   }
 
-  const rooms = value.rooms.map((room, roomIndex) => ({
+  const rooms: PlacedRoom[] = value.rooms.map((room, roomIndex) => ({
     ...room,
-    assets: Array.isArray(room.assets) ? room.assets : [],
+    assets: normalizePlacedAssets(room.assets, roomIndex),
     services: normalizePlacedServices(room.services, roomIndex),
     serviceDepartmentCode: migrateServiceDepartment(room, version),
+    categoryPriorities: normalizeCategoryPriorities(room.categoryPriorities),
   }));
 
   const roomAreaByFloor = new Map<string, number>();
@@ -270,5 +349,8 @@ export function migrateBuildingPlan(
     site: normalizeSite((value as Partial<BuildingPlan>).site),
     floors,
     rooms,
+    actionFlow: normalizeActionFlow(
+      (value as Partial<BuildingPlan>).actionFlow,
+    ),
   };
 }

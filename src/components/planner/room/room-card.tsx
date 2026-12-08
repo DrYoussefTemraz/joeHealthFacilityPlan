@@ -73,6 +73,27 @@ export function RoomCard({
             onRemoveAsset={(placedAssetId) =>
               actions.removeAsset(room.id, placedAssetId)
             }
+            onSetAssetPriority={(placedAssetId, priority) =>
+              actions.setAssetPriority(room.id, placedAssetId, priority)
+            }
+            onResetAssetPriority={(placedAssetId) =>
+              actions.resetAssetPriority(room.id, placedAssetId)
+            }
+            onSetCategoryPriority={(category, priority) =>
+              actions.setCategoryPriority(room.id, category, priority)
+            }
+            onApplyCategoryPriorityToAll={(
+              category,
+              priority,
+              placedAssetIds,
+            ) =>
+              actions.applyCategoryPriorityToAll(
+                room.id,
+                category,
+                priority,
+                placedAssetIds,
+              )
+            }
             onAddRecommended={() =>
               actions.addRecommended(room.id, view.asset.recommended)
             }

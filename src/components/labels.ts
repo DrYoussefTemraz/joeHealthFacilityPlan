@@ -1,6 +1,7 @@
 import type {
   AssetCategory,
   AssetInstallation,
+  AssetPriority,
   FacilityStatus,
   FacilityType,
   FloorKind,
@@ -143,6 +144,27 @@ export const assetCategoryDescriptions: Record<AssetCategory, string> = {
   "guest-furniture": "Beds, casegoods, seating, softgoods and in-room fit-out.",
   "public-furniture": "Lobby, restaurant, meeting, office and outdoor furniture.",
   machine: "Plant, HVAC, electrical, IT, laundry and back-of-house machinery.",
+};
+
+export const assetPriorityLabels: Record<AssetPriority, string> = {
+  critical: "P1 Critical",
+  essential: "P2 Essential",
+  supporting: "P3 Supporting",
+  future: "P4 Future",
+};
+
+export const assetPriorityDescriptions: Record<AssetPriority, string> = {
+  critical: "Must be in place before the room can open or operate safely.",
+  essential: "Needed for normal daily operation, but can follow the critical set.",
+  supporting: "Improves workflow, comfort or service quality after the room is running.",
+  future: "Planned for a later phase, expansion or optional upgrade.",
+};
+
+export const assetPriorityVariants: Record<AssetPriority, BadgeVariant> = {
+  critical: "crit",
+  essential: "warn",
+  supporting: "brand",
+  future: "neutral",
 };
 
 export const plannerVerticalLabels: Record<PlannerVertical, string> = {

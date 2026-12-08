@@ -1,5 +1,6 @@
 import type {
   AssetCategory,
+  AssetPriority,
   AssetTemplate,
   MedicalUtility,
   PlannerCatalog,
@@ -8,6 +9,38 @@ import type {
   RoomTemplate,
   ServiceTemplate,
 } from "../types";
+
+/** Presentation order for room setup priority groups. */
+export const ASSET_PRIORITY_ORDER: AssetPriority[] = [
+  "critical",
+  "essential",
+  "supporting",
+  "future",
+];
+
+/**
+ * Sensible starting priority for each asset group. A room-level category
+ * priority can override this, and an individual item can override both.
+ */
+export const DEFAULT_ASSET_PRIORITY_BY_CATEGORY: Record<
+  AssetCategory,
+  AssetPriority
+> = {
+  device: "essential",
+  equipment: "critical",
+  "medical-furniture": "essential",
+  "non-medical-furniture": "supporting",
+  "guest-furniture": "supporting",
+  "public-furniture": "supporting",
+  machine: "critical",
+};
+
+export function isAssetPriority(value: unknown): value is AssetPriority {
+  return (
+    typeof value === "string" &&
+    ASSET_PRIORITY_ORDER.includes(value as AssetPriority)
+  );
+}
 
 /** Presentation order for the five healthcare asset groups. */
 export const ASSET_CATEGORY_ORDER: AssetCategory[] = [

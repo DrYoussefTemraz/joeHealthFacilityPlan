@@ -3,8 +3,17 @@
 import { useEffect, useReducer, useState } from "react";
 
 import { createId } from "@/lib/id";
-import type { RecommendedAssetView } from "@/lib/planner";
+import {
+  ACTION_NODE_KIND_DEFAULT_TEXT,
+  ACTION_NODE_KIND_LABELS,
+  nextActionNodePosition,
+  tidyActionFlow,
+  type RecommendedAssetView,
+} from "@/lib/planner";
 import type {
+  ActionFlowNodeKind,
+  AssetCategory,
+  AssetPriority,
   BuildingPlan,
   Floor,
   FloorKind,
@@ -80,9 +89,37 @@ export type BuildingPlanActions = {
     delta: number,
   ) => void;
   removeAsset: (roomId: string, placedAssetId: string) => void;
+  setAssetPriority: (
+    roomId: string,
+    placedAssetId: string,
+    priority: AssetPriority,
+  ) => void;
+  resetAssetPriority: (roomId: string, placedAssetId: string) => void;
+  setCategoryPriority: (
+    roomId: string,
+    category: AssetCategory,
+    priority: AssetPriority,
+  ) => void;
+  applyCategoryPriorityToAll: (
+    roomId: string,
+    category: AssetCategory,
+    priority: AssetPriority,
+    placedAssetIds: string[],
+  ) => void;
   setServiceDepartment: (roomId: string, departmentCode?: string) => void;
   addService: (roomId: string, serviceId: string) => void;
   removeService: (roomId: string, placedServiceId: string) => void;
+  addActionNode: (kind: ActionFlowNodeKind, text?: string) => void;
+  setActionNodeText: (nodeId: string, text: string) => void;
+  setActionNodeKind: (nodeId: string, kind: ActionFlowNodeKind) => void;
+  moveActionNode: (nodeId: string, x: number, y: number) => void;
+  removeActionNode: (nodeId: string) => void;
+  addActionEdge: (from: string, to: string) => void;
+  setActionEdgeLabel: (edgeId: string, label: string) => void;
+  removeActionEdge: (edgeId: string) => void;
+  resetActionFlow: () => void;
+  insertActionHint: (hint: { title: string }) => void;
+  tidyActionFlow: () => void;
   replaceBuilding: (building: BuildingPlan) => void;
   resetBuilding: () => void;
   announce: (message: string) => void;
@@ -263,6 +300,27 @@ export function useBuildingPlan({
     setStatus(`Added the recommended setup to ${room.name}.`);
   }
 
+  function addActionNode(kind: ActionFlowNodeKind, text?: string) {
+    const flow = building.actionFlow ?? { nodes: [], edges: [] };
+    dispatch({
+      type: "addActionNode",
+      node: {
+        id: createId("action-node"),
+        kind,
+        text: text ?? ACTION_NODE_KIND_DEFAULT_TEXT[kind],
+        ...nextActionNodePosition(flow.nodes, kind),
+      },
+    });
+    setStatus(
+      `Added ${ACTION_NODE_KIND_LABELS[kind].toLowerCase()} to the plan of action.`,
+    );
+  }
+
+  function insertActionHint(hint: { title: string }) {
+    addActionNode("process", hint.title);
+    setStatus(`Added the suggested step “${hint.title}”.`);
+  }
+
   const actions: BuildingPlanActions = {
     renameBuilding: (name) => dispatch({ type: "rename", name }),
     updateSite: (patch) => dispatch({ type: "updateSite", patch }),
@@ -310,6 +368,43 @@ export function useBuildingPlan({
       }),
     removeAsset: (roomId, placedAssetId) =>
       dispatch({ type: "removeAsset", roomId, placedAssetId }),
+    setAssetPriority: (roomId, placedAssetId, priority) => {
+      dispatch({
+        type: "setAssetPriority",
+        roomId,
+        placedAssetId,
+        priority,
+      });
+      setStatus("Updated the item setup priority.");
+    },
+    resetAssetPriority: (roomId, placedAssetId) => {
+      dispatch({ type: "resetAssetPriority", roomId, placedAssetId });
+      setStatus("Item now follows its category priority.");
+    },
+    setCategoryPriority: (roomId, category, priority) => {
+      dispatch({
+        type: "setCategoryPriority",
+        roomId,
+        category,
+        priority,
+      });
+      setStatus("Updated the category setup priority.");
+    },
+    applyCategoryPriorityToAll: (
+      roomId,
+      category,
+      priority,
+      placedAssetIds,
+    ) => {
+      dispatch({
+        type: "applyCategoryPriorityToAll",
+        roomId,
+        category,
+        priority,
+        placedAssetIds,
+      });
+      setStatus("Applied the category priority to every item in the group.");
+    },
     setServiceDepartment: (roomId, departmentCode) =>
       dispatch({
         type: "setServiceDepartment",
@@ -325,6 +420,56 @@ export function useBuildingPlan({
       }),
     removeService: (roomId, placedServiceId) =>
       dispatch({ type: "removeService", roomId, placedServiceId }),
+    addActionNode,
+    setActionNodeText: (nodeId, text) =>
+      dispatch({ type: "setActionNodeText", nodeId, text }),
+    setActionNodeKind: (nodeId, kind) => {
+      dispatch({ type: "setActionNodeKind", nodeId, kind });
+      setStatus(`Changed the shape to ${ACTION_NODE_KIND_LABELS[kind].toLowerCase()}.`);
+    },
+    moveActionNode: (nodeId, x, y) =>
+      dispatch({ type: "moveActionNode", nodeId, x, y }),
+    removeActionNode: (nodeId) => {
+      dispatch({ type: "removeActionNode", nodeId });
+      setStatus("Removed the shape and its arrows.");
+    },
+    addActionEdge: (from, to) => {
+      if (from === to) {
+        setStatus("Connect two different shapes.");
+        return;
+      }
+      if (
+        (building.actionFlow?.edges ?? []).some(
+          (edge) => edge.from === from && edge.to === to,
+        )
+      ) {
+        setStatus("That arrow already exists.");
+        return;
+      }
+      dispatch({
+        type: "addActionEdge",
+        edge: { id: createId("action-edge"), from, to },
+      });
+      setStatus("Added an arrow.");
+    },
+    setActionEdgeLabel: (edgeId, label) =>
+      dispatch({ type: "setActionEdgeLabel", edgeId, label }),
+    removeActionEdge: (edgeId) => {
+      dispatch({ type: "removeActionEdge", edgeId });
+      setStatus("Removed the arrow.");
+    },
+    resetActionFlow: () => {
+      dispatch({ type: "resetActionFlow" });
+      setStatus("Plan of action reset to a single start shape.");
+    },
+    insertActionHint,
+    tidyActionFlow: () => {
+      dispatch({
+        type: "setActionFlow",
+        flow: tidyActionFlow(building.actionFlow),
+      });
+      setStatus("Arranged the plan of action into a tidy grid.");
+    },
     replaceBuilding: (nextBuilding) =>
       dispatch({ type: "replace", building: nextBuilding }),
     resetBuilding: () => {

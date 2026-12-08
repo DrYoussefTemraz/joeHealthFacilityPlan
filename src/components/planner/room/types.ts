@@ -1,5 +1,6 @@
 import type {
   AssetCategory,
+  AssetPriority,
   AssetTemplate,
   PlacedAsset,
   ServiceTemplate,
@@ -15,10 +16,21 @@ export type PlannerOption = {
 export type RoomAssetRow = {
   placed: PlacedAsset;
   asset: AssetTemplate;
+  priority: AssetPriority;
+  isPriorityOverride: boolean;
 };
 
 export type RoomAssetGroup = {
   category: AssetCategory;
+  rows: RoomAssetRow[];
+  quantity: number;
+  costCents: number;
+  categoryPriority: AssetPriority;
+  hasPriorityOverrides: boolean;
+};
+
+export type RoomAssetPriorityGroup = {
+  priority: AssetPriority;
   rows: RoomAssetRow[];
   quantity: number;
   costCents: number;
@@ -27,6 +39,7 @@ export type RoomAssetGroup = {
 export type RoomAssetView = {
   rows: RoomAssetRow[];
   groups: RoomAssetGroup[];
+  priorityGroups: RoomAssetPriorityGroup[];
   compatibleAssets: AssetTemplate[];
   placedAssetIds: ReadonlySet<string>;
   recommended: RecommendedAssetView[];

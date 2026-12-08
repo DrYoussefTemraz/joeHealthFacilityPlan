@@ -3,8 +3,11 @@
 import { useMemo } from "react";
 
 import {
+  ASSET_PRIORITY_ORDER,
+  getCategoryAssetPriority,
   getCompatibleAssets,
   getCompatibleServices,
+  getPlacedAssetPriority,
   getRecommendedAssets,
   type PlannerLookups,
 } from "@/lib/planner";
@@ -17,6 +20,7 @@ import type {
 import type {
   PlannerOption,
   RoomAssetGroup,
+  RoomAssetPriorityGroup,
   RoomAssetRow,
   RoomAssetView,
   RoomServiceRow,
@@ -56,9 +60,18 @@ export function useRoomViewModel({
     () =>
       room.assets.flatMap((placed) => {
         const asset = lookups.assetMap.get(placed.assetId);
-        return asset ? [{ placed, asset }] : [];
+        return asset
+          ? [
+              {
+                placed,
+                asset,
+                priority: getPlacedAssetPriority(placed, asset, room),
+                isPriorityOverride: placed.priority !== undefined,
+              },
+            ]
+          : [];
       }),
-    [lookups.assetMap, room.assets],
+    [lookups.assetMap, room],
   );
 
   const assetGroups = useMemo<RoomAssetGroup[]>(
@@ -80,10 +93,35 @@ export function useRoomViewModel({
                 total + row.asset.unitCostCents * row.placed.quantity,
               0,
             ),
+            categoryPriority: getCategoryAssetPriority(room, category),
+            hasPriorityOverrides: rows.some(
+              (row) => row.isPriorityOverride,
+            ),
           };
         })
         .filter((group) => group.rows.length > 0),
-    [assetRows, lookups.assetCategoryOrder],
+    [assetRows, lookups.assetCategoryOrder, room],
+  );
+
+  const assetPriorityGroups = useMemo<RoomAssetPriorityGroup[]>(
+    () =>
+      ASSET_PRIORITY_ORDER.map((priority) => {
+        const rows = assetRows.filter((row) => row.priority === priority);
+        return {
+          priority,
+          rows,
+          quantity: rows.reduce(
+            (total, row) => total + row.placed.quantity,
+            0,
+          ),
+          costCents: rows.reduce(
+            (total, row) =>
+              total + row.asset.unitCostCents * row.placed.quantity,
+            0,
+          ),
+        };
+      }).filter((group) => group.rows.length > 0),
+    [assetRows],
   );
 
   const placedAssetIds = useMemo(
@@ -194,6 +232,7 @@ export function useRoomViewModel({
   const asset: RoomAssetView = {
     rows: assetRows,
     groups: assetGroups,
+    priorityGroups: assetPriorityGroups,
     compatibleAssets,
     placedAssetIds,
     recommended,

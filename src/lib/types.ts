@@ -176,6 +176,13 @@ export type AssetCategory =
   | "public-furniture"
   | "machine";
 
+/** Room setup order. Stored as an enum so the UI never exposes item numbers. */
+export type AssetPriority =
+  | "critical"
+  | "essential"
+  | "supporting"
+  | "future";
+
 /** Confidence attached to the preliminary USD unit-cost estimates. */
 export type PriceConfidence = "low" | "medium" | "high";
 
@@ -407,6 +414,8 @@ export interface PlacedAsset {
   id: string;
   assetId: string;
   quantity: number;
+  /** Optional override; otherwise the room category priority applies. */
+  priority?: AssetPriority;
 }
 
 /** A service provided by a room. Each service appears at most once per room. */
@@ -426,6 +435,46 @@ export interface PlacedRoom {
   services: PlacedService[];
   /** Optional service department used to narrow the room's service list. */
   serviceDepartmentCode?: string;
+  /** Room-level defaults for setup priority, grouped by asset category. */
+  categoryPriorities?: Partial<Record<AssetCategory, AssetPriority>>;
+}
+
+/**
+ * Plan of action
+ * --------------
+ * A small, user-authored flowchart handed to the customer alongside the
+ * building plan. Shapes are positioned on a pixel grid; the app also suggests
+ * starting steps from the current plan, but every node is editable.
+ */
+
+export type ActionFlowNodeKind =
+  | "start-end"
+  | "process"
+  | "decision"
+  | "note";
+
+export interface ActionFlowNode {
+  id: string;
+  kind: ActionFlowNodeKind;
+  text: string;
+  /** Canvas position in pixels. The editor snaps this to a grid. */
+  x: number;
+  y: number;
+}
+
+export interface ActionFlowEdge {
+  id: string;
+  /** Instance id of the source node. */
+  from: string;
+  /** Instance id of the target node. */
+  to: string;
+  /** Optional short label, typically Yes or No on a decision. */
+  label?: string;
+}
+
+export interface ActionFlow {
+  nodes: ActionFlowNode[];
+  edges: ActionFlowEdge[];
 }
 
 /** The client-side building state. Designed to be POSTed to an API later. */
@@ -434,6 +483,8 @@ export interface BuildingPlan {
   site: SitePlan;
   floors: Floor[];
   rooms: PlacedRoom[];
+  /** The customer-facing plan-of-action flowchart. */
+  actionFlow: ActionFlow;
 }
 
 /** Topics offered by the "Request a review" contact form. */

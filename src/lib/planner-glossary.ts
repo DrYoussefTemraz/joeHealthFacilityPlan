@@ -92,6 +92,11 @@ export const plannerGlossary = {
     definition:
       "Net room area divided by floor layout area. The remainder is non-room space.",
   },
+  setupPriority: {
+    label: "Setup priority",
+    definition:
+      "The order in which a room's items should be ready, from P1 Critical to P4 Future. The category priority sets the default; an item priority overrides it.",
+  },
 } as const;
 
 export type PlannerGlossaryKey = keyof typeof plannerGlossary;

@@ -1,5 +1,15 @@
 import { EMPTY_SITE_PLAN } from "@/lib/planner/site";
+import {
+  clampActionNodePosition,
+  createEmptyActionFlow,
+} from "@/lib/planner/action-flow";
 import type {
+  ActionFlow,
+  ActionFlowEdge,
+  ActionFlowNode,
+  ActionFlowNodeKind,
+  AssetCategory,
+  AssetPriority,
   BuildingPlan,
   Floor,
   FloorPatch,
@@ -47,6 +57,7 @@ export function createEmptyBuilding(
     site: { ...EMPTY_SITE_PLAN },
     floors: DEFAULT_FLOORS.map((floor) => ({ ...floor })),
     rooms: [],
+    actionFlow: createEmptyActionFlow(),
   };
 }
 
@@ -92,6 +103,26 @@ export type BuildingAction =
     }
   | { type: "removeAsset"; roomId: string; placedAssetId: string }
   | {
+      type: "setAssetPriority";
+      roomId: string;
+      placedAssetId: string;
+      priority: AssetPriority;
+    }
+  | { type: "resetAssetPriority"; roomId: string; placedAssetId: string }
+  | {
+      type: "setCategoryPriority";
+      roomId: string;
+      category: AssetCategory;
+      priority: AssetPriority;
+    }
+  | {
+      type: "applyCategoryPriorityToAll";
+      roomId: string;
+      category: AssetCategory;
+      priority: AssetPriority;
+      placedAssetIds: string[];
+    }
+  | {
       type: "setServiceDepartment";
       roomId: string;
       departmentCode?: string;
@@ -103,7 +134,25 @@ export type BuildingAction =
       placedServiceId: string;
     }
   | { type: "removeService"; roomId: string; placedServiceId: string }
+  | { type: "addActionNode"; node: ActionFlowNode }
+  | { type: "setActionNodeText"; nodeId: string; text: string }
+  | {
+      type: "setActionNodeKind";
+      nodeId: string;
+      kind: ActionFlowNodeKind;
+    }
+  | { type: "moveActionNode"; nodeId: string; x: number; y: number }
+  | { type: "removeActionNode"; nodeId: string }
+  | { type: "addActionEdge"; edge: ActionFlowEdge }
+  | { type: "setActionEdgeLabel"; edgeId: string; label: string }
+  | { type: "removeActionEdge"; edgeId: string }
+  | { type: "resetActionFlow" }
+  | { type: "setActionFlow"; flow: ActionFlow }
   | { type: "reset"; name?: string };
+
+function currentActionFlow(state: BuildingPlan) {
+  return state.actionFlow ?? { nodes: [], edges: [] };
+}
 
 export function buildingReducer(
   state: BuildingPlan,
@@ -320,6 +369,87 @@ export function buildingReducer(
         ),
       };
 
+    case "setAssetPriority":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                assets: room.assets.map((asset) =>
+                  asset.id === action.placedAssetId
+                    ? { ...asset, priority: action.priority }
+                    : asset,
+                ),
+              }
+            : room,
+        ),
+      };
+
+    case "resetAssetPriority":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                assets: room.assets.map((asset) => {
+                  if (asset.id !== action.placedAssetId) {
+                    return asset;
+                  }
+                  const next = { ...asset };
+                  delete next.priority;
+                  return next;
+                }),
+              }
+            : room,
+        ),
+      };
+
+    case "setCategoryPriority":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                categoryPriorities: {
+                  ...room.categoryPriorities,
+                  [action.category]: action.priority,
+                },
+              }
+            : room,
+        ),
+      };
+
+    case "applyCategoryPriorityToAll": {
+      const placedAssetIds = new Set(action.placedAssetIds);
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+
+          return {
+            ...room,
+            categoryPriorities: {
+              ...room.categoryPriorities,
+              [action.category]: action.priority,
+            },
+            assets: room.assets.map((asset) => {
+              if (!placedAssetIds.has(asset.id)) {
+                return asset;
+              }
+              const next = { ...asset };
+              delete next.priority;
+              return next;
+            }),
+          };
+        }),
+      };
+    }
+
     case "setServiceDepartment":
       return {
         ...state,
@@ -377,6 +507,145 @@ export function buildingReducer(
             : room,
         ),
       };
+
+    case "addActionNode": {
+      const flow = currentActionFlow(state);
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          nodes: [...flow.nodes, action.node],
+        },
+      };
+    }
+
+    case "setActionNodeText": {
+      const flow = currentActionFlow(state);
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          nodes: flow.nodes.map((node) =>
+            node.id === action.nodeId
+              ? { ...node, text: action.text.slice(0, 280) }
+              : node,
+          ),
+        },
+      };
+    }
+
+    case "setActionNodeKind": {
+      const flow = currentActionFlow(state);
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          nodes: flow.nodes.map((node) => {
+            if (node.id !== action.nodeId || node.kind === action.kind) {
+              return node;
+            }
+            const position = clampActionNodePosition(
+              action.kind,
+              node.x,
+              node.y,
+            );
+            return { ...node, kind: action.kind, ...position };
+          }),
+        },
+      };
+    }
+
+    case "moveActionNode": {
+      const flow = currentActionFlow(state);
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          nodes: flow.nodes.map((node) =>
+            node.id === action.nodeId
+              ? { ...node, x: action.x, y: action.y }
+              : node,
+          ),
+        },
+      };
+    }
+
+    case "removeActionNode": {
+      const flow = currentActionFlow(state);
+      return {
+        ...state,
+        actionFlow: {
+          nodes: flow.nodes.filter((node) => node.id !== action.nodeId),
+          edges: flow.edges.filter(
+            (edge) =>
+              edge.from !== action.nodeId && edge.to !== action.nodeId,
+          ),
+        },
+      };
+    }
+
+    case "addActionEdge": {
+      const flow = currentActionFlow(state);
+      if (
+        action.edge.from === action.edge.to ||
+        !flow.nodes.some((node) => node.id === action.edge.from) ||
+        !flow.nodes.some((node) => node.id === action.edge.to) ||
+        flow.edges.some(
+          (edge) =>
+            edge.from === action.edge.from &&
+            edge.to === action.edge.to,
+        )
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          edges: [...flow.edges, action.edge],
+        },
+      };
+    }
+
+    case "setActionEdgeLabel": {
+      const flow = currentActionFlow(state);
+      const label = action.label.slice(0, 40);
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          edges: flow.edges.map((edge) => {
+            if (edge.id !== action.edgeId) {
+              return edge;
+            }
+            const next = { ...edge };
+            if (label.length > 0) {
+              next.label = label;
+            } else {
+              delete next.label;
+            }
+            return next;
+          }),
+        },
+      };
+    }
+
+    case "removeActionEdge": {
+      const flow = currentActionFlow(state);
+      return {
+        ...state,
+        actionFlow: {
+          ...flow,
+          edges: flow.edges.filter((edge) => edge.id !== action.edgeId),
+        },
+      };
+    }
+
+    case "resetActionFlow":
+      return { ...state, actionFlow: createEmptyActionFlow() };
+
+    case "setActionFlow":
+      return { ...state, actionFlow: action.flow };
 
     case "reset":
       return createEmptyBuilding(action.name);
