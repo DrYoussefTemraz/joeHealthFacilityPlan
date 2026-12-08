@@ -270,6 +270,71 @@ model PresetRoomAsset {
   @@id([presetRoomId, assetId])
 }
 
+// ---------------------------------------------------------------------------
+// Infection prevention and control (IPC) reference measures
+// ---------------------------------------------------------------------------
+
+model InfectionControlMeasure {
+  measureId              String   @id
+  // Stable business key used to let a room override a category baseline.
+  measureKey             String
+  vertical               String   @default("healthcare")
+  // "category" (scopeId is a RoomCategory slug) or "room" (scopeId is a
+  // RoomTemplate id).
+  scope                  String
+  scopeId                String
+  roomCategory           String
+  roomName               String?
+  domain                 String
+  title                  String
+  requirement            String
+  precautionTypes        String[]
+  appliesTo              String[]
+  frequency              String?
+  quantityPerRoom        Int?
+  quantityBasis          String?
+  lifecycleStage         String
+  designRequirement      String?
+  operationalRequirement String?
+  verification           String?
+  notes                  String?
+  confidence             String
+  lastVerifiedAt         DateTime
+  // Denormalised pointer to the source row with role "primary".
+  primarySourceId        String
+  sortOrder              Int      @default(0)
+
+  sources InfectionControlSource[]
+
+  @@unique([vertical, scopeId, measureKey])
+  @@index([vertical, scope])
+  @@index([vertical, scopeId])
+  @@index([domain])
+}
+
+model InfectionControlSource {
+  id               String   @id @default(cuid())
+  sourceId         String
+  measureId        String
+  // "primary" or "supporting".
+  role             String
+  sourceTitle      String
+  publisher        String
+  year             Int
+  url              String?
+  region           String?
+  guidanceType     String
+  sectionOrQuote   String?
+  verifiedOn       DateTime
+  verificationNote String?
+
+  measure InfectionControlMeasure @relation(fields: [measureId], references: [measureId], onDelete: Cascade)
+
+  @@unique([measureId, sourceId, role])
+  @@index([measureId])
+  @@index([sourceId])
+}
+
 model ReviewRequest {
   id        String   @id @default(cuid())
   name      String

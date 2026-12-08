@@ -29,4 +29,7 @@ export const plannerCatalog: PlannerCatalog = {
   serviceSpecialties: [],
   serviceDepartments: [],
   serviceCategories: [],
+  // Seeded from `prisma/data/catalog-infection-control*.csv`; the static
+  // catalog is only used as seed input.
+  infectionControlMeasures: [],
 };

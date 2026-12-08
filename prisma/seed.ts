@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { facilityFixtures } from "../src/lib/fixtures/facilities";
@@ -8,7 +8,20 @@ import {
   plannerCatalog,
 } from "../src/lib/planner-data";
 import { ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT } from "../src/lib/planner-data/service-room-map";
-import type { AssetTemplate } from "../src/lib/types";
+import {
+  INFECTION_CONTROL_CATEGORY_MAX_MEASURES,
+  INFECTION_CONTROL_CATEGORY_MIN_MEASURES,
+  INFECTION_CONTROL_HIGH_RISK_MAX_OVERRIDES,
+  INFECTION_CONTROL_HIGH_RISK_MIN_MEASURES,
+  INFECTION_CONTROL_MIN_DOMAINS,
+  INFECTION_CONTROL_MIN_MEASURES,
+  INFECTION_CONTROL_OTHER_MAX_OVERRIDES,
+  isHighRiskRoom,
+} from "../src/lib/planner/infection-control";
+import type {
+  AssetTemplate,
+  PlannerCatalog,
+} from "../src/lib/types";
 
 const prisma = new PrismaClient();
 
@@ -247,6 +260,798 @@ function loadPriceOverlay(assetTemplates: AssetTemplate[]) {
   return overlay;
 }
 
+// ---------------------------------------------------------------------------
+// Infection prevention and control catalog
+// ---------------------------------------------------------------------------
+
+const IPC_MEASURE_COLUMNS = [
+  "measure_id",
+  "measure_key",
+  "vertical",
+  "scope",
+  "scope_id",
+  "room_category",
+  "room_name",
+  "domain",
+  "title",
+  "requirement",
+  "precaution_type",
+  "applies_to",
+  "frequency",
+  "quantity_per_room",
+  "quantity_basis",
+  "lifecycle_stage",
+  "design_requirement",
+  "operational_requirement",
+  "verification",
+  "notes",
+  "confidence",
+  "last_verified_at",
+  "primary_source_id",
+];
+
+const IPC_SOURCE_COLUMNS = [
+  "source_id",
+  "measure_id",
+  "role",
+  "source_title",
+  "publisher",
+  "year",
+  "url",
+  "region",
+  "guidance_type",
+  "section_or_quote",
+  "verified_on",
+  "verification_note",
+];
+
+const IPC_SCOPES = new Set(["category", "room"]);
+const IPC_DOMAINS = new Set([
+  "hand-hygiene",
+  "ppe",
+  "isolation-precautions",
+  "environmental-cleaning",
+  "surfaces-furnishings",
+  "ventilation-air",
+  "water-safety",
+  "waste-sharps",
+  "traffic-flow-zoning",
+  "sterilization-reprocessing",
+  "construction-renovation",
+  "outbreak-preparedness",
+  "staff-training-signage",
+]);
+const IPC_REQUIREMENTS = new Set(["mandatory", "recommended", "conditional"]);
+const IPC_PRECAUTIONS = new Set([
+  "standard",
+  "contact",
+  "droplet",
+  "airborne",
+  "protective",
+  "as-indicated",
+]);
+const IPC_APPLIES_TO = new Set([
+  "patient",
+  "staff",
+  "visitor",
+  "environment",
+  "equipment",
+]);
+const IPC_LIFECYCLES = new Set([
+  "design",
+  "construction",
+  "commissioning",
+  "operations",
+  "all",
+]);
+const IPC_CONFIDENCES = new Set(["high", "medium", "low"]);
+const IPC_QUANTITY_BASES = new Set([
+  "per-room",
+  "per-bed",
+  "per-staff-station",
+  "per-10-sqm",
+]);
+const IPC_GUIDANCE_TYPES = new Set([
+  "guideline",
+  "regulation",
+  "standard",
+  "systematic-review",
+  "technical-report",
+]);
+const IPC_SOURCE_ROLES = new Set(["primary", "supporting"]);
+const IPC_FORBIDDEN_REQUIRED = /^(tbd|various|n\/a|na)$/i;
+
+type InfectionControlSourceInput = {
+  sourceId: string;
+  role: string;
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url: string | null;
+  region: string | null;
+  guidanceType: string;
+  sectionOrQuote: string | null;
+  verifiedOn: Date;
+  verificationNote: string | null;
+};
+
+type InfectionControlMeasureInput = {
+  measureId: string;
+  measureKey: string;
+  vertical: string;
+  scope: string;
+  scopeId: string;
+  roomCategory: string;
+  roomName: string | null;
+  domain: string;
+  title: string;
+  requirement: string;
+  precautionTypes: string[];
+  appliesTo: string[];
+  frequency: string | null;
+  quantityPerRoom: number | null;
+  quantityBasis: string | null;
+  lifecycleStage: string;
+  designRequirement: string | null;
+  operationalRequirement: string | null;
+  verification: string | null;
+  notes: string | null;
+  confidence: string;
+  lastVerifiedAt: Date;
+  primarySourceId: string;
+  sortOrder: number;
+  sources: InfectionControlSourceInput[];
+};
+
+function requiredCsvValue(value: string, label: string, rowLabel: string) {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    throw new Error(`${label} is required for ${rowLabel}`);
+  }
+  if (IPC_FORBIDDEN_REQUIRED.test(trimmed)) {
+    throw new Error(`${label} contains the placeholder "${trimmed}" for ${rowLabel}`);
+  }
+  return trimmed;
+}
+
+function optionalCsvValue(value: string) {
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function parseCsvList(
+  value: string,
+  allowed: Set<string>,
+  label: string,
+  rowLabel: string,
+) {
+  const parts = value
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) {
+    throw new Error(`${label} is required for ${rowLabel}`);
+  }
+  for (const part of parts) {
+    if (!allowed.has(part)) {
+      throw new Error(`${label} has the invalid value "${part}" for ${rowLabel}`);
+    }
+  }
+  return parts;
+}
+
+function parseCsvDate(value: string, label: string, rowLabel: string) {
+  const trimmed = requiredCsvValue(value, label, rowLabel);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    throw new Error(`${label} must be YYYY-MM-DD for ${rowLabel}`);
+  }
+  const date = new Date(`${trimmed}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`${label} is not a valid date for ${rowLabel}`);
+  }
+  return date;
+}
+
+function resolveInfectionControlRows(
+  baseline: InfectionControlMeasureInput[],
+  overrides: InfectionControlMeasureInput[],
+) {
+  const byKey = new Map(
+    baseline.map((measure) => [measure.measureKey, measure]),
+  );
+  for (const measure of overrides) {
+    byKey.set(measure.measureKey, measure);
+  }
+  return Array.from(byKey.values());
+}
+
+function loadInfectionControl(catalog: PlannerCatalog) {
+  const dataDir = resolve(process.cwd(), "prisma/data");
+  const measureRows = parseCsv(
+    readFileSync(
+      resolve(dataDir, "catalog-infection-control.csv"),
+      "utf8",
+    ),
+  );
+  const sourceRows = parseCsv(
+    readFileSync(
+      resolve(dataDir, "catalog-infection-control-sources.csv"),
+      "utf8",
+    ),
+  );
+
+  requireColumns(
+    measureRows,
+    "catalog-infection-control.csv",
+    IPC_MEASURE_COLUMNS,
+  );
+  requireColumns(
+    sourceRows,
+    "catalog-infection-control-sources.csv",
+    IPC_SOURCE_COLUMNS,
+  );
+
+  const roomById = new Map(
+    catalog.roomTemplates.map((room) => [room.id, room]),
+  );
+  const categorySlugs = new Set<string>(
+    catalog.roomTemplates.map((room) => room.category),
+  );
+  const measureById = new Map<string, InfectionControlMeasureInput>();
+  const businessKeys = new Set<string>();
+
+  for (const [index, row] of measureRows.entries()) {
+    const rowLabel = `measure row ${index + 2}`;
+    const measureId = requiredCsvValue(
+      row.measure_id,
+      "measure_id",
+      rowLabel,
+    );
+    if (!/^ipc-[a-z0-9-]+$/.test(measureId)) {
+      throw new Error(`measure_id "${measureId}" is not a kebab-case IPC id`);
+    }
+    if (measureById.has(measureId)) {
+      throw new Error(`Duplicate measure_id "${measureId}"`);
+    }
+
+    const vertical = requiredCsvValue(row.vertical, "vertical", measureId);
+    if (vertical !== catalog.vertical) {
+      throw new Error(
+        `Measure "${measureId}" uses vertical "${vertical}" but the seed catalog is "${catalog.vertical}"`,
+      );
+    }
+
+    const scope = requiredCsvValue(row.scope, "scope", measureId);
+    if (!IPC_SCOPES.has(scope)) {
+      throw new Error(`Measure "${measureId}" has invalid scope "${scope}"`);
+    }
+    const scopeId = requiredCsvValue(row.scope_id, "scope_id", measureId);
+    const roomCategory = requiredCsvValue(
+      row.room_category,
+      "room_category",
+      measureId,
+    );
+    if (!categorySlugs.has(roomCategory)) {
+      throw new Error(
+        `Measure "${measureId}" has unknown room_category "${roomCategory}"`,
+      );
+    }
+
+    let roomName: string | null = null;
+    if (scope === "category") {
+      if (!categorySlugs.has(scopeId)) {
+        throw new Error(
+          `Measure "${measureId}" has unknown category scope_id "${scopeId}"`,
+        );
+      }
+      if (scopeId !== roomCategory) {
+        throw new Error(
+          `Measure "${measureId}" scope_id "${scopeId}" does not match room_category "${roomCategory}"`,
+        );
+      }
+      if (row.room_name.trim().length > 0) {
+        throw new Error(
+          `Category-scoped measure "${measureId}" must leave room_name blank`,
+        );
+      }
+    } else {
+      const room = roomById.get(scopeId);
+      if (!room) {
+        throw new Error(
+          `Measure "${measureId}" has unknown room scope_id "${scopeId}"`,
+        );
+      }
+      if (room.category !== roomCategory) {
+        throw new Error(
+          `Measure "${measureId}" room_category "${roomCategory}" does not match room "${scopeId}" (${room.category})`,
+        );
+      }
+      roomName = requiredCsvValue(row.room_name, "room_name", measureId);
+      if (roomName !== room.name) {
+        throw new Error(
+          `Measure "${measureId}" room_name "${roomName}" does not match room "${scopeId}" (${room.name})`,
+        );
+      }
+    }
+
+    const businessKey = `${scopeId}|${requiredCsvValue(
+      row.measure_key,
+      "measure_key",
+      measureId,
+    )}`;
+    if (businessKeys.has(businessKey)) {
+      throw new Error(`Duplicate (scope_id, measure_key): ${businessKey}`);
+    }
+    businessKeys.add(businessKey);
+
+    const measureKey = requiredCsvValue(
+      row.measure_key,
+      "measure_key",
+      measureId,
+    );
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(measureKey)) {
+      throw new Error(
+        `Measure "${measureId}" measure_key "${measureKey}" is not kebab-case`,
+      );
+    }
+
+    const domain = requiredCsvValue(row.domain, "domain", measureId);
+    if (!IPC_DOMAINS.has(domain)) {
+      throw new Error(`Measure "${measureId}" has invalid domain "${domain}"`);
+    }
+
+    const requirement = requiredCsvValue(
+      row.requirement,
+      "requirement",
+      measureId,
+    );
+    if (!IPC_REQUIREMENTS.has(requirement)) {
+      throw new Error(
+        `Measure "${measureId}" has invalid requirement "${requirement}"`,
+      );
+    }
+
+    const lifecycleStage = requiredCsvValue(
+      row.lifecycle_stage,
+      "lifecycle_stage",
+      measureId,
+    );
+    if (!IPC_LIFECYCLES.has(lifecycleStage)) {
+      throw new Error(
+        `Measure "${measureId}" has invalid lifecycle_stage "${lifecycleStage}"`,
+      );
+    }
+
+    const confidence = requiredCsvValue(
+      row.confidence,
+      "confidence",
+      measureId,
+    );
+    if (!IPC_CONFIDENCES.has(confidence)) {
+      throw new Error(
+        `Measure "${measureId}" has invalid confidence "${confidence}"`,
+      );
+    }
+
+    const quantityRaw = row.quantity_per_room.trim();
+    let quantityPerRoom: number | null = null;
+    if (quantityRaw.length > 0) {
+      const parsed = Number(quantityRaw);
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        throw new Error(
+          `Measure "${measureId}" has invalid quantity_per_room "${quantityRaw}"`,
+        );
+      }
+      quantityPerRoom = parsed;
+    }
+
+    const quantityBasis = optionalCsvValue(row.quantity_basis);
+    if (quantityPerRoom !== null && !quantityBasis) {
+      throw new Error(
+        `Measure "${measureId}" has a quantity but no quantity_basis`,
+      );
+    }
+    if (quantityPerRoom === null && quantityBasis !== null) {
+      throw new Error(
+        `Measure "${measureId}" has a quantity_basis but no quantity`,
+      );
+    }
+    if (quantityBasis && !IPC_QUANTITY_BASES.has(quantityBasis)) {
+      throw new Error(
+        `Measure "${measureId}" has invalid quantity_basis "${quantityBasis}"`,
+      );
+    }
+
+    const designRequirement = requiredCsvValue(
+      row.design_requirement,
+      "design_requirement",
+      measureId,
+    );
+    const operationalRequirement = requiredCsvValue(
+      row.operational_requirement,
+      "operational_requirement",
+      measureId,
+    );
+    const verification = requiredCsvValue(
+      row.verification,
+      "verification",
+      measureId,
+    );
+
+    measureById.set(measureId, {
+      measureId,
+      measureKey,
+      vertical,
+      scope,
+      scopeId,
+      roomCategory,
+      roomName,
+      domain,
+      title: requiredCsvValue(row.title, "title", measureId),
+      requirement,
+      precautionTypes: parseCsvList(
+        row.precaution_type,
+        IPC_PRECAUTIONS,
+        "precaution_type",
+        measureId,
+      ),
+      appliesTo: parseCsvList(
+        row.applies_to,
+        IPC_APPLIES_TO,
+        "applies_to",
+        measureId,
+      ),
+      frequency: optionalCsvValue(row.frequency),
+      quantityPerRoom,
+      quantityBasis,
+      lifecycleStage,
+      designRequirement,
+      operationalRequirement,
+      verification,
+      notes: optionalCsvValue(row.notes),
+      confidence,
+      lastVerifiedAt: parseCsvDate(
+        row.last_verified_at,
+        "last_verified_at",
+        measureId,
+      ),
+      primarySourceId: requiredCsvValue(
+        row.primary_source_id,
+        "primary_source_id",
+        measureId,
+      ),
+      sortOrder: index,
+      sources: [],
+    });
+  }
+
+  const sourceKeys = new Set<string>();
+  for (const [index, row] of sourceRows.entries()) {
+    const rowLabel = `source row ${index + 2}`;
+    const measureId = requiredCsvValue(
+      row.measure_id,
+      "measure_id",
+      rowLabel,
+    );
+    const measure = measureById.get(measureId);
+    if (!measure) {
+      throw new Error(
+        `Source row references unknown measure_id "${measureId}"`,
+      );
+    }
+
+    const sourceId = requiredCsvValue(row.source_id, "source_id", rowLabel);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(sourceId)) {
+      throw new Error(`source_id "${sourceId}" is not kebab-case`);
+    }
+    const role = requiredCsvValue(row.role, "role", rowLabel);
+    if (!IPC_SOURCE_ROLES.has(role)) {
+      throw new Error(
+        `Source "${sourceId}" for "${measureId}" has invalid role "${role}"`,
+      );
+    }
+
+    const sourceKey = `${measureId}|${sourceId}|${role}`;
+    if (sourceKeys.has(sourceKey)) {
+      throw new Error(`Duplicate source row: ${sourceKey}`);
+    }
+    sourceKeys.add(sourceKey);
+
+    const guidanceType = requiredCsvValue(
+      row.guidance_type,
+      "guidance_type",
+      `${sourceId} / ${measureId}`,
+    );
+    if (!IPC_GUIDANCE_TYPES.has(guidanceType)) {
+      throw new Error(
+        `Source "${sourceId}" has invalid guidance_type "${guidanceType}"`,
+      );
+    }
+
+    const yearRaw = requiredCsvValue(row.year, "year", `${sourceId} / ${measureId}`);
+    const year = Number(yearRaw);
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+      throw new Error(
+        `Source "${sourceId}" has invalid year "${yearRaw}"`,
+      );
+    }
+
+    const url = optionalCsvValue(row.url);
+    if (url && !/^https?:\/\//.test(url)) {
+      throw new Error(`Source "${sourceId}" has invalid url "${url}"`);
+    }
+
+    measure.sources.push({
+      sourceId,
+      role,
+      sourceTitle: requiredCsvValue(
+        row.source_title,
+        "source_title",
+        `${sourceId} / ${measureId}`,
+      ),
+      publisher: requiredCsvValue(
+        row.publisher,
+        "publisher",
+        `${sourceId} / ${measureId}`,
+      ),
+      year,
+      url,
+      region: optionalCsvValue(row.region),
+      guidanceType,
+      sectionOrQuote: optionalCsvValue(row.section_or_quote),
+      verifiedOn: parseCsvDate(
+        row.verified_on,
+        "verified_on",
+        `${sourceId} / ${measureId}`,
+      ),
+      verificationNote: optionalCsvValue(row.verification_note),
+    });
+  }
+
+  for (const measure of measureById.values()) {
+    const primarySources = measure.sources.filter(
+      (source) => source.role === "primary",
+    );
+    if (primarySources.length !== 1) {
+      throw new Error(
+        `Measure "${measure.measureId}" must have exactly one primary source; found ${primarySources.length}`,
+      );
+    }
+    if (primarySources[0].sourceId !== measure.primarySourceId) {
+      throw new Error(
+        `Measure "${measure.measureId}" primary_source_id "${measure.primarySourceId}" does not match the primary source row "${primarySources[0].sourceId}"`,
+      );
+    }
+    if (measure.sources.length === 0) {
+      throw new Error(`Measure "${measure.measureId}" has no source rows`);
+    }
+    measure.sources.sort((a, b) =>
+      a.role === b.role
+        ? a.sourceId.localeCompare(b.sourceId)
+        : a.role === "primary"
+          ? -1
+          : 1,
+    );
+  }
+
+  const measures = Array.from(measureById.values());
+  const categoryBaselines = new Map<string, InfectionControlMeasureInput[]>();
+  for (const measure of measures) {
+    if (measure.scope !== "category") {
+      continue;
+    }
+    const rows = categoryBaselines.get(measure.scopeId) ?? [];
+    rows.push(measure);
+    categoryBaselines.set(measure.scopeId, rows);
+  }
+
+  for (const category of categorySlugs) {
+    const rows = categoryBaselines.get(category) ?? [];
+    if (
+      rows.length < INFECTION_CONTROL_CATEGORY_MIN_MEASURES ||
+      rows.length > INFECTION_CONTROL_CATEGORY_MAX_MEASURES
+    ) {
+      throw new Error(
+        `Category "${category}" has ${rows.length} baseline measures; expected ${INFECTION_CONTROL_CATEGORY_MIN_MEASURES}-${INFECTION_CONTROL_CATEGORY_MAX_MEASURES}`,
+      );
+    }
+    if (
+      new Set(rows.map((measure) => measure.domain)).size <
+      INFECTION_CONTROL_MIN_DOMAINS
+    ) {
+      throw new Error(
+        `Category "${category}" covers fewer than ${INFECTION_CONTROL_MIN_DOMAINS} IPC domains`,
+      );
+    }
+  }
+
+  for (const room of catalog.roomTemplates) {
+    const baseline = categoryBaselines.get(room.category) ?? [];
+    const overrides = measures.filter(
+      (measure) =>
+        measure.scope === "room" && measure.scopeId === room.id,
+    );
+    const resolved = resolveInfectionControlRows(baseline, overrides);
+    const domainCount = new Set(
+      resolved.map((measure) => measure.domain),
+    ).size;
+    if (resolved.length < INFECTION_CONTROL_MIN_MEASURES) {
+      throw new Error(
+        `Room "${room.id}" resolves ${resolved.length} IPC measures; expected at least ${INFECTION_CONTROL_MIN_MEASURES}`,
+      );
+    }
+    if (domainCount < INFECTION_CONTROL_MIN_DOMAINS) {
+      throw new Error(
+        `Room "${room.id}" resolves ${domainCount} IPC domains; expected at least ${INFECTION_CONTROL_MIN_DOMAINS}`,
+      );
+    }
+
+    if (isHighRiskRoom(room)) {
+      if (
+        overrides.length < 2 ||
+        overrides.length > INFECTION_CONTROL_HIGH_RISK_MAX_OVERRIDES
+      ) {
+        throw new Error(
+          `High-risk room "${room.id}" has ${overrides.length} room overrides; expected 2-${INFECTION_CONTROL_HIGH_RISK_MAX_OVERRIDES}`,
+        );
+      }
+      if (resolved.length < INFECTION_CONTROL_HIGH_RISK_MIN_MEASURES) {
+        throw new Error(
+          `High-risk room "${room.id}" resolves ${resolved.length} measures; expected at least ${INFECTION_CONTROL_HIGH_RISK_MIN_MEASURES}`,
+        );
+      }
+      if (
+        !resolved.some((measure) => measure.designRequirement) ||
+        !resolved.some((measure) => measure.operationalRequirement) ||
+        !resolved.some((measure) => measure.verification)
+      ) {
+        throw new Error(
+          `High-risk room "${room.id}" is missing design, operations or verification content`,
+        );
+      }
+    } else if (overrides.length > INFECTION_CONTROL_OTHER_MAX_OVERRIDES) {
+      throw new Error(
+        `Room "${room.id}" has ${overrides.length} room overrides; expected at most ${INFECTION_CONTROL_OTHER_MAX_OVERRIDES}`,
+      );
+    }
+  }
+
+  return { measures };
+}
+
+function csvCell(value: string | number | null | undefined) {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function infectionControlCoverageRow(
+  scope: "category" | "room",
+  scopeId: string,
+  name: string,
+  category: string,
+  highRisk: boolean | null,
+  measures: InfectionControlMeasureInput[],
+) {
+  const confidenceOrder = ["high", "medium", "low"];
+  const lowestConfidence = measures.reduce<string | null>(
+    (lowest, measure) =>
+      lowest === null ||
+      confidenceOrder.indexOf(measure.confidence) >
+        confidenceOrder.indexOf(lowest)
+        ? measure.confidence
+        : lowest,
+    null,
+  );
+  const oldestVerifiedAt = measures.reduce<string | null>(
+    (oldest, measure) => {
+      const date = measure.lastVerifiedAt.toISOString().slice(0, 10);
+      return oldest === null || date < oldest ? date : oldest;
+    },
+    null,
+  );
+
+  return [
+    scope,
+    scopeId,
+    name,
+    category,
+    highRisk === null ? "" : String(highRisk),
+    measures.length,
+    new Set(measures.map((measure) => measure.domain)).size,
+    measures.filter((measure) => measure.requirement === "mandatory").length,
+    measures.filter((measure) => measure.designRequirement).length,
+    measures.filter((measure) => measure.operationalRequirement).length,
+    measures.filter((measure) => measure.verification).length,
+    lowestConfidence ?? "",
+    oldestVerifiedAt ?? "",
+    measures
+      .map((measure) => measure.measureId)
+      .sort()
+      .join(";"),
+  ]
+    .map(csvCell)
+    .join(",");
+}
+
+function writeInfectionControlCoverage(
+  measures: InfectionControlMeasureInput[],
+  catalog: PlannerCatalog,
+) {
+  const categoryBaselines = new Map<string, InfectionControlMeasureInput[]>();
+  for (const measure of measures) {
+    if (measure.scope !== "category") {
+      continue;
+    }
+    const rows = categoryBaselines.get(measure.scopeId) ?? [];
+    rows.push(measure);
+    categoryBaselines.set(measure.scopeId, rows);
+  }
+
+  const categories = Array.from(
+    new Set(catalog.roomTemplates.map((room) => room.category)),
+  );
+  const lines = [
+    [
+      "scope",
+      "scope_id",
+      "name",
+      "category",
+      "is_high_risk",
+      "measure_count",
+      "domain_count",
+      "mandatory_count",
+      "design_measures",
+      "operations_measures",
+      "verification_measures",
+      "lowest_confidence",
+      "oldest_verified_at",
+      "measure_ids",
+    ].join(","),
+  ];
+
+  for (const category of categories) {
+    lines.push(
+      infectionControlCoverageRow(
+        "category",
+        category,
+        category,
+        category,
+        null,
+        categoryBaselines.get(category) ?? [],
+      ),
+    );
+  }
+
+  for (const room of catalog.roomTemplates) {
+    const overrides = measures.filter(
+      (measure) =>
+        measure.scope === "room" && measure.scopeId === room.id,
+    );
+    const resolved = resolveInfectionControlRows(
+      categoryBaselines.get(room.category) ?? [],
+      overrides,
+    );
+    lines.push(
+      infectionControlCoverageRow(
+        "room",
+        room.id,
+        room.name,
+        room.category,
+        isHighRiskRoom(room),
+        resolved,
+      ),
+    );
+  }
+
+  writeFileSync(
+    resolve(
+      process.cwd(),
+      "prisma/data/catalog-infection-control-coverage.csv",
+    ),
+    `${lines.join("\n")}\n`,
+  );
+}
+
 async function seedFacilities() {
   for (const [facilityIndex, facility] of facilityFixtures.entries()) {
     const { zones, projects, ...scalars } = facility;
@@ -296,6 +1101,7 @@ async function seedCatalog() {
   const catalogs = [plannerCatalog, hotelPlannerCatalog];
   const allAssets = catalogs.flatMap((catalog) => catalog.assetTemplates);
   const priceOverlay = loadPriceOverlay(allAssets);
+  const infectionControl = loadInfectionControl(plannerCatalog);
 
   for (const catalog of catalogs) {
     for (const room of catalog.roomTemplates) {
@@ -312,6 +1118,8 @@ async function seedCatalog() {
     async (tx) => {
       // The catalog is reference data. Replace it wholesale; saved plans will
       // move to upserts once user plans reference these rows.
+      await tx.infectionControlSource.deleteMany();
+      await tx.infectionControlMeasure.deleteMany();
       await tx.presetRoomAsset.deleteMany();
       await tx.presetRoom.deleteMany();
       await tx.presetFloor.deleteMany();
@@ -415,28 +1223,59 @@ async function seedCatalog() {
           });
         }
       }
+
+      // IPC reference data is healthcare-only for now. The CSV files are the
+      // authored source; the generated coverage CSV is refreshed after commit.
+      await tx.infectionControlMeasure.createMany({
+        data: infectionControl.measures.map((measure) => {
+          const { sources, ...row } = measure;
+          void sources;
+          return row;
+        }),
+      });
+      await tx.infectionControlSource.createMany({
+        data: infectionControl.measures.flatMap((measure) =>
+          measure.sources.map((source) => ({
+            ...source,
+            measureId: measure.measureId,
+          })),
+        ),
+      });
     },
     { maxWait: 10_000, timeout: 120_000 },
   );
+
+  writeInfectionControlCoverage(infectionControl.measures, plannerCatalog);
 }
 
 async function main() {
   await seedFacilities();
   await seedCatalog();
 
-  const [facilities, zones, projects, rooms, assets, presets, priceGroups] =
-    await Promise.all([
-      prisma.facility.count(),
-      prisma.zone.count(),
-      prisma.capitalProject.count(),
-      prisma.roomTemplate.count(),
-      prisma.assetTemplate.count(),
-      prisma.buildingPreset.count(),
-      prisma.assetTemplate.groupBy({
-        by: ["priceConfidence"],
-        _count: { _all: true },
-      }),
-    ]);
+  const [
+    facilities,
+    zones,
+    projects,
+    rooms,
+    assets,
+    presets,
+    priceGroups,
+    infectionControlMeasures,
+    infectionControlSources,
+  ] = await Promise.all([
+    prisma.facility.count(),
+    prisma.zone.count(),
+    prisma.capitalProject.count(),
+    prisma.roomTemplate.count(),
+    prisma.assetTemplate.count(),
+    prisma.buildingPreset.count(),
+    prisma.assetTemplate.groupBy({
+      by: ["priceConfidence"],
+      _count: { _all: true },
+    }),
+    prisma.infectionControlMeasure.count(),
+    prisma.infectionControlSource.count(),
+  ]);
 
   console.log("Seed complete", {
     facilities,
@@ -445,6 +1284,8 @@ async function main() {
     rooms,
     assets,
     presets,
+    infectionControlMeasures,
+    infectionControlSources,
     priceConfidence: Object.fromEntries(
       priceGroups.map((group) => [
         group.priceConfidence,

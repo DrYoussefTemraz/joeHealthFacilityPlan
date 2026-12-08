@@ -358,6 +358,191 @@ export interface BuildingPreset {
   rooms: BuildingPresetRoom[];
 }
 
+/* Infection prevention and control (IPC) reference measures */
+
+/** Clinical and environmental control domains used to group IPC measures. */
+export type InfectionControlDomain =
+  | "hand-hygiene"
+  | "ppe"
+  | "isolation-precautions"
+  | "environmental-cleaning"
+  | "surfaces-furnishings"
+  | "ventilation-air"
+  | "water-safety"
+  | "waste-sharps"
+  | "traffic-flow-zoning"
+  | "sterilization-reprocessing"
+  | "construction-renovation"
+  | "outbreak-preparedness"
+  | "staff-training-signage";
+
+export type InfectionControlRequirement =
+  | "mandatory"
+  | "recommended"
+  | "conditional";
+
+export type InfectionControlPrecaution =
+  | "standard"
+  | "contact"
+  | "droplet"
+  | "airborne"
+  | "protective"
+  | "as-indicated";
+
+export type InfectionControlAppliesTo =
+  | "patient"
+  | "staff"
+  | "visitor"
+  | "environment"
+  | "equipment";
+
+export type InfectionControlLifecycleStage =
+  | "design"
+  | "construction"
+  | "commissioning"
+  | "operations"
+  | "all";
+
+export type InfectionControlConfidence = "high" | "medium" | "low";
+
+export type InfectionControlQuantityBasis =
+  | "per-room"
+  | "per-bed"
+  | "per-staff-station"
+  | "per-10-sqm";
+
+export type InfectionControlGuidanceType =
+  | "guideline"
+  | "regulation"
+  | "standard"
+  | "systematic-review"
+  | "technical-report";
+
+/** A cited source attached to one measure. */
+export interface InfectionControlSource {
+  /** Stable source identity, reused when one source supports several measures. */
+  sourceId: string;
+  /** The source that directly supports the measure, or additional reading. */
+  role: "primary" | "supporting";
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url?: string;
+  region?: string;
+  guidanceType: InfectionControlGuidanceType;
+  /** Section, chapter or quote only when it has been verified. */
+  sectionOrQuote?: string;
+  /** ISO date (YYYY-MM-DD) the citation was checked. */
+  verifiedOn: string;
+  verificationNote?: string;
+}
+
+/**
+ * One cited infection-prevention measure. Category-scoped rows are the
+ * baseline for every room in a category; room-scoped rows override the
+ * category row with the same `measureKey`.
+ */
+export interface InfectionControlMeasure {
+  measureId: string;
+  measureKey: string;
+  vertical: PlannerVertical;
+  scope: "category" | "room";
+  /** Category slug for category scope, room template id for room scope. */
+  scopeId: string;
+  roomCategory: RoomCategory;
+  roomName?: string;
+  domain: InfectionControlDomain;
+  title: string;
+  requirement: InfectionControlRequirement;
+  precautionTypes: InfectionControlPrecaution[];
+  appliesTo: InfectionControlAppliesTo[];
+  frequency?: string;
+  quantityPerRoom: number | null;
+  quantityBasis?: InfectionControlQuantityBasis;
+  lifecycleStage: InfectionControlLifecycleStage;
+  designRequirement?: string;
+  operationalRequirement?: string;
+  verification?: string;
+  notes?: string;
+  confidence: InfectionControlConfidence;
+  /** ISO date (YYYY-MM-DD) the measure was last reviewed. */
+  lastVerifiedAt: string;
+  primarySourceId: string;
+  sources: InfectionControlSource[];
+}
+
+/** One room's resolved IPC coverage, used by the summary tab. */
+export interface InfectionControlRoomSummary {
+  roomId: string;
+  roomName: string;
+  templateId: string;
+  category: RoomCategory;
+  isHighRisk: boolean;
+  measureCount: number;
+  domainCount: number;
+  mandatoryCount: number;
+  lacksDesign: boolean;
+  lacksOperations: boolean;
+  lacksVerification: boolean;
+  /** Lowest confidence across the resolved measures, or `null` with no data. */
+  lowestConfidence: InfectionControlConfidence | null;
+  /** Earliest verification date across the resolved measures. */
+  oldestVerification: string | null;
+}
+
+export interface InfectionControlDomainSummary {
+  domain: InfectionControlDomain;
+  /** Resolved measure lines across all placed rooms. */
+  measureCount: number;
+  roomCount: number;
+}
+
+export interface InfectionControlRequirementSummary {
+  requirement: InfectionControlRequirement;
+  measureCount: number;
+}
+
+export interface InfectionControlConfidenceSummary {
+  confidence: InfectionControlConfidence;
+  measureCount: number;
+}
+
+export interface InfectionControlSourceSummary {
+  sourceId: string;
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url?: string;
+  region?: string;
+  guidanceType: InfectionControlGuidanceType;
+  verifiedOn: string;
+  measureCount: number;
+}
+
+/** Aggregate IPC coverage for the current building plan. */
+export interface InfectionControlSummary {
+  roomCount: number;
+  coveredRoomCount: number;
+  missingIpcRoomCount: number;
+  highRiskRoomCount: number;
+  highRiskRoomsBelowTarget: number;
+  /** Sum of resolved measure lines across placed rooms. */
+  resolvedMeasureCount: number;
+  /** Distinct measure ids used by at least one room. */
+  distinctMeasureCount: number;
+  domainCount: number;
+  requirements: InfectionControlRequirementSummary[];
+  confidences: InfectionControlConfidenceSummary[];
+  domains: InfectionControlDomainSummary[];
+  rooms: InfectionControlRoomSummary[];
+  missingIpcRooms: Array<{
+    roomId: string;
+    roomName: string;
+    templateId: string;
+  }>;
+  sources: InfectionControlSourceSummary[];
+}
+
 /** Everything the planner needs from the data layer. */
 export interface PlannerCatalog {
   /** Selects the room/asset ordering and display wording. */
@@ -369,6 +554,8 @@ export interface PlannerCatalog {
   serviceSpecialties: ServiceSpecialty[];
   serviceDepartments: ServiceDepartment[];
   serviceCategories: ServiceCategoryDef[];
+  /** Healthcare-only reference measures; empty for hospitality. */
+  infectionControlMeasures: InfectionControlMeasure[];
 }
 
 export type FloorKind = "parking" | "basement" | "ground" | "upper";

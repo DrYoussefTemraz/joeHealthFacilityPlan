@@ -5,6 +5,14 @@ import type {
   FacilityStatus,
   FacilityType,
   FloorKind,
+  InfectionControlAppliesTo,
+  InfectionControlConfidence,
+  InfectionControlDomain,
+  InfectionControlGuidanceType,
+  InfectionControlLifecycleStage,
+  InfectionControlPrecaution,
+  InfectionControlQuantityBasis,
+  InfectionControlRequirement,
   MedicalUtility,
   PlannerVertical,
   ProjectCategory,
@@ -214,4 +222,124 @@ export const medicalUtilityLabels: Record<MedicalUtility, string> = {
   "radiation-shielding": "Radiation shielding",
   "rf-shielding": "RF shielding",
   exhaust: "Exhaust",
+};
+
+/* Infection prevention and control labels */
+
+export const infectionControlDomainLabels: Record<
+  InfectionControlDomain,
+  string
+> = {
+  "hand-hygiene": "Hand hygiene",
+  ppe: "Personal protective equipment",
+  "isolation-precautions": "Isolation precautions",
+  "environmental-cleaning": "Environmental cleaning",
+  "surfaces-furnishings": "Surfaces and furnishings",
+  "ventilation-air": "Ventilation and air",
+  "water-safety": "Water safety",
+  "waste-sharps": "Waste and sharps",
+  "traffic-flow-zoning": "Traffic flow and zoning",
+  "sterilization-reprocessing": "Sterilization and reprocessing",
+  "construction-renovation": "Construction and renovation",
+  "outbreak-preparedness": "Outbreak preparedness",
+  "staff-training-signage": "Staff training and signage",
+};
+
+export const infectionControlRequirementLabels: Record<
+  InfectionControlRequirement,
+  string
+> = {
+  mandatory: "Mandatory",
+  recommended: "Recommended",
+  conditional: "Conditional",
+};
+
+export const infectionControlRequirementVariants: Record<
+  InfectionControlRequirement,
+  BadgeVariant
+> = {
+  mandatory: "crit",
+  recommended: "neutral",
+  conditional: "warn",
+};
+
+export const infectionControlPrecautionLabels: Record<
+  InfectionControlPrecaution,
+  string
+> = {
+  standard: "Standard",
+  contact: "Contact",
+  droplet: "Droplet",
+  airborne: "Airborne",
+  protective: "Protective",
+  "as-indicated": "As indicated",
+};
+
+export const infectionControlAppliesToLabels: Record<
+  InfectionControlAppliesTo,
+  string
+> = {
+  patient: "Patient",
+  staff: "Staff",
+  visitor: "Visitor",
+  environment: "Environment",
+  equipment: "Equipment",
+};
+
+export const infectionControlLifecycleStageLabels: Record<
+  InfectionControlLifecycleStage,
+  string
+> = {
+  design: "Design",
+  construction: "Construction",
+  commissioning: "Commissioning",
+  operations: "Operations",
+  all: "All stages",
+};
+
+export const infectionControlConfidenceLabels: Record<
+  InfectionControlConfidence,
+  string
+> = {
+  high: "High confidence",
+  medium: "Medium confidence",
+  low: "Low confidence",
+};
+
+export const infectionControlConfidenceVariants: Record<
+  InfectionControlConfidence,
+  BadgeVariant
+> = {
+  high: "good",
+  medium: "warn",
+  low: "crit",
+};
+
+export const infectionControlGuidanceTypeLabels: Record<
+  InfectionControlGuidanceType,
+  string
+> = {
+  guideline: "Guideline",
+  regulation: "Regulation",
+  standard: "Standard",
+  "systematic-review": "Systematic review",
+  "technical-report": "Technical report",
+};
+
+export const infectionControlQuantityBasisLabels: Record<
+  InfectionControlQuantityBasis,
+  string
+> = {
+  "per-room": "per room",
+  "per-bed": "per bed",
+  "per-staff-station": "per staff station",
+  "per-10-sqm": "per 10 m²",
+};
+
+export const infectionControlSourceRoleLabels: Record<
+  "primary" | "supporting",
+  string
+> = {
+  primary: "Primary source",
+  supporting: "Supporting source",
 };

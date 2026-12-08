@@ -24,6 +24,8 @@ export interface PlannerVerticalContent {
   defaultBuildingName: string;
   storageKey: string;
   disclaimer: string;
+  /** Preliminary-estimate wording shown beside the IPC measures. */
+  infectionControlDisclaimer: string;
   actionPlan: PlannerActionPlanContent;
 }
 
@@ -65,6 +67,8 @@ export const plannerVerticals: Record<
     storageKey: "joehealthplan.virtual-building.v1",
     disclaimer:
       "Illustrative catalog with preliminary cost estimates — not for procurement or clinical guidance.",
+    infectionControlDisclaimer:
+      "Preliminary planning prompts only, not clinical, commissioning or regulatory approval. Each measure shows its confidence and last-verified date; confirm it against current national guidance and the facility's local infection-control policy before design or procurement.",
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",
@@ -103,6 +107,8 @@ export const plannerVerticals: Record<
     storageKey: "joehealthplan.virtual-hotel.v1",
     disclaimer:
       "Illustrative catalog with preliminary cost estimates — not for procurement or design guidance.",
+    infectionControlDisclaimer:
+      "Infection prevention and control measures are not modelled for the hotel planner.",
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",

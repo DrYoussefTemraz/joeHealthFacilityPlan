@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { PlannerLookups } from "@/lib/planner";
+import { plannerVerticals } from "@/lib/planner-verticals";
 import type { PlacedRoom, PlannerCatalog, RoomTemplate } from "@/lib/types";
 
 import type { BuildingPlanActions } from "../hooks/use-building-plan";
@@ -11,6 +12,7 @@ import { RoomAssetSection } from "./room-asset-section";
 import { RoomBadges } from "./room-badges";
 import { RoomFooter } from "./room-footer";
 import { RoomHeader } from "./room-header";
+import { RoomInfectionControl } from "./room-infection-control";
 import { RoomServiceSection } from "./room-service-section";
 import { RoomSettings } from "./room-settings";
 import { RoomUtilities } from "./room-utilities";
@@ -61,6 +63,16 @@ export function RoomCard({
             onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
           />
           <RoomUtilities utilities={template.utilities} />
+
+          {catalog.vertical === "healthcare" ? (
+            <RoomInfectionControl
+              roomName={room.name}
+              view={view.infectionControl}
+              disclaimer={
+                plannerVerticals[catalog.vertical].infectionControlDisclaimer
+              }
+            />
+          ) : null}
 
           <RoomAssetSection
             roomName={room.name}

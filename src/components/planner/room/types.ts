@@ -2,10 +2,15 @@ import type {
   AssetCategory,
   AssetPriority,
   AssetTemplate,
+  InfectionControlConfidence,
+  InfectionControlMeasure,
   PlacedAsset,
   ServiceTemplate,
 } from "@/lib/types";
-import type { RecommendedAssetView } from "@/lib/planner";
+import type {
+  InfectionControlDomainGroup,
+  RecommendedAssetView,
+} from "@/lib/planner";
 
 export type PlannerOption = {
   value: string;
@@ -61,7 +66,19 @@ export type RoomServiceView = {
   chargeEgp: number;
 };
 
+export type RoomInfectionControlView = {
+  measures: InfectionControlMeasure[];
+  groups: InfectionControlDomainGroup[];
+  isHighRisk: boolean;
+  count: number;
+  mandatoryCount: number;
+  domainCount: number;
+  lowestConfidence: InfectionControlConfidence | null;
+  oldestVerification: string | null;
+};
+
 export type RoomView = {
   asset: RoomAssetView;
   service: RoomServiceView;
+  infectionControl: RoomInfectionControlView;
 };

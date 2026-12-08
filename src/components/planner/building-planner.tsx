@@ -14,6 +14,7 @@ import {
   createPlannerLookups,
   deriveActionHints,
   getRoomServiceCount,
+  summarizeInfectionControl,
 } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
@@ -69,6 +70,13 @@ export function BuildingPlanner({
   );
   const serviceSchedule = useMemo(
     () => calculateServiceSchedule(building, catalog),
+    [building, catalog],
+  );
+  const infectionControlSummary = useMemo(
+    () =>
+      catalog.vertical === "healthcare"
+        ? summarizeInfectionControl(building, catalog)
+        : undefined,
     [building, catalog],
   );
   const siteSummary = useMemo(
@@ -416,6 +424,10 @@ export function BuildingPlanner({
             siteSummary={siteSummary}
             serviceSummary={
               catalog.vertical === "healthcare" ? serviceSummary : undefined
+            }
+            infectionControlSummary={infectionControlSummary}
+            infectionControlDisclaimer={
+              plannerVerticals[catalog.vertical].infectionControlDisclaimer
             }
           />
         </aside>

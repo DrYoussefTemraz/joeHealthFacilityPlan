@@ -7,11 +7,13 @@ import type {
   ServiceSummary,
   SiteSummary,
 } from "@/lib/planner";
+import type { InfectionControlSummary } from "@/lib/types";
 
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
 import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
 import { GlossaryCard } from "./glossary-card";
+import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
 import { SiteCapacitySummaryCard } from "./site-capacity-summary-card";
 import { UtilitySummaryCard } from "./utility-summary-card";
@@ -20,14 +22,18 @@ type PlannerSummaryProps = {
   summary: BuildingSummary;
   siteSummary: SiteSummary;
   serviceSummary?: ServiceSummary;
+  infectionControlSummary?: InfectionControlSummary;
+  infectionControlDisclaimer?: string;
 };
 
-type SummaryTab = "capacity" | "costs" | "services" | "glossary";
+type SummaryTab = "capacity" | "costs" | "services" | "ipc" | "glossary";
 
 export function PlannerSummary({
   summary,
   siteSummary,
   serviceSummary,
+  infectionControlSummary,
+  infectionControlDisclaimer = "",
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
   const tabs: Array<{ id: SummaryTab; label: string }> = [
@@ -35,6 +41,9 @@ export function PlannerSummary({
     { id: "costs", label: "Costs" },
     ...(serviceSummary
       ? [{ id: "services" as const, label: "Services" }]
+      : []),
+    ...(infectionControlSummary
+      ? [{ id: "ipc" as const, label: "IPC" }]
       : []),
     { id: "glossary", label: "Glossary" },
   ];
@@ -95,6 +104,13 @@ export function PlannerSummary({
 
         {selectedTab === "services" && serviceSummary ? (
           <ServiceSummaryCard summary={serviceSummary} />
+        ) : null}
+
+        {selectedTab === "ipc" && infectionControlSummary ? (
+          <InfectionControlSummaryCard
+            summary={infectionControlSummary}
+            disclaimer={infectionControlDisclaimer}
+          />
         ) : null}
 
         {selectedTab === "glossary" ? <GlossaryCard /> : null}

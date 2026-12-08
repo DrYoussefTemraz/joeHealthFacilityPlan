@@ -80,8 +80,10 @@ src/
       planner-switcher.tsx        Tabs linking the hospital and hotel planners
       floor-card.tsx              Floor section and grouped add-room dropdown
       room-card.tsx               Room header, item lists and quantity controls
+      room-infection-control.tsx  Collapsible IPC measures and citations in a room card
       asset-picker.tsx            Searchable, category-grouped compatible-item picker
       planner-summary.tsx         Totals, category breakdown and utility requirements
+      infection-control-summary-card.tsx  IPC coverage tab content
       bill-of-materials.tsx       Aggregated quantity and cost table
   lib/
     types.ts                      Domain types (Facility, Zone, CapitalProject, planner, ...)
@@ -91,7 +93,8 @@ src/
     fixtures/
       facilities.ts               Portfolio seed data (not read by pages)
     format.ts                     Currency, area and percent formatting
-    planner.ts                    Compatibility, totals and bill-of-materials helpers
+    planner.ts                    Barrel for the pure planner helpers
+    planner/infection-control.ts  IPC baseline/override resolution and summary
     planner-verticals.ts          Page copy, storage keys and defaults per vertical
     planner-data/
       index.ts                    Combines the healthcare catalog and re-exports the hotel catalog
@@ -117,6 +120,9 @@ prisma/
   data/
     catalog-assets-priced.csv     USD planning prices applied to the catalog
     catalog-assets-sources.csv    EGP ranges, FX, confidence and source notes
+    catalog-infection-control.csv Authored IPC measures (category baseline + room overrides)
+    catalog-infection-control-sources.csv  Cited sources for each IPC measure
+    catalog-infection-control-coverage.csv Generated per-room coverage audit
   schema.prisma                   Postgres schema (facilities, projects, catalog, requests)
   seed.ts                         Idempotent seed from fixtures + planner data + price overlay
   migrations/                     Applied SQL migrations
@@ -142,10 +148,14 @@ prisma/
 - **`BuildingPlan`** — the client-side plan: named floors, placed rooms and
   quantities of placed assets. It is serialisable so it can be persisted to an
   API later.
+- **`InfectionControlMeasure`** — a cited IPC measure scoped to a room category
+  or a specific room template. A room row replaces the category row with the
+  same `measureKey`. Sources are stored separately with publisher, year, URL,
+  region, confidence and verification date.
 
 Money is stored in **cents**; areas in **square meters**. The sample portfolio is
 four Texas sites (hospital, surgical center, outpatient clinic, diagnostic
-center) with ten capital projects between them. The planner catalogs contain 130
+center) with ten capital projects between them. The planner catalogs contain 133
 hospital room templates with 248 assets, and 70 hotel spaces with 183 assets.
 Assets, rooms and presets are scoped by a `vertical` column (`healthcare` or
 `hospitality`) so both planners share the same tables.
@@ -177,6 +187,21 @@ ID is missing, duplicated or unknown. The USD values in the database are
 planning estimates, not verified procurement quotations. The current baseline
 has 335 low-confidence expert estimates and 96 medium-confidence benchmark,
 range or supplier-derived estimates.
+
+Infection-control data is healthcare-only. It is authored in
+`prisma/data/catalog-infection-control.csv` and
+`catalog-infection-control-sources.csv`; the seed validates category and room
+scopes, controlled values, source roles and each room's resolved coverage, then
+regenerates `catalog-infection-control-coverage.csv`. `getPlannerCatalog()`
+returns the measures with nested sources, and
+`src/lib/planner/infection-control.ts` merges category baselines with room
+overrides by `measure_key`. High-risk rooms are defined by
+`INFECTION_CONTROL_HIGH_RISK_ROOM_IDS`, the high-risk categories and the
+negative-pressure/HEPA utilities, with a small exclusion set for
+procedure-support rooms; each needs 2–8 overrides and at least 8 resolved
+measures. Every citation shows its region, confidence and checked
+date. The Egyptian ICU row is national guidance and a local monitoring
+indicator, not a global mandate.
 
 ### Local database setup
 
@@ -264,6 +289,17 @@ category spend and the building services the plan requires. The bill of material
 aggregates every placed item across rooms, with quantities, unit costs and
 extended costs.
 
+### Infection control
+
+Each hospital room card includes a collapsible **Infection prevention and
+control** section. It shows the room's resolved category baseline plus any
+room-specific overrides, grouped by domain, with requirement, precaution,
+lifecycle, design/operations/verification content and a citation list. The
+summary panel adds an **IPC** tab with coverage counts, domains, confidence and
+the rooms that are missing data or below the high-risk target. The data is a
+planning reference; confirm it against current national guidance and the
+facility's local infection-control policy.
+
 ### Persistence and examples
 
 - State is held in the `BuildingPlanner` client component. Each vertical has its
@@ -297,9 +333,27 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
 6. Verify every recommended asset ID and preset room ID resolves, then run
    `npm run db:seed`, lint, type-check and build.
 
-Costs, utilities, room sizes and recommended setups are planning inputs for
-demonstration. They are **not** procurement, engineering, clinical or design
-guidance.
+### Adding infection-control data
+
+1. Add a category baseline row to
+   `prisma/data/catalog-infection-control.csv` with a stable `measure_key`, a
+   domain, requirement, lifecycle stage and design/operations/verification
+   content. Category baselines apply to every room in the category.
+2. Add a room override with the same `measure_key` when one room needs a
+   different requirement; the room row replaces the baseline. Use a new key
+   when the room needs an additional measure.
+3. Add at least one primary row and normally one supporting row to
+   `catalog-infection-control-sources.csv`, with publisher, year, URL, region,
+   guidance type and the date checked. Never invent a URL or section.
+4. Add the room to `INFECTION_CONTROL_HIGH_RISK_ROOM_IDS` if it needs
+   room-specific controls, then verify it has 2–8 overrides and at least 8
+   resolved measures.
+5. Run `npm run db:seed`; the seed validates the data and regenerates the
+   coverage CSV. Then run lint, type-check and build.
+
+Costs, utilities, room sizes, recommended setups and IPC measures are planning
+inputs for demonstration. They are **not** procurement, engineering, clinical or
+design guidance.
 
 ## Things to know about this Next.js version
 

@@ -8,6 +8,8 @@ import type {
   CapitalProject,
   ContactDetail,
   Facility,
+  InfectionControlMeasure,
+  InfectionControlSource,
   PlannerCatalog,
   PlannerVertical,
   PlanningCapability,
@@ -64,6 +66,10 @@ type PresetRecord = Prisma.BuildingPresetGetPayload<{
     rooms: { include: { assets: true } };
   };
 }>;
+type InfectionControlRecord = Prisma.InfectionControlMeasureGetPayload<{
+  include: { sources: true };
+}>;
+type InfectionControlSourceRecord = InfectionControlRecord["sources"][number];
 
 const planningCapabilities: PlanningCapability[] = [
   {
@@ -306,6 +312,61 @@ function toPreset(row: PresetRecord): BuildingPreset {
   };
 }
 
+function toInfectionControlSource(
+  row: InfectionControlSourceRecord,
+): InfectionControlSource {
+  return {
+    sourceId: row.sourceId,
+    role: row.role as InfectionControlSource["role"],
+    sourceTitle: row.sourceTitle,
+    publisher: row.publisher,
+    year: row.year,
+    url: row.url ?? undefined,
+    region: row.region ?? undefined,
+    guidanceType:
+      row.guidanceType as InfectionControlSource["guidanceType"],
+    sectionOrQuote: row.sectionOrQuote ?? undefined,
+    verifiedOn: row.verifiedOn.toISOString().slice(0, 10),
+    verificationNote: row.verificationNote ?? undefined,
+  };
+}
+
+function toInfectionControlMeasure(
+  row: InfectionControlRecord,
+): InfectionControlMeasure {
+  return {
+    measureId: row.measureId,
+    measureKey: row.measureKey,
+    vertical: row.vertical as PlannerVertical,
+    scope: row.scope as InfectionControlMeasure["scope"],
+    scopeId: row.scopeId,
+    roomCategory: row.roomCategory as RoomCategory,
+    roomName: row.roomName ?? undefined,
+    domain: row.domain as InfectionControlMeasure["domain"],
+    title: row.title,
+    requirement:
+      row.requirement as InfectionControlMeasure["requirement"],
+    precautionTypes:
+      row.precautionTypes as InfectionControlMeasure["precautionTypes"],
+    appliesTo: row.appliesTo as InfectionControlMeasure["appliesTo"],
+    frequency: row.frequency ?? undefined,
+    quantityPerRoom: row.quantityPerRoom,
+    quantityBasis:
+      (row.quantityBasis as InfectionControlMeasure["quantityBasis"]) ??
+      undefined,
+    lifecycleStage:
+      row.lifecycleStage as InfectionControlMeasure["lifecycleStage"],
+    designRequirement: row.designRequirement ?? undefined,
+    operationalRequirement: row.operationalRequirement ?? undefined,
+    verification: row.verification ?? undefined,
+    notes: row.notes ?? undefined,
+    confidence: row.confidence as InfectionControlMeasure["confidence"],
+    lastVerifiedAt: row.lastVerifiedAt.toISOString().slice(0, 10),
+    primarySourceId: row.primarySourceId,
+    sources: row.sources.map(toInfectionControlSource),
+  };
+}
+
 const facilityInclude = {
   zones: { orderBy: { sortOrder: "asc" } },
   projects: { orderBy: { sortOrder: "asc" } },
@@ -407,6 +468,7 @@ export async function getPlannerCatalog(
     specialtyRows,
     departmentRows,
     serviceCategoryRows,
+    infectionControlRows,
   ] = await Promise.all([
     prisma.assetTemplate.findMany({
       where,
@@ -452,6 +514,17 @@ export async function getPlannerCatalog(
           orderBy: { sortOrder: "asc" },
         })
       : Promise.resolve([] as ServiceCategoryRecord[]),
+    isHealthcare
+      ? prisma.infectionControlMeasure.findMany({
+          where,
+          orderBy: { sortOrder: "asc" },
+          include: {
+            sources: {
+              orderBy: [{ role: "asc" }, { sourceId: "asc" }],
+            },
+          },
+        })
+      : Promise.resolve([] as InfectionControlRecord[]),
   ]);
 
   return {
@@ -463,5 +536,8 @@ export async function getPlannerCatalog(
     serviceSpecialties: specialtyRows.map(toServiceSpecialty),
     serviceDepartments: departmentRows.map(toServiceDepartment),
     serviceCategories: serviceCategoryRows.map(toServiceCategory),
+    infectionControlMeasures: infectionControlRows.map(
+      toInfectionControlMeasure,
+    ),
   };
 }

@@ -28,4 +28,6 @@ export const hotelPlannerCatalog: PlannerCatalog = {
   serviceSpecialties: [],
   serviceDepartments: [],
   serviceCategories: [],
+  // Infection prevention and control is healthcare-only for now.
+  infectionControlMeasures: [],
 };

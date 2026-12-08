@@ -4,14 +4,19 @@ import { useMemo } from "react";
 
 import {
   ASSET_PRIORITY_ORDER,
+  INFECTION_CONTROL_CONFIDENCE_ORDER,
   getCategoryAssetPriority,
   getCompatibleAssets,
   getCompatibleServices,
   getPlacedAssetPriority,
   getRecommendedAssets,
+  groupRoomInfectionControl,
+  isHighRiskRoom,
+  resolveRoomInfectionControl,
   type PlannerLookups,
 } from "@/lib/planner";
 import type {
+  InfectionControlConfidence,
   PlacedRoom,
   PlannerCatalog,
   RoomTemplate,
@@ -23,6 +28,7 @@ import type {
   RoomAssetPriorityGroup,
   RoomAssetRow,
   RoomAssetView,
+  RoomInfectionControlView,
   RoomServiceRow,
   RoomServiceView,
   RoomView,
@@ -229,6 +235,47 @@ export function useRoomViewModel({
     room.serviceDepartmentCode,
   ]);
 
+  const infectionControlMeasures = useMemo(
+    () => resolveRoomInfectionControl(catalog, template),
+    [catalog, template],
+  );
+
+  const infectionControlGroups = useMemo(
+    () => groupRoomInfectionControl(infectionControlMeasures),
+    [infectionControlMeasures],
+  );
+
+  const infectionControl: RoomInfectionControlView = {
+    measures: infectionControlMeasures,
+    groups: infectionControlGroups,
+    isHighRisk: isHighRiskRoom(template),
+    count: infectionControlMeasures.length,
+    mandatoryCount: infectionControlMeasures.filter(
+      (measure) => measure.requirement === "mandatory",
+    ).length,
+    domainCount: new Set(
+      infectionControlMeasures.map((measure) => measure.domain),
+    ).size,
+    lowestConfidence: infectionControlMeasures.reduce<
+      InfectionControlConfidence | null
+    >(
+      (lowest, measure) =>
+        lowest === null ||
+        INFECTION_CONTROL_CONFIDENCE_ORDER.indexOf(measure.confidence) >
+          INFECTION_CONTROL_CONFIDENCE_ORDER.indexOf(lowest)
+          ? measure.confidence
+          : lowest,
+      null,
+    ),
+    oldestVerification: infectionControlMeasures.reduce<string | null>(
+      (oldest, measure) =>
+        oldest === null || measure.lastVerifiedAt < oldest
+          ? measure.lastVerifiedAt
+          : oldest,
+      null,
+    ),
+  };
+
   const asset: RoomAssetView = {
     rows: assetRows,
     groups: assetGroups,
@@ -249,5 +296,5 @@ export function useRoomViewModel({
     chargeEgp: serviceChargeEgp,
   };
 
-  return { asset, service };
+  return { asset, service, infectionControl };
 }

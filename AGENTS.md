@@ -61,7 +61,7 @@ Run lint, type-check and build before considering a change finished.
     `rooms.ts`, `setups.ts`, `devices.ts`, `equipment.ts`,
     `guest-furniture.ts`, `public-furniture.ts`, `machines.ts`, `presets.ts`
   - `index.ts` combines the healthcare catalog and re-exports the hotel catalog.
-  - `2026-11` baseline: 130 hospital rooms / 248 assets / 3 presets and
+  - `2026-11` baseline: 133 hospital rooms / 248 assets / 3 presets and
     70 hotel rooms / 183 assets / 3 presets.
 - `AssetTemplate`, `RoomTemplate` and `BuildingPreset` carry a `vertical`
   column (`"healthcare" | "hospitality"`). `getPlannerCatalog(vertical)` filters
@@ -71,6 +71,17 @@ Run lint, type-check and build before considering a change finished.
   overlaid from `prisma/data/catalog-assets-priced.csv` and
   `prisma/data/catalog-assets-sources.csv`. The seed validates both files by
   asset ID and stores `priceConfidence`, source metadata and cost basis.
+- Infection-control reference data is healthcare-only and authored in
+  `prisma/data/catalog-infection-control.csv` and
+  `catalog-infection-control-sources.csv`. The seed validates category/room
+  scopes, controlled values, source roles and every room's resolved coverage,
+  then regenerates `catalog-infection-control-coverage.csv`.
+  `getPlannerCatalog()` returns `infectionControlMeasures`; the resolver in
+  `src/lib/planner/infection-control.ts` layers room overrides over category
+  baselines by `measure_key`. High-risk rooms need 2–8 overrides and at least
+  8 resolved measures. The source region is shown on every citation and local
+  policy prevails; the Egyptian ICU row is `region=Egypt` and a local
+  monitoring indicator, not a global mandate.
 - Facility fixtures live in `src/lib/fixtures/facilities.ts` and are seed input
   only. `prisma/seed.ts` is idempotent and replaces reference data.
 - Contact form submissions use the Server Action in
@@ -104,6 +115,14 @@ Run lint, type-check and build before considering a change finished.
   IDs in the shared tables.
 - After adding data, verify that every recommended asset ID exists and every
   preset room template ID exists.
+- IPC measures use a baseline/override model keyed by `measure_key`: a category
+  row applies to every room in that category, and a room row replaces the
+  category row with the same key. Add a room to
+  `INFECTION_CONTROL_HIGH_RISK_ROOM_IDS` when it needs room-specific controls,
+  then add 2–8 overrides; the seed fails if a high-risk room drops below the
+  threshold or lacks design, operations or verification content. Procedure-
+  support rooms in `INFECTION_CONTROL_NOT_HIGH_RISK_ROOM_IDS` keep any
+  overrides but are not flagged as high-risk.
 - The planners are illustrative. Do not present costs, utilities, recommended
   setups or room sizes as procurement, clinical or design guidance. Unit prices
   carry `priceConfidence`; the current baseline is mostly `low` (expert
