@@ -20,7 +20,7 @@ export function ServiceSchedule({ rows }: ServiceScheduleProps) {
   );
 
   return (
-    <section id="service-coverage" className="mt-12 scroll-mt-28">
+    <section id="service-coverage" className="mt-12 scroll-mt-32">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">

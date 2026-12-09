@@ -10,7 +10,7 @@ export function RoomFooter({
   assetCostCents,
 }: RoomFooterProps) {
   return (
-    <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+    <div className="mt-auto flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
       <span>
         {assetQuantity} {assetQuantity === 1 ? "item" : "items"}
       </span>

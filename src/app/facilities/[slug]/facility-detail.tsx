@@ -21,8 +21,8 @@ import { formatArea, formatCurrency, formatPercent } from "@/lib/format";
  * shared App Shell URL-independent and lets a navigation paint immediately
  * while the plan streams in.
  *
- * Data still comes from the seam in `src/lib/data.ts`: swapping the fixtures
- * for a real backend only changes that module, not this component.
+ * Data still comes from the seam in `src/lib/data.ts`: changing the backend or
+ * its mapper only changes that module, not this component.
  */
 export async function FacilityDetail({
   params,
@@ -123,7 +123,16 @@ export async function FacilityDetail({
           Functional zones
         </h2>
 
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
+        <p className="mt-3 text-sm text-muted-foreground sm:hidden">
+          Scroll the table horizontally to see every column.
+        </p>
+
+        <div
+          role="region"
+          aria-label="Functional zones table"
+          tabIndex={0}
+          className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
           <table className="w-full min-w-[40rem] border-collapse text-sm">
             <caption className="sr-only">
               Zones at {facility.name} with area, utilization and condition

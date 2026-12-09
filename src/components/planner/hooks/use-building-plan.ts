@@ -69,7 +69,7 @@ export type BuildingPlanActions = {
   ) => void;
   removeNonRoomArea: (floorId: string, lineId: string) => void;
   removeFloor: (floorId: string) => void;
-  addRoom: (floorId: string, template: RoomTemplate) => void;
+  addRoom: (floorId: string, template: RoomTemplate) => string | null;
   renameRoom: (roomId: string, name: string) => void;
   updateRoomArea: (roomId: string, areaSqm: number) => void;
   removeRoom: (roomId: string) => void;
@@ -232,10 +232,13 @@ export function useBuildingPlan({
     setStatus("Removed the empty floor.");
   }
 
-  function addRoom(floorId: string, template: RoomTemplate) {
+  function addRoom(
+    floorId: string,
+    template: RoomTemplate,
+  ): string | null {
     const floor = building.floors.find((candidate) => candidate.id === floorId);
     if (!floor) {
-      return;
+      return null;
     }
 
     const existingCount = building.rooms.filter(
@@ -245,11 +248,12 @@ export function useBuildingPlan({
       existingCount === 0
         ? template.name
         : `${template.name} ${existingCount + 1}`;
+    const roomId = createId("room");
 
     dispatch({
       type: "addRoom",
       room: {
-        id: createId("room"),
+        id: roomId,
         templateId: template.id,
         name,
         floorId,
@@ -260,6 +264,7 @@ export function useBuildingPlan({
       },
     });
     setStatus(`Added ${name} to ${floor.name}.`);
+    return roomId;
   }
 
   function addRecommended(

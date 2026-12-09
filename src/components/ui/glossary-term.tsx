@@ -32,7 +32,7 @@ export function GlossaryTerm({
         event.currentTarget.focus();
       }}
       className={cn(
-        "group relative inline-flex cursor-help items-center gap-1 align-baseline",
+        "group relative inline-flex cursor-help items-center gap-1 rounded-sm align-baseline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
         className,
       )}
     >

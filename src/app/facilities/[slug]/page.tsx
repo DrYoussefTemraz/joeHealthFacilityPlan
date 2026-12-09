@@ -36,7 +36,7 @@ export default function FacilityPage(props: PageProps<"/facilities/[slug]">) {
     <div className="mx-auto w-full max-w-6xl px-6 py-16">
       <Link
         href="/facilities"
-        className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-brand"
+        className="inline-flex items-center gap-2 rounded-full text-sm font-medium text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         <Icon name="arrow-right" className="size-4 rotate-180" />
         All facilities

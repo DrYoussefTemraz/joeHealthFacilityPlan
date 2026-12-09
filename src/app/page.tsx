@@ -63,19 +63,26 @@ export default async function HomePage() {
             rather than on the loudest voice in the room.
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-3">
+          <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link
               href="/facilities"
-              className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"
             >
               Explore facilities
               <Icon name="arrow-right" className="size-4" />
             </Link>
             <Link
+              href="/planner"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"
+            >
+              Open the hospital planner
+            </Link>
+            <Link
               href="/#roadmap"
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-2 rounded-full px-2 py-3 text-sm font-semibold text-brand transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"
             >
               See the roadmap
+              <Icon name="arrow-right" className="size-4" />
             </Link>
           </div>
 
@@ -111,7 +118,8 @@ export default async function HomePage() {
             What the plan covers
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Six things every facility plan answers before capital is released.
+            {capabilities.length} things every facility plan answers before
+            capital is released.
           </p>
         </div>
 
@@ -141,7 +149,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/facilities"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-brand transition-opacity hover:opacity-80"
+              className="inline-flex items-center gap-2 rounded-full text-sm font-semibold text-brand transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               Compare all facilities
               <Icon name="arrow-right" className="size-4" />
@@ -158,7 +166,7 @@ export default async function HomePage() {
 
       <section
         id="roadmap"
-        className="mx-auto w-full max-w-6xl scroll-mt-24 px-6 py-16 sm:py-20"
+        className="mx-auto w-full max-w-6xl scroll-mt-28 px-6 py-16 sm:py-20"
       >
         <div className="max-w-2xl">
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -209,7 +217,7 @@ export default async function HomePage() {
                     <li key={project.id}>
                       <Link
                         href={`/facilities/${project.facilitySlug}`}
-                        className="font-medium transition-colors hover:text-brand"
+                        className="rounded-sm font-medium transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       >
                         {project.name}
                       </Link>
@@ -240,7 +248,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/contact"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             Request a review
             <Icon name="arrow-right" className="size-4" />

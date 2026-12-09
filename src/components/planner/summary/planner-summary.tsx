@@ -68,11 +68,37 @@ export function PlannerSummary({
               aria-selected={selected}
               aria-controls={`summary-panel-${tab.id}`}
               id={`summary-tab-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => {
+                const items = Array.from(
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                    '[role="tab"]',
+                  ) ?? [],
+                );
+                const index = items.indexOf(event.currentTarget);
+                let next = index;
+
+                if (event.key === "ArrowRight") {
+                  next = (index + 1) % items.length;
+                } else if (event.key === "ArrowLeft") {
+                  next = (index - 1 + items.length) % items.length;
+                } else if (event.key === "Home") {
+                  next = 0;
+                } else if (event.key === "End") {
+                  next = items.length - 1;
+                } else {
+                  return;
+                }
+
+                event.preventDefault();
+                items[next]?.focus();
+                items[next]?.click();
+              }}
               className={
                 selected
-                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground"
-                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               }
             >
               {tab.label}
@@ -85,7 +111,8 @@ export function PlannerSummary({
         role="tabpanel"
         id={`summary-panel-${selectedTab}`}
         aria-labelledby={`summary-tab-${selectedTab}`}
-        className="space-y-4"
+        tabIndex={0}
+        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         {selectedTab === "capacity" ? (
           <>
@@ -113,7 +140,11 @@ export function PlannerSummary({
           />
         ) : null}
 
-        {selectedTab === "glossary" ? <GlossaryCard /> : null}
+        {selectedTab === "glossary" ? (
+          <GlossaryCard
+            includeInfectionControl={Boolean(infectionControlSummary)}
+          />
+        ) : null}
       </div>
     </div>
   );

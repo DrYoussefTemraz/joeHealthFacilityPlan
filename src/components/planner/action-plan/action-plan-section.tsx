@@ -158,7 +158,7 @@ export function ActionPlanSection({
   }
 
   return (
-    <section id="action-plan" className="mt-12 scroll-mt-28">
+    <section id="action-plan" className="mt-12 scroll-mt-32">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand">

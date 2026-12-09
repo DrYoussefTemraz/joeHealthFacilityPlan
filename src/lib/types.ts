@@ -1,10 +1,9 @@
 /**
  * Domain types for JoeHealthPlan — healthcare facility master and capital planning.
  *
- * These are intentionally free of any data-source imports. When the mock layer
- * in `src/lib/data.ts` is replaced with Prisma or the Appwrite SDK, these
- * shapes should stay the same (or map onto your schema) so the UI components
- * do not need to change.
+ * These are intentionally free of any data-source imports. The async accessors
+ * in `src/lib/data.ts` map records into these shapes, so pages and components
+ * never depend on Prisma or a particular schema.
  *
  * Money is stored in cents. Areas are stored in square meters.
  */
@@ -102,6 +101,11 @@ export type IconName =
   | "refresh"
   | "sun"
   | "moon"
+  | "monitor"
+  | "menu"
+  | "close"
+  | "chevron-down"
+  | "search"
   | "arrow-right";
 
 export interface PlanningCapability {

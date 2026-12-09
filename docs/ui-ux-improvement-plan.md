@@ -31,7 +31,9 @@ or 3D dependency is proposed.
 - Light and dark themes are activated across the application.
 - Theme choice is system-aware, persisted in `localStorage` and applied before
   paint to avoid a flash.
-- A theme toggle is available in the site header.
+- A two-state theme toggle is currently available in the site header. The
+  approved direction is to replace it with an explicit Light / Dark / System
+  menu.
 - The palette is token-based in `src/app/globals.css`, including semantic
   background, card, border, input, brand and status colors.
 - Native `select`, `input`, `textarea`, `details` and `button` controls are used.
@@ -80,7 +82,9 @@ failure; **Medium** is noticeable friction; **Low** is polish.
 | High | Global focus | Several links and buttons still have no visible focus style, including home CTAs, roadmap links, floor shortcuts, planner tabs and the next-step link. | `src/app/page.tsx`, `src/components/planner/building-planner.tsx`, `src/components/planner/summary/planner-summary.tsx` | Add a shared focus-ring utility/class and audit every interactive element. |
 | High | Header navigation | Five nav links plus the theme control share a wrapping row on mobile; there is no active-page state or `aria-current`. | `src/components/site-header.tsx` | Choose a compact mobile pattern (menu or scrollable nav), add active state and preserve the theme toggle. |
 | High | Planner section nav | The planner nav is `sticky top-0` with `z-30`, while the site header is `sticky top-0` with `z-50`; the nav can disappear under the header. | `src/components/planner/building-planner.tsx`, `src/components/site-header.tsx` | Offset the planner nav below the header or unify the sticky layout. |
-| High | Planner density | Every room card starts expanded, so asset, service, IPC and settings controls compete in one long page. | `src/components/planner/room/room-card.tsx` (`expanded = true`) | Default to a compact room summary; expand on demand; add room search/filter and a clear "next step" path. |
+| High | Planner density | Rooms intentionally start expanded, so asset, service, IPC and settings controls compete in one long page. | `src/components/planner/room/room-card.tsx` (`expanded = true`) | Keep new rooms expanded by default, but add a clear per-room collapse control, "collapse all", room search/filter and stronger internal grouping. |
+| High | IPC room block | The IPC section reads as a set of separate horizontal chips and bordered measure cards rather than one coherent unit; the collapsed state does not communicate what belongs together. | `src/components/planner/room/room-infection-control.tsx`: the summary packs title, risk, count, domains and confidence into one horizontal row; each measure is a separate bordered `<details>` with more horizontal badges. | Rebuild IPC as one bordered block with a single header, stacked metadata, divided measure rows and a clear disclosure affordance. |
+| Medium | IPC glossary | IPC terms are not defined in the planner glossary, so requirement, confidence, lifecycle, precaution, quantity-basis and source-role labels are unexplained. | `src/lib/planner-glossary.ts` contains planning terms only; `src/components/planner/summary/glossary-card.tsx` renders that list. | Add grouped IPC definitions and link to them from the IPC block. |
 | Medium | Planner navigation | The planner has no strong onboarding or empty-state sequence; a first-time user must infer where to start. | `src/components/planner/planner-shell.tsx`, `src/components/planner/building-planner.tsx` | Add a short "start here" block with load example, add floor and add room actions. |
 | Medium | Tabs | Summary tabs declare `role="tablist"` but do not implement arrow-key navigation, roving focus or focus styles. | `src/components/planner/summary/planner-summary.tsx` | Follow the WAI-ARIA tabs pattern and add visible focus. |
 | Medium | Facilities page | Copy says "Four sites" and describes fixtures and an Appwrite swap; the data now comes from Postgres/Prisma. | `src/app/facilities/page.tsx` | Derive the count from data and update the provenance copy. |
@@ -133,11 +137,20 @@ not change planner behavior.
 
 **Goal:** Make the frame usable on mobile and clear on desktop.
 
-- Rework the header nav for narrow screens: either a compact menu or a
-  horizontally scrollable nav with a clear overflow affordance.
+- Rework the header nav for narrow screens as a compact menu/panel. This is the
+  recommended option because it keeps every link reachable without horizontal
+  page scroll or a hidden overflow affordance.
 - Add active-page styling and `aria-current="page"`.
 - Add a skip link to the main content.
-- Keep the theme toggle reachable on mobile and desktop.
+- Replace the two-state theme toggle with an explicit **Light / Dark / System**
+  menu:
+  - persist `"light"`, `"dark"` or `"system"`;
+  - resolve `"system"` from `prefers-color-scheme` and keep listening for OS
+    changes while that option is active;
+  - expose the current selection to assistive technology;
+  - use a native `<select>` or a small disclosure menu with radio semantics and
+    complete keyboard support;
+  - keep it reachable on mobile and desktop without crowding the primary CTA.
 - Add breadcrumbs or a clear back link on facility detail pages.
 - Align the footer links, headings and legal copy with the new type scale.
 - Verify the sticky header against the planner's sticky section nav.
@@ -211,12 +224,99 @@ the totals.
 
 #### Room cards
 
-- Default to a compact summary: room name, type, area, bed count, asset count,
-  service count and cost.
-- Expand for settings, utilities, IPC, assets and services.
+- Keep new rooms **expanded by default**. Do not silently collapse a room the
+  user just added.
+- Add a clear per-room collapse/expand control. Preserve the user's choice for the
+  session and provide "Collapse all / Expand all" for long buildings.
+- When a room is collapsed, keep the decision-critical summary visible: room
+  name, type, area, bed count, asset count, service count, cost and warning
+  badges.
+- Group settings, utilities, IPC, assets and services under clear subheadings
+  with dividers so an expanded room still reads as one structured unit.
 - Add badges for missing setup, overridden priority and IPC high-risk status.
 - Confirm remove actions and restore focus to the next logical room.
 - Make it obvious when a room is complete versus still needing equipment.
+
+#### Infection prevention and control (IPC) block
+
+**Current problem:** the IPC block reads as a set of separate horizontal chips
+and nested bordered cards. The summary packs title, risk, count, domains and
+confidence into one row; each measure adds another row of badges. When collapsed,
+it is not obvious that the whole section is one unit.
+
+**Target shape**
+
+- Wrap the entire IPC section in **one container**: `rounded-2xl border
+  border-border bg-card` with a single header row.
+- The collapsed state must look like **one row**, not a collection of separate
+  items: title, a short high-risk/standard badge, measure count and a disclosure
+  chevron. Move domains and confidence into the expanded body.
+- Expanded content stays inside the same container. Use one divider between the
+  header and body, and `divide-y` rows for measures. Do not nest a card inside a
+  card unless a source citation genuinely needs its own boundary.
+- Add a one-line explanation of what the section covers and a compact
+  "Definitions used here" disclosure, plus a link to the full planner glossary.
+- Keep the local-policy and preliminary-planning disclaimer visible in the
+  expanded state.
+
+**Measure rows**
+
+- Each measure is one disclosure row. Collapsed row: measure title, one
+  requirement badge and a chevron. Avoid stacking confidence, date, lifecycle,
+  precaution and applies-to badges in the summary.
+- Expanded row: use a structured `dl` for requirement, confidence, lifecycle
+  stage, applies-to, precaution type, frequency and quantity.
+- Keep design, operations and verification as separate labelled paragraphs.
+- Show sources as stacked citation rows, not horizontal chips. Each source keeps
+  publisher, year, guidance type, region, role, checked date and optional
+  section/quote.
+- At narrow widths, stack metadata vertically and let the title wrap. Do not
+  create horizontal page scroll.
+- Keep the hospital-only rule: the hotel planner must show no IPC block or IPC
+  glossary entries.
+
+**Glossary definitions**
+
+- Add IPC terms to `src/lib/planner-glossary.ts` or a new
+  `infectionControlGlossary` merged into it.
+- Cover at least:
+  - infection prevention and control (IPC);
+  - IPC measure;
+  - mandatory, recommended and conditional;
+  - high, medium and low confidence;
+  - lifecycle stage (design, construction, commissioning, operations, all);
+  - precaution type (standard, contact, droplet, airborne, protective, as
+    indicated);
+  - applies-to (patient, staff, visitor, environment, equipment);
+  - quantity basis (per room, per bed, per staff station, per 10 m²);
+  - primary and supporting source;
+  - high-risk room;
+  - IPC domain.
+- Group the glossary into "Planning terms" and "Infection control terms" so it
+  remains scannable.
+- Make definitions plain-language, region-neutral and explicit that local policy
+  prevails. Do not turn a definition into a new clinical recommendation.
+- Add a short inline definitions disclosure inside the IPC block for the terms
+  used most often (requirement, confidence, high-risk room), and keep the full
+  list in the summary glossary.
+
+**Accessibility and content checks**
+
+- Use native `<details>`/`<summary>` so keyboard and screen-reader behavior is
+  predictable; add a visible focus ring.
+- Do not put links inside a `<summary>`. Keep citation links inside the expanded
+  body.
+- Use real `<dl>` markup for definitions and labelled values.
+- Check that a screen reader announces the measure title, requirement and
+  expanded state.
+- Verify the IPC summary tab agrees with the room-level counts and risk flag.
+- Verify the Egyptian ICU row remains region-specific and is not presented as a
+  global mandate.
+
+**Acceptance:** the collapsed IPC section reads as one unit; expanded measures
+are a divided list rather than separate floating cards; no horizontal overflow at
+320px; every IPC label used in the UI has a glossary definition reachable from
+the IPC block; IPC data and resolver logic are unchanged.
 
 #### Asset picker
 
@@ -311,9 +411,12 @@ were validated, deferred or rejected.
 | 7 | Content and trust | 2–3 days | Can run in parallel from Phase 3 |
 | 8 | Measurement and handoff | 1–2 days | Phases 6–7 |
 
+The priority order is explicit: **foundations → shell → public pages → planner**.
 The planner phase is the largest and highest-risk. It should start only after the
-foundations and shell are stable, and it should be split into small commits that
-can be reviewed independently.
+foundations, shell and public pages are stable, and it should be split into small
+commits that can be reviewed independently. If time is limited, ship the public
+site improvements and the planner quick wins before attempting the full planner
+reorganization.
 
 ## 7. Likely touchpoints
 
@@ -329,6 +432,10 @@ can be reviewed independently.
 - Planner: `src/components/planner/*`, especially `planner-shell.tsx`,
   `building-planner.tsx`, `floor-card.tsx`, `room/*`, `summary/*`,
   `bill-of-materials.tsx` and `action-plan/*`.
+- IPC: `src/components/planner/room/room-infection-control.tsx`,
+  `src/components/planner/summary/infection-control-summary-card.tsx`,
+  `src/lib/planner-glossary.ts`, `src/components/planner/summary/glossary-card.tsx`
+  and the IPC label maps in `src/components/labels.ts`.
 - Content: `src/lib/planner-verticals.ts`, `README.md`, `AGENTS.md` and the
   planner copy modules.
 
@@ -357,21 +464,120 @@ change for visual work. Data accessors and Prisma models should stay stable.
 | Copy changes weaken disclaimers | Review against `AGENTS.md`; keep local-policy and preliminary-estimate wording close to the claim. |
 | Scope grows into a redesign | Use the phase acceptance criteria; park new ideas in a backlog. |
 
-## 10. Decisions needed before execution
+## 10. Decisions
 
-1. **Mobile navigation:** compact menu or horizontally scrollable nav?
-2. **Planner density:** default rooms collapsed or expanded?
-3. **Summary on mobile:** collapsible panel, dedicated tab or bottom section?
-4. **Theme control:** keep the two-state toggle or add an explicit
-   light/dark/system menu?
-5. **Priority:** foundations + public pages first, or planner first?
-6. **Confirmation pattern:** keep native `window.confirm` or build inline
-   confirmation dialogs?
-7. **Testing:** who can join a short usability test, and on which devices?
-8. **Content owner:** who signs off on the facilities provenance copy, contact
-   privacy note and IPC wording?
+### Resolved
 
-## 11. Definition of done
+| Decision | Choice |
+| --- | --- |
+| Mobile navigation | Compact menu/panel. This is the recommended option because it keeps all links reachable without horizontal page scroll or a hidden overflow affordance. |
+| Planner density | New rooms start **expanded** by default. The user can collapse each room; add "Collapse all / Expand all" and room search/filter. |
+| Priority | Public pages first, then the planner. |
+| Theme control | Explicit **Light / Dark / System** menu. |
+| IPC section shape | One bordered block with a single header and divided measure rows; no wall of horizontal chips or nested cards. |
+| IPC glossary | Add grouped IPC definitions, expose a short inline definitions disclosure and keep the full list in the summary glossary. |
+
+### Recommended defaults still to confirm
+
+1. **IPC default state:** collapsed block, domain groups visible when expanded,
+   measure rows collapsed. This reduces room-card density while keeping the
+   section discoverable.
+2. **Mobile summary:** collapsible panel below the room list, with a dedicated
+   "Summary" view as the fallback if the stack becomes too long.
+3. **Theme menu pattern:** a compact disclosure menu with three radio options
+   ("Light", "Dark", "System"); use a native `<select>` if the disclosure adds
+   unnecessary keyboard complexity.
+4. **Room collapse persistence:** session-only, not written to `localStorage`, so
+   a reload never hides rooms unexpectedly.
+5. **Confirmation pattern:** keep native `window.confirm` for now for reset/load
+   example; revisit inline confirmation dialogs after the planner layout is
+   stable.
+6. **Glossary placement:** short inline definitions in the IPC block plus the full
+   list in the summary glossary tab.
+7. **Testing:** identify 3–5 usability-test participants and the devices they
+   will use.
+8. **Content owner:** identify who signs off on facilities provenance, contact
+   privacy wording and IPC definitions.
+
+## 11. Phase checklist
+
+Use this as the traceability list. Check an item only when its acceptance
+criteria are met.
+
+### Phase 0 — Baseline
+
+- [ ] Confirm scope, browser matrix and test widths.
+- [ ] Confirm no planner calculation or data-contract changes.
+- [ ] Capture the "before" state of the public pages and both planners.
+
+### Phase 1 — Foundations
+
+- [ ] Consolidate the token and type scales.
+- [ ] Add one shared focus-ring treatment.
+- [ ] Standardize buttons, links, inputs, selects, textareas, fields, badges,
+  cards, tabs, tables and empty states.
+- [ ] Verify every primitive in light and dark mode.
+
+### Phase 2 — Shell and navigation
+
+- [x] Implement the compact mobile nav.
+- [x] Add active-page state and `aria-current="page"`.
+- [x] Add the skip link.
+- [x] Replace the two-state theme toggle with the Light/Dark/System menu.
+- [x] Add breadcrumbs or a clear back link on facility detail pages.
+- [x] Verify the header against the planner's sticky nav.
+
+### Phase 3 — Public pages
+
+- [x] Improve the home-page hierarchy and CTA states.
+- [x] Derive the facilities count from data and fix the outdated provenance copy.
+- [x] Add facilities filter/sort and a responsive comparison table.
+- [ ] Improve facility detail hierarchy and navigation context.
+- [x] Add the contact-form error summary, hints, privacy note and first-error
+  focus.
+
+### Phase 4 — Planner
+
+- [x] Add the "Start here" onboarding block.
+- [x] Fix the planner section-nav sticky offset.
+- [x] Keep new rooms expanded, add per-room collapse and "Collapse all / Expand
+  all".
+- [x] Add room search/filter.
+- [ ] Add stronger grouping inside expanded rooms.
+- [x] Rebuild the IPC block as one unit with divided measure rows.
+- [x] Add the IPC definitions to the planner glossary and inline definitions
+  disclosure.
+- [x] Implement the ARIA tabs keyboard model for the summary.
+- [ ] Improve the action-plan canvas keyboard editing.
+- [x] Improve the BOM table and mobile summary.
+- [ ] Improve save/reset/load-example feedback without changing storage keys.
+
+### Phase 5 — Accessibility and QA
+
+- [ ] Keyboard-only pass through every route and planner flow.
+- [ ] Screen-reader spot-check.
+- [ ] Focus management after dialogs, deletes and tab changes.
+- [ ] Contrast and target-size checks in both themes.
+- [ ] 320px reflow, 200% zoom, text spacing and reduced motion.
+- [ ] Table, form and dialog accessibility checks.
+- [ ] Automated axe/Lighthouse pass and manual verification.
+
+### Phase 6 — Content and trust
+
+- [x] Audit copy for outdated fixture/Appwrite references.
+- [x] Keep preliminary-estimate and local-policy wording visible.
+- [ ] Verify IPC source, region, confidence and glossary wording.
+- [x] Confirm the Egyptian ICU row remains region-specific.
+- [ ] Standardize terminology across the site and both planners.
+
+### Phase 7 — Measurement and handoff
+
+- [ ] Run the usability test if participants are available.
+- [x] Re-run `npx tsc --noEmit`, `npm run lint` and `npm run build`.
+- [ ] Update the README or UI notes with the new patterns and checks.
+- [x] Record what changed, what was deferred and any accepted exception.
+
+## 12. Definition of done
 
 - Light and dark mode both look intentional on every route.
 - Every interactive element has a visible focus state and a keyboard path.
@@ -379,7 +585,14 @@ change for visual work. Data accessors and Prisma models should stay stable.
 - Forms have labels, hints, linked errors and a clear error summary.
 - Tables have captions, headers, numeric alignment and a usable narrow-screen
   treatment.
+- The theme control offers explicit Light, Dark and System choices and remembers
+  the selection.
 - The planner's room, summary and BOM totals agree.
+- New rooms start expanded and can be collapsed individually or in bulk.
+- The collapsed IPC section reads as one unit; expanded measures are a divided
+  list, not separate floating cards.
+- Every IPC label used in the UI has a glossary definition reachable from the IPC
+  block.
 - The hospital and hotel planners keep separate saved plans and consistent
   behavior.
 - Disclaimers, source regions, confidence labels and local-policy wording remain
@@ -388,8 +601,41 @@ change for visual work. Data accessors and Prisma models should stay stable.
 - The final review records what was tested, what was deferred and any accepted
   exception.
 
-## 12. Approval
+## 13. Approval
 
 Approving this plan authorizes the phased work above. It does not authorize a
 new dependency, a data-model change or a planner-logic rewrite. I will stop after
 each phase for a short review before continuing.
+
+## 14. Execution log — 2026-12-09
+
+Implemented in this pass:
+
+- **Theme:** explicit Light / Dark / System menu with system-preference
+  listening, cross-tab storage sync, `data-theme-choice` and the existing
+  no-flash script.
+- **Shell:** compact mobile menu at the tablet breakpoint, active-page styling,
+  skip link, leading focus states and a shared header-height token for the
+  planner's sticky section nav.
+- **Public pages:** facilities search, type/status filters, sorting, result
+  count, responsive comparison table and updated provenance copy; home-page
+  planner CTA and focus states; contact-form error summary, field hints, privacy
+  note and first-error focus.
+- **Planner:** "Start here" panel, expanded-by-default rooms, per-room and
+  bulk collapse controls, room finder, one-unit IPC block with divided measure
+  rows, grouped IPC glossary definitions, ARIA tab keyboard model, mobile
+  summary disclosure, focusable data tables and updated section offsets.
+- **Content:** removed stale fixture/Appwrite UI copy and comments, kept the
+  preliminary-estimate and local-policy wording visible, and left the IPC data
+  and resolver untouched.
+
+Verification: `npx tsc --noEmit`, `npm run lint` and `npm run build` pass.
+
+Deferred to the browser/QA pass: keyboard-only and screen-reader walkthroughs,
+contrast and 320 px / 200% zoom checks, axe or Lighthouse, usability testing,
+action-plan canvas keyboard editing, inline confirmation dialogs and README/UI
+notes.
+
+Implementation note: the contact form uses `noValidate` so the server-validated
+errors drive the accessible summary and first-error focus instead of browser
+bubbles.
