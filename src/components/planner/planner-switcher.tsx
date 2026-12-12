@@ -27,7 +27,7 @@ export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "rounded-full bg-brand px-4 py-1.5 text-brand-foreground"
+                ? "rounded-full bg-brand px-4 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 : "rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             }
           >

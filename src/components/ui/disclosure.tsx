@@ -26,7 +26,7 @@ export function Disclosure({
     >
       <summary
         className={cn(
-          "cursor-pointer list-none px-3 py-2.5 text-sm font-semibold text-brand [&::-webkit-details-marker]:hidden",
+          "cursor-pointer list-none rounded-t-xl px-3 py-2.5 text-sm font-semibold text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden",
           summaryClassName,
         )}
       >

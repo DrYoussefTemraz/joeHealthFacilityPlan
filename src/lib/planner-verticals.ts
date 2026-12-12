@@ -26,6 +26,8 @@ export interface PlannerVerticalContent {
   disclaimer: string;
   /** Preliminary-estimate wording shown beside the IPC measures. */
   infectionControlDisclaimer: string;
+  /** Wording shown beside the iHFG room design requirements. */
+  designRequirementDisclaimer: string;
   actionPlan: PlannerActionPlanContent;
 }
 
@@ -69,6 +71,8 @@ export const plannerVerticals: Record<
       "Illustrative catalog with preliminary cost estimates — not for procurement or clinical guidance.",
     infectionControlDisclaimer:
       "Preliminary planning prompts only, not clinical, commissioning or regulatory approval. Each measure shows its confidence and last-verified date; confirm it against current national guidance and the facility's local infection-control policy before design or procurement.",
+    designRequirementDisclaimer:
+      "iHFG-derived planning prompts, not a room data sheet, design approval or procurement specification. Critical means the source provision is Mandatory; Priority 1 and 2 map to Recommended and Optional. Confirm every line against the project Schedule of Accommodation, the current iHFG edition and local authority requirements.",
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",
@@ -109,6 +113,8 @@ export const plannerVerticals: Record<
       "Illustrative catalog with preliminary cost estimates — not for procurement or design guidance.",
     infectionControlDisclaimer:
       "Infection prevention and control measures are not modelled for the hotel planner.",
+    designRequirementDisclaimer:
+      "iHFG room design requirements are not modelled for the hotel planner.",
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",

@@ -7,6 +7,8 @@ import type {
   BuildingPreset,
   CapitalProject,
   ContactDetail,
+  DesignRequirement,
+  DesignRequirementSource,
   Facility,
   InfectionControlMeasure,
   InfectionControlSource,
@@ -70,6 +72,10 @@ type InfectionControlRecord = Prisma.InfectionControlMeasureGetPayload<{
   include: { sources: true };
 }>;
 type InfectionControlSourceRecord = InfectionControlRecord["sources"][number];
+type DesignRequirementRecord = Prisma.DesignRequirementGetPayload<{
+  include: { sources: true };
+}>;
+type DesignRequirementSourceRecord = DesignRequirementRecord["sources"][number];
 
 const planningCapabilities: PlanningCapability[] = [
   {
@@ -201,6 +207,14 @@ function toRoom(row: RoomRecord): RoomTemplate {
     category: row.category as RoomTemplate["category"],
     description: row.description,
     defaultAreaSqm: row.defaultAreaSqm,
+    minimumAreaSqm: row.minimumAreaSqm ?? undefined,
+    ihfgCode: row.ihfgCode ?? undefined,
+    ihfgName: row.ihfgName ?? undefined,
+    ihfgUrl: row.ihfgUrl ?? undefined,
+    ihfgMatchType:
+      (row.ihfgMatchType as RoomTemplate["ihfgMatchType"]) ?? undefined,
+    areaConfidence:
+      (row.areaConfidence as RoomTemplate["areaConfidence"]) ?? undefined,
     patientBeds: row.patientBeds,
     utilities: row.utilities as RoomTemplate["utilities"],
     defaultServiceDepartmentCode:
@@ -367,6 +381,55 @@ function toInfectionControlMeasure(
   };
 }
 
+function toDesignRequirementSource(
+  row: DesignRequirementSourceRecord,
+): DesignRequirementSource {
+  return {
+    sourceId: row.sourceId,
+    role: row.role as DesignRequirementSource["role"],
+    sourceTitle: row.sourceTitle,
+    publisher: row.publisher,
+    year: row.year,
+    url: row.url ?? undefined,
+    region: row.region ?? undefined,
+    guidanceType:
+      row.guidanceType as DesignRequirementSource["guidanceType"],
+    sectionOrQuote: row.sectionOrQuote ?? undefined,
+    verifiedOn: row.verifiedOn.toISOString().slice(0, 10),
+    verificationNote: row.verificationNote ?? undefined,
+  };
+}
+
+function toDesignRequirement(
+  row: DesignRequirementRecord,
+): DesignRequirement {
+  return {
+    requirementId: row.requirementId,
+    requirementKey: row.requirementKey,
+    vertical: row.vertical as PlannerVertical,
+    scope: row.scope as DesignRequirement["scope"],
+    scopeId: row.scopeId,
+    roomCategory: row.roomCategory as RoomCategory,
+    roomName: row.roomName ?? undefined,
+    section: row.section as DesignRequirement["section"],
+    title: row.title,
+    requirement: row.requirement,
+    level: row.level as DesignRequirement["level"],
+    priority: row.priority as DesignRequirement["priority"],
+    stage: row.stage as DesignRequirement["stage"],
+    appliesTo: row.appliesTo as DesignRequirement["appliesTo"],
+    quantity: row.quantity ?? undefined,
+    unit: row.unit ?? undefined,
+    notes: row.notes ?? undefined,
+    confidence: row.confidence as DesignRequirement["confidence"],
+    isKey: row.isKey,
+    lastVerifiedAt: row.lastVerifiedAt.toISOString().slice(0, 10),
+    primarySourceId: row.primarySourceId,
+    sortOrder: row.sortOrder,
+    sources: row.sources.map(toDesignRequirementSource),
+  };
+}
+
 const facilityInclude = {
   zones: { orderBy: { sortOrder: "asc" } },
   projects: { orderBy: { sortOrder: "asc" } },
@@ -469,6 +532,7 @@ export async function getPlannerCatalog(
     departmentRows,
     serviceCategoryRows,
     infectionControlRows,
+    designRequirementRows,
   ] = await Promise.all([
     prisma.assetTemplate.findMany({
       where,
@@ -525,6 +589,17 @@ export async function getPlannerCatalog(
           },
         })
       : Promise.resolve([] as InfectionControlRecord[]),
+    isHealthcare
+      ? prisma.designRequirement.findMany({
+          where,
+          orderBy: [{ scope: "asc" }, { sortOrder: "asc" }],
+          include: {
+            sources: {
+              orderBy: [{ role: "asc" }, { sourceId: "asc" }],
+            },
+          },
+        })
+      : Promise.resolve([] as DesignRequirementRecord[]),
   ]);
 
   return {
@@ -539,5 +614,6 @@ export async function getPlannerCatalog(
     infectionControlMeasures: infectionControlRows.map(
       toInfectionControlMeasure,
     ),
+    designRequirements: designRequirementRows.map(toDesignRequirement),
   };
 }

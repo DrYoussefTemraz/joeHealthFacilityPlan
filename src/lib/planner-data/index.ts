@@ -32,4 +32,6 @@ export const plannerCatalog: PlannerCatalog = {
   // Seeded from `prisma/data/catalog-infection-control*.csv`; the static
   // catalog is only used as seed input.
   infectionControlMeasures: [],
+  // Seeded from `prisma/data/catalog-design-requirements*.csv`.
+  designRequirements: [],
 };

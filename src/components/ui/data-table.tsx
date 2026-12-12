@@ -36,8 +36,11 @@ export function DataTable({
 }: DataTableProps) {
   return (
     <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
       className={cn(
-        "overflow-x-auto rounded-2xl border border-border bg-card",
+        "overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
         className,
       )}
     >

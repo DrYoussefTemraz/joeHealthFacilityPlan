@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import type { PlannerLookups } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type { PlacedRoom, PlannerCatalog, RoomTemplate } from "@/lib/types";
@@ -10,6 +8,7 @@ import type { BuildingPlanActions } from "../hooks/use-building-plan";
 import { useRoomViewModel } from "../hooks/use-room-view-model";
 import { RoomAssetSection } from "./room-asset-section";
 import { RoomBadges } from "./room-badges";
+import { RoomDesignRequirements } from "./room-design-requirements";
 import { RoomFooter } from "./room-footer";
 import { RoomHeader } from "./room-header";
 import { RoomInfectionControl } from "./room-infection-control";
@@ -23,6 +22,8 @@ type RoomCardProps = {
   catalog: PlannerCatalog;
   lookups: PlannerLookups;
   actions: BuildingPlanActions;
+  expanded: boolean;
+  onToggleExpanded: () => void;
   onRemove: () => void;
 };
 
@@ -32,20 +33,24 @@ export function RoomCard({
   catalog,
   lookups,
   actions,
+  expanded,
+  onToggleExpanded,
   onRemove,
 }: RoomCardProps) {
   const view = useRoomViewModel({ room, template, catalog, lookups });
   const showServices = catalog.vertical === "healthcare";
-  const [expanded, setExpanded] = useState(true);
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <article
+      id={`room-${room.id}`}
+      className="flex h-full scroll-mt-32 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm"
+    >
       <RoomHeader
         room={room}
         template={template}
         expanded={expanded}
         onRename={(name) => actions.renameRoom(room.id, name)}
-        onToggleExpanded={() => setExpanded((value) => !value)}
+        onToggleExpanded={onToggleExpanded}
         onRemove={onRemove}
       />
 
@@ -54,6 +59,9 @@ export function RoomCard({
         areaSqm={room.areaSqm}
         serviceCount={view.service.count}
         showServices={showServices}
+        areaAssessment={
+          catalog.vertical === "healthcare" ? view.design.area : undefined
+        }
       />
       {expanded ? (
         <>
@@ -61,17 +69,30 @@ export function RoomCard({
             room={room}
             template={template}
             onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
+            areaAssessment={
+              catalog.vertical === "healthcare" ? view.design.area : undefined
+            }
           />
           <RoomUtilities utilities={template.utilities} />
 
           {catalog.vertical === "healthcare" ? (
-            <RoomInfectionControl
-              roomName={room.name}
-              view={view.infectionControl}
-              disclaimer={
-                plannerVerticals[catalog.vertical].infectionControlDisclaimer
-              }
-            />
+            <>
+              <RoomDesignRequirements
+                roomName={room.name}
+                view={view.design}
+                disclaimer={
+                  plannerVerticals[catalog.vertical]
+                    .designRequirementDisclaimer
+                }
+              />
+              <RoomInfectionControl
+                roomName={room.name}
+                view={view.infectionControl}
+                disclaimer={
+                  plannerVerticals[catalog.vertical].infectionControlDisclaimer
+                }
+              />
+            </>
           ) : null}
 
           <RoomAssetSection

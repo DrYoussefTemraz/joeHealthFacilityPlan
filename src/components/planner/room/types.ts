@@ -2,12 +2,16 @@ import type {
   AssetCategory,
   AssetPriority,
   AssetTemplate,
+  DesignRequirement,
+  DesignRequirementConfidence,
   InfectionControlConfidence,
   InfectionControlMeasure,
   PlacedAsset,
+  RoomAreaAssessment,
   ServiceTemplate,
 } from "@/lib/types";
 import type {
+  DesignRequirementSectionGroup,
   InfectionControlDomainGroup,
   RecommendedAssetView,
 } from "@/lib/planner";
@@ -77,8 +81,24 @@ export type RoomInfectionControlView = {
   oldestVerification: string | null;
 };
 
+export type RoomDesignRequirementView = {
+  requirements: DesignRequirement[];
+  groups: DesignRequirementSectionGroup[];
+  area: RoomAreaAssessment;
+  count: number;
+  criticalCount: number;
+  priority1Count: number;
+  priority2Count: number;
+  sectionCount: number;
+  lowestConfidence: DesignRequirementConfidence | null;
+  oldestVerification: string | null;
+  isMapped: boolean;
+  ihfgCode?: string;
+};
+
 export type RoomView = {
   asset: RoomAssetView;
   service: RoomServiceView;
   infectionControl: RoomInfectionControlView;
+  design: RoomDesignRequirementView;
 };

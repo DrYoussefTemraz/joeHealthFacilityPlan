@@ -48,19 +48,19 @@ export function FacilityCard({ facility }: { facility: Facility }) {
         </div>
         <div>
           <dt className="text-muted-foreground">Licensed beds</dt>
-          <dd className="mt-0.5 font-medium">
+          <dd className="mt-0.5 font-medium tabular-nums">
             {facility.licensedBeds ?? "Outpatient"}
           </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Gross floor area</dt>
-          <dd className="mt-0.5 font-medium">
+          <dd className="mt-0.5 font-medium tabular-nums">
             {formatArea(facility.grossFloorAreaSqm)}
           </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Occupancy</dt>
-          <dd className="mt-0.5 font-medium">
+          <dd className="mt-0.5 font-medium tabular-nums">
             {formatPercent(facility.occupancyPct)}
           </dd>
         </div>
@@ -75,7 +75,7 @@ export function FacilityCard({ facility }: { facility: Facility }) {
       <div className="mt-auto pt-6">
         <Link
           href={`/facilities/${facility.slug}`}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
         >
           View facility plan
           <Icon name="arrow-right" className="size-4" />

@@ -81,9 +81,11 @@ src/
       floor-card.tsx              Floor section and grouped add-room dropdown
       room-card.tsx               Room header, item lists and quantity controls
       room-infection-control.tsx  Collapsible IPC measures and citations in a room card
+      room-design-requirements.tsx  Collapsible iHFG room design requirements and area status
       asset-picker.tsx            Searchable, category-grouped compatible-item picker
       planner-summary.tsx         Totals, category breakdown and utility requirements
       infection-control-summary-card.tsx  IPC coverage tab content
+      design-requirements-summary-card.tsx  Design coverage tab content
       bill-of-materials.tsx       Aggregated quantity and cost table
   lib/
     types.ts                      Domain types (Facility, Zone, CapitalProject, planner, ...)
@@ -95,6 +97,7 @@ src/
     format.ts                     Currency, area and percent formatting
     planner.ts                    Barrel for the pure planner helpers
     planner/infection-control.ts  IPC baseline/override resolution and summary
+    planner/design-requirements.ts  iHFG requirement resolution, area status and summary
     planner-verticals.ts          Page copy, storage keys and defaults per vertical
     planner-data/
       index.ts                    Combines the healthcare catalog and re-exports the hotel catalog
@@ -123,9 +126,16 @@ prisma/
     catalog-infection-control.csv Authored IPC measures (category baseline + room overrides)
     catalog-infection-control-sources.csv  Cited sources for each IPC measure
     catalog-infection-control-coverage.csv Generated per-room coverage audit
+    catalog-design-requirements.csv  iHFG design requirements (general + RDS rows)
+    catalog-design-requirement-sources.csv  Cited iHFG sources
+    catalog-design-requirement-coverage.csv Generated per-room coverage audit
+    ihfg-room-map.csv            Hospital room template -> iHFG RDS mapping and area
+    ihfg-import-report.json      Last iHFG RDS import report
   schema.prisma                   Postgres schema (facilities, projects, catalog, requests)
   seed.ts                         Idempotent seed from fixtures + planner data + price overlay
   migrations/                     Applied SQL migrations
+scripts/
+  ihfg/import_rds.py              One-off public iHFG RDS importer (cached, resumable)
 ```
 
 ## Domain model
@@ -202,6 +212,21 @@ procedure-support rooms; each needs 2–8 overrides and at least 8 resolved
 measures. Every citation shows its region, confidence and checked
 date. The Egyptian ICU row is national guidance and a local monitoring
 indicator, not a global mandate.
+
+iHFG design requirements are also healthcare-only. They are authored in
+`prisma/data/catalog-design-requirements.csv` and
+`catalog-design-requirement-sources.csv`, with the room-to-RDS mapping in
+`ihfg-room-map.csv`. The seed validates scopes, sections, source roles,
+kebab-case IDs and each room's resolved coverage, then regenerates
+`catalog-design-requirement-coverage.csv`. `getPlannerCatalog()` returns the
+requirements with nested sources. `src/lib/planner/design-requirements.ts`
+resolves general rows, category overrides and room overrides by
+`requirement_key`, compares the placed room area with the mapped iHFG minimum
+and the template target, and aggregates coverage for the Design summary tab.
+The public iHFG import is reproducible from `scripts/ihfg/import_rds.py`; the
+script caches pages, throttles requests and writes `ihfg-import-report.json`.
+Mapped rooms use the RDS `Net Room Area Briefed` value. Unmapped rooms keep the
+template target and are labelled as unverified rather than given an iHFG claim.
 
 ### Local database setup
 
@@ -300,6 +325,23 @@ the rooms that are missing data or below the high-risk target. The data is a
 planning reference; confirm it against current national guidance and the
 facility's local infection-control policy.
 
+### iHFG design requirements
+
+Each hospital room card also includes a collapsible **Design requirements**
+section. It resolves a general baseline, category overrides and the mapped iHFG
+Room Data Sheet rows, grouped by the five RDS sections. Each row shows the
+source level (Mandatory, Recommended or Optional), the planner priority
+(Critical, Priority 1 or Priority 2), stage, applies-to, quantity, confidence
+and citation. The summary adds a **Design** tab with coverage, priority mixes,
+area exceptions and sources.
+
+Room areas stay editable. A mapped room below its iHFG minimum shows a critical
+hint and a **Use iHFG minimum** action. An unmapped room compares against the
+template target and is labelled unverified. An area above the template target is
+informational only, never a compliance failure. Some iHFG minima are larger than
+the original template area; the seed raises the recommended area for new rooms
+to the minimum, while saved rooms are never rewritten.
+
 ### Persistence and examples
 
 - State is held in the `BuildingPlanner` client component. Each vertical has its
@@ -326,11 +368,13 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
    one room.
 3. Add a `RoomTemplate` to `rooms.ts` with its category, default area, beds,
    utilities and `recommendedSetup`.
-4. Update `presets.ts` only if the example building should include the new room.
-5. Add one row for the new `id` to both
+4. Add a row for every new hospital room to `prisma/data/ihfg-room-map.csv`; use
+   `unmapped` with the template area when no defensible iHFG RDS match exists.
+5. Update `presets.ts` only if the example building should include the new room.
+6. Add one row for the new `id` to both
    `prisma/data/catalog-assets-priced.csv` and
    `prisma/data/catalog-assets-sources.csv`.
-6. Verify every recommended asset ID and preset room ID resolves, then run
+7. Verify every recommended asset ID and preset room ID resolves, then run
    `npm run db:seed`, lint, type-check and build.
 
 ### Adding infection-control data
@@ -351,9 +395,24 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
 5. Run `npm run db:seed`; the seed validates the data and regenerates the
    coverage CSV. Then run lint, type-check and build.
 
-Costs, utilities, room sizes, recommended setups and IPC measures are planning
-inputs for demonstration. They are **not** procurement, engineering, clinical or
-design guidance.
+### Adding or regenerating iHFG design data
+
+1. Update the room-to-RDS mapping in `prisma/data/ihfg-room-map.csv` or adjust
+   `ROOM_MAP` in `scripts/ihfg/import_rds.py`, then run
+   `python scripts/ihfg/import_rds.py`. The importer needs Python 3 and
+   `lxml`; it caches public iHFG pages, throttles requests and rewrites the
+   requirement, source and report files.
+2. Review `prisma/data/ihfg-import-report.json`; every room must be mapped or
+   explicitly `unmapped`, and every mapped page must expose a net room area.
+3. Run `npm run db:seed`. The seed validates room IDs, scopes, kebab-case IDs,
+   source roles and area coverage, and regenerates
+   `catalog-design-requirement-coverage.csv`.
+4. Run lint, type-check and build. The public iHFG pages change over time, so
+   keep the verification date and source URL with every regenerated row.
+
+Costs, utilities, room sizes, recommended setups, IPC measures and iHFG design
+requirements are planning inputs for demonstration. They are **not**
+procurement, engineering, clinical or design guidance.
 
 ## Things to know about this Next.js version
 

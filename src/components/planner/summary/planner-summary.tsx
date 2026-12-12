@@ -7,11 +7,15 @@ import type {
   ServiceSummary,
   SiteSummary,
 } from "@/lib/planner";
-import type { InfectionControlSummary } from "@/lib/types";
+import type {
+  DesignRequirementSummary,
+  InfectionControlSummary,
+} from "@/lib/types";
 
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
 import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
+import { DesignRequirementSummaryCard } from "./design-requirements-summary-card";
 import { GlossaryCard } from "./glossary-card";
 import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
@@ -24,9 +28,17 @@ type PlannerSummaryProps = {
   serviceSummary?: ServiceSummary;
   infectionControlSummary?: InfectionControlSummary;
   infectionControlDisclaimer?: string;
+  designRequirementSummary?: DesignRequirementSummary;
+  designRequirementDisclaimer?: string;
 };
 
-type SummaryTab = "capacity" | "costs" | "services" | "ipc" | "glossary";
+type SummaryTab =
+  | "capacity"
+  | "costs"
+  | "services"
+  | "design"
+  | "ipc"
+  | "glossary";
 
 export function PlannerSummary({
   summary,
@@ -34,6 +46,8 @@ export function PlannerSummary({
   serviceSummary,
   infectionControlSummary,
   infectionControlDisclaimer = "",
+  designRequirementSummary,
+  designRequirementDisclaimer = "",
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
   const tabs: Array<{ id: SummaryTab; label: string }> = [
@@ -41,6 +55,9 @@ export function PlannerSummary({
     { id: "costs", label: "Costs" },
     ...(serviceSummary
       ? [{ id: "services" as const, label: "Services" }]
+      : []),
+    ...(designRequirementSummary
+      ? [{ id: "design" as const, label: "Design" }]
       : []),
     ...(infectionControlSummary
       ? [{ id: "ipc" as const, label: "IPC" }]
@@ -68,11 +85,37 @@ export function PlannerSummary({
               aria-selected={selected}
               aria-controls={`summary-panel-${tab.id}`}
               id={`summary-tab-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => {
+                const items = Array.from(
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                    '[role="tab"]',
+                  ) ?? [],
+                );
+                const index = items.indexOf(event.currentTarget);
+                let next = index;
+
+                if (event.key === "ArrowRight") {
+                  next = (index + 1) % items.length;
+                } else if (event.key === "ArrowLeft") {
+                  next = (index - 1 + items.length) % items.length;
+                } else if (event.key === "Home") {
+                  next = 0;
+                } else if (event.key === "End") {
+                  next = items.length - 1;
+                } else {
+                  return;
+                }
+
+                event.preventDefault();
+                items[next]?.focus();
+                items[next]?.click();
+              }}
               className={
                 selected
-                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground"
-                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               }
             >
               {tab.label}
@@ -85,7 +128,8 @@ export function PlannerSummary({
         role="tabpanel"
         id={`summary-panel-${selectedTab}`}
         aria-labelledby={`summary-tab-${selectedTab}`}
-        className="space-y-4"
+        tabIndex={0}
+        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         {selectedTab === "capacity" ? (
           <>
@@ -106,6 +150,13 @@ export function PlannerSummary({
           <ServiceSummaryCard summary={serviceSummary} />
         ) : null}
 
+        {selectedTab === "design" && designRequirementSummary ? (
+          <DesignRequirementSummaryCard
+            summary={designRequirementSummary}
+            disclaimer={designRequirementDisclaimer}
+          />
+        ) : null}
+
         {selectedTab === "ipc" && infectionControlSummary ? (
           <InfectionControlSummaryCard
             summary={infectionControlSummary}
@@ -113,7 +164,12 @@ export function PlannerSummary({
           />
         ) : null}
 
-        {selectedTab === "glossary" ? <GlossaryCard /> : null}
+        {selectedTab === "glossary" ? (
+          <GlossaryCard
+            includeInfectionControl={Boolean(infectionControlSummary)}
+            includeDesignRequirements={Boolean(designRequirementSummary)}
+          />
+        ) : null}
       </div>
     </div>
   );

@@ -1,13 +1,18 @@
 import { Badge } from "@/components/badge";
-import { roomCategoryLabels } from "@/components/labels";
+import {
+  roomAreaStatusLabels,
+  roomAreaStatusVariants,
+  roomCategoryLabels,
+} from "@/components/labels";
 import { formatArea } from "@/lib/format";
-import type { RoomTemplate } from "@/lib/types";
+import type { RoomAreaAssessment, RoomTemplate } from "@/lib/types";
 
 type RoomBadgesProps = {
   template: RoomTemplate;
   areaSqm: number;
   serviceCount: number;
   showServices: boolean;
+  areaAssessment?: RoomAreaAssessment;
 };
 
 export function RoomBadges({
@@ -15,11 +20,17 @@ export function RoomBadges({
   areaSqm,
   serviceCount,
   showServices,
+  areaAssessment,
 }: RoomBadgesProps) {
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
       <Badge variant="neutral">{roomCategoryLabels[template.category]}</Badge>
       <Badge variant="neutral">{formatArea(areaSqm)}</Badge>
+      {areaAssessment && areaAssessment.status !== "within-range" ? (
+        <Badge variant={roomAreaStatusVariants[areaAssessment.status]}>
+          {roomAreaStatusLabels[areaAssessment.status]}
+        </Badge>
+      ) : null}
       <Badge variant="neutral">
         {template.patientBeds === 0
           ? "No beds"

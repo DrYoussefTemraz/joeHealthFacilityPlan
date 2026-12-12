@@ -99,4 +99,127 @@ export const plannerGlossary = {
   },
 } as const;
 
+export const infectionControlGlossary = {
+  infectionControl: {
+    label: "Infection prevention and control (IPC)",
+    definition:
+      "The planning controls that reduce the risk of infection transmission in a room or building. The planner lists design, operational and verification prompts; it is not a clinical policy.",
+  },
+  infectionControlMeasure: {
+    label: "IPC measure",
+    definition:
+      "One infection-control requirement assigned to a room type, such as a hand-hygiene station or a negative-pressure room. Each measure carries a requirement level, confidence and cited sources.",
+  },
+  infectionControlRequirement: {
+    label: "Mandatory, recommended and conditional",
+    definition:
+      "Mandatory means expected for the room type. Recommended means good practice. Conditional means it applies only when the stated condition is present. Local policy can make a measure mandatory even when the planner labels it differently.",
+  },
+  infectionControlConfidence: {
+    label: "IPC confidence",
+    definition:
+      "How directly the cited guidance supports the measure. High means a specific recommendation; medium means indirect or partial support; low means an expert planning prompt that needs local review.",
+  },
+  infectionControlLifecycleStage: {
+    label: "IPC lifecycle stage",
+    definition:
+      "When the measure should be addressed: design, construction, commissioning, operations or all stages.",
+  },
+  infectionControlPrecautionType: {
+    label: "Precaution type",
+    definition:
+      "The transmission-based precaution the measure supports: standard, contact, droplet, airborne, protective or as indicated. It is a planning label, not a patient-specific order.",
+  },
+  infectionControlAppliesTo: {
+    label: "IPC applies to",
+    definition:
+      "Who or what the measure is intended to protect or control: patients, staff, visitors, the environment or equipment.",
+  },
+  infectionControlQuantityBasis: {
+    label: "IPC quantity basis",
+    definition:
+      "The unit used for a planning quantity, such as per room, per bed, per staff station or per 10 m². It is not a procurement quantity.",
+  },
+  infectionControlSourceRole: {
+    label: "Primary and supporting sources",
+    definition:
+      "Primary sources directly support the measure. Supporting sources add context or corroboration. Both are shown with their publisher, year, guidance type, region and check date.",
+  },
+  infectionControlHighRiskRoom: {
+    label: "High-risk room",
+    definition:
+      "A room category flagged for additional infection-control controls, such as critical care, emergency, operating or isolation rooms. The flag comes from the room type, not a patient diagnosis.",
+  },
+  infectionControlDomain: {
+    label: "IPC domain",
+    definition:
+      "A grouping of related infection-control measures, such as hand hygiene, ventilation or environmental cleaning. Domains help scan a long measure list.",
+  },
+} as const;
+
+export const designRequirementGlossary = {
+  ihfgDesignRequirement: {
+    label: "iHFG room design requirement",
+    definition:
+      "A planning provision taken from the International Health Facility Guidelines for a room type. It is not a project Room Data Sheet until it is confirmed against the Schedule of Accommodation and local requirements.",
+  },
+  designRequirementLevel: {
+    label: "Mandatory, recommended and optional",
+    definition:
+      "The level printed by the source. Mandatory provisions are expected, Recommended provisions are good practice, and Optional provisions are discretionary. The planner keeps the source wording visible on every row.",
+  },
+  designRequirementPriority: {
+    label: "Critical, Priority 1 and Priority 2",
+    definition:
+      "The planner's mapping of the source level: Mandatory becomes Critical, Recommended becomes Priority 1, and Optional becomes Priority 2. The mapping does not change the underlying source.",
+  },
+  designRequirementSection: {
+    label: "Room data sheet sections",
+    definition:
+      "The five groups used by the planner: room primary information, fabric and finishes, fittings and furniture, fixtures and equipment, and building services.",
+  },
+  designRequirementConfidence: {
+    label: "iHFG confidence",
+    definition:
+      "How directly the linked Room Data Sheet or general iHFG rule supports the row. It is not a structural, clinical or code-compliance rating.",
+  },
+  designRequirementSource: {
+    label: "iHFG source",
+    definition:
+      "The published Room Data Sheet or Part B page used for the requirement, shown with publisher, year, section, citation-check date and a direct link where available.",
+  },
+  ihfgRoomMapping: {
+    label: "iHFG room mapping",
+    definition:
+      "The published Room Data Sheet matched to this planner room type. Exact and nearest mappings use the RDS minimum area; unmapped rooms use general requirements and the template area target.",
+  },
+  netRoomAreaBriefed: {
+    label: "Net room area briefed",
+    definition:
+      "The minimum net internal room area printed on the iHFG Room Data Sheet, in square metres. It excludes walls and circulation outside the room.",
+  },
+  designAreaStatus: {
+    label: "Area status",
+    definition:
+      "Below minimum is a warning against the mapped iHFG minimum or, for an unmapped room, the template target. Within range meets the minimum and does not exceed the template target. Above typical is informational only, not a compliance failure.",
+  },
+} as const;
+
+export const plannerGlossaryGroups = [
+  { id: "planning", label: "Planning terms", entries: plannerGlossary },
+  {
+    id: "infection-control",
+    label: "Infection control terms",
+    entries: infectionControlGlossary,
+  },
+  {
+    id: "design-requirements",
+    label: "Design requirement terms",
+    entries: designRequirementGlossary,
+  },
+] as const;
+
 export type PlannerGlossaryKey = keyof typeof plannerGlossary;
+export type InfectionControlGlossaryKey = keyof typeof infectionControlGlossary;
+export type DesignRequirementGlossaryKey =
+  keyof typeof designRequirementGlossary;

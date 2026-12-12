@@ -32,7 +32,7 @@ export function RecommendedAssets({
             key={item.asset.id}
             type="button"
             onClick={() => onAddRecommendedItem(item.asset.id, item.quantity)}
-            className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+            className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             title={item.asset.description}
           >
             + {item.asset.name}

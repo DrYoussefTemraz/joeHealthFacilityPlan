@@ -1,8 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { Icon } from "@/components/icons";
+import { roomCategoryLabels } from "@/components/labels";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { createId } from "@/lib/id";
 import {
@@ -14,6 +17,7 @@ import {
   createPlannerLookups,
   deriveActionHints,
   getRoomServiceCount,
+  summarizeDesignRequirements,
   summarizeInfectionControl,
 } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
@@ -54,6 +58,11 @@ export function BuildingPlanner({
     storageKey,
     defaultBuildingName,
   });
+  const [collapsedRoomIds, setCollapsedRoomIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [roomQuery, setRoomQuery] = useState("");
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   const lookups = useMemo(() => createPlannerLookups(catalog), [catalog]);
   const summary = useMemo(
@@ -79,6 +88,13 @@ export function BuildingPlanner({
         : undefined,
     [building, catalog],
   );
+  const designRequirementSummary = useMemo(
+    () =>
+      catalog.vertical === "healthcare"
+        ? summarizeDesignRequirements(building, catalog)
+        : undefined,
+    [building, catalog],
+  );
   const siteSummary = useMemo(
     () => calculateSiteSummary(building),
     [building],
@@ -92,6 +108,31 @@ export function BuildingPlanner({
     () => [...building.floors].sort((a, b) => a.level - b.level),
     [building.floors],
   );
+  const matchingRooms = useMemo(() => {
+    const query = roomQuery.trim().toLowerCase();
+    if (!query) {
+      return [];
+    }
+
+    const floorNames = new Map(
+      sortedFloors.map((floor) => [floor.id, floor.name]),
+    );
+
+    return building.rooms.flatMap((room) => {
+      const template = lookups.roomMap.get(room.templateId);
+      if (!template) {
+        return [];
+      }
+
+      const floorName = floorNames.get(room.floorId) ?? "Unassigned floor";
+      const searchText =
+        `${room.name} ${template.name} ${roomCategoryLabels[template.category]} ${floorName}`.toLowerCase();
+
+      return searchText.includes(query)
+        ? [{ room, template, floorName }]
+        : [];
+    });
+  }, [building.rooms, lookups.roomMap, roomQuery, sortedFloors]);
   const nextStep = useMemo(() => {
     if (!siteSummary.isConfigured) {
       return { href: "#site-limits", label: "Set site limits" };
@@ -205,7 +246,28 @@ export function BuildingPlanner({
       rooms,
       actionFlow: building.actionFlow,
     });
+    setCollapsedRoomIds(new Set());
     actions.announce(`Loaded ${preset.name}.`);
+  }
+
+  function toggleRoomExpanded(roomId: string) {
+    setCollapsedRoomIds((current) => {
+      const next = new Set(current);
+      if (next.has(roomId)) {
+        next.delete(roomId);
+      } else {
+        next.add(roomId);
+      }
+      return next;
+    });
+  }
+
+  function expandAllRooms() {
+    setCollapsedRoomIds(new Set());
+  }
+
+  function collapseAllRooms() {
+    setCollapsedRoomIds(new Set(building.rooms.map((room) => room.id)));
   }
 
   function removeRoom(roomId: string) {
@@ -232,6 +294,11 @@ export function BuildingPlanner({
     }
 
     actions.removeRoom(room.id);
+    setCollapsedRoomIds((current) => {
+      const next = new Set(current);
+      next.delete(room.id);
+      return next;
+    });
   }
 
   function resetBuilding() {
@@ -244,6 +311,7 @@ export function BuildingPlanner({
       return;
     }
     actions.resetBuilding();
+    setCollapsedRoomIds(new Set());
   }
 
   return (
@@ -296,10 +364,40 @@ export function BuildingPlanner({
         </p>
       </div>
 
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/20 bg-brand-soft p-4 sm:p-5">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold">Start here</p>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            Load an example above, or set site limits, add a floor and add a
+            room. Changes save to this browser automatically.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <a
+            href="#site-limits"
+            className="rounded-full border border-border bg-background px-3 py-2 transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Set site limits
+          </a>
+          <a
+            href="#floors"
+            className="rounded-full border border-border bg-background px-3 py-2 transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Add a floor
+          </a>
+          <a
+            href="#action-plan"
+            className="rounded-full bg-brand px-3 py-2 text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"
+          >
+            Plan next steps
+          </a>
+        </div>
+      </div>
+
       <nav
         id="planner-nav"
         aria-label="Planner sections"
-        className="sticky top-0 z-30 -mx-6 mt-6 scroll-mt-28 border-y border-border bg-background/95 px-6 py-2 backdrop-blur"
+        className="sticky top-[var(--site-header-height)] z-30 -mx-6 mt-6 scroll-mt-32 border-y border-border bg-background/95 px-6 py-2 backdrop-blur"
       >
         <div className="flex items-center gap-1 overflow-x-auto text-xs font-semibold">
           {[
@@ -315,21 +413,26 @@ export function BuildingPlanner({
             <a
               key={item.href}
               href={item.href}
-              className="shrink-0 rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              onClick={() => {
+                if (item.href === "#summary") {
+                  setMobileSummaryOpen(true);
+                }
+              }}
+              className="shrink-0 rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {item.label}
             </a>
           ))}
           <a
             href={nextStep.href}
-            className="ml-auto shrink-0 rounded-full bg-brand px-3 py-1.5 text-brand-foreground"
+            className="ml-auto shrink-0 rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {nextStep.label} →
           </a>
         </div>
       </nav>
 
-      <div id="site-limits" className="scroll-mt-28">
+      <div id="site-limits" className="scroll-mt-32">
         <SiteSetup
           site={building.site}
           summary={siteSummary}
@@ -338,12 +441,101 @@ export function BuildingPlanner({
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
-        <div id="floors" className="scroll-mt-28 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold tracking-tight">Floors</h2>
-            <p className="text-xs text-muted-foreground">
-              Jump to a floor or add the next one.
-            </p>
+        <div id="floors" className="scroll-mt-32 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Floors</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                New rooms start expanded. Collapse individual rooms or the whole
+                building.
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Room display"
+              className="flex flex-wrap gap-2"
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={expandAllRooms}
+                disabled={building.rooms.length === 0}
+              >
+                Expand all
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={collapseAllRooms}
+                disabled={building.rooms.length === 0}
+              >
+                Collapse all
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <label className="block">
+              <span className="sr-only">Find a room</span>
+              <div className="relative">
+                <Icon
+                  name="search"
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  value={roomQuery}
+                  onChange={(event) => setRoomQuery(event.target.value)}
+                  placeholder="Find a room by name, type or floor"
+                  className="pl-9"
+                />
+              </div>
+            </label>
+            {roomQuery.trim() ? (
+              <div className="mt-3 border-t border-border pt-3">
+                <p
+                  aria-live="polite"
+                  className="text-xs text-muted-foreground"
+                >
+                  {matchingRooms.length}{" "}
+                  {matchingRooms.length === 1 ? "room matches" : "rooms match"}
+                </p>
+                {matchingRooms.length > 0 ? (
+                  <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                    {matchingRooms.map(({ room, template, floorName }) => (
+                      <li key={room.id}>
+                        <a
+                          href={`#room-${room.id}`}
+                          onClick={() =>
+                            setCollapsedRoomIds((current) => {
+                              if (!current.has(room.id)) {
+                                return current;
+                              }
+                              const next = new Set(current);
+                              next.delete(room.id);
+                              return next;
+                            })
+                          }
+                          className="block rounded-lg px-2 py-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        >
+                          <span className="block text-xs font-medium">
+                            {room.name}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                            {floorName} ·{" "}
+                            {roomCategoryLabels[template.category]}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    No room matches that search.
+                  </p>
+                )}
+              </div>
+            ) : null}
           </div>
 
           <div className="flex gap-2 overflow-x-auto pb-1">
@@ -355,7 +547,7 @@ export function BuildingPlanner({
                 <a
                   key={floor.id}
                   href={`#floor-${floor.id}`}
-                  className="min-w-36 shrink-0 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-brand"
+                  className="min-w-36 shrink-0 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   <span className="block text-xs font-semibold">
                     {floor.name}
@@ -373,7 +565,7 @@ export function BuildingPlanner({
             <div
               key={floor.id}
               id={`floor-${floor.id}`}
-              className="scroll-mt-28"
+              className="scroll-mt-32"
             >
               <FloorCard
                 floor={floor}
@@ -388,11 +580,23 @@ export function BuildingPlanner({
                 onAddRoom={(templateId) => {
                   const template = lookups.roomMap.get(templateId);
                   if (template) {
-                    actions.addRoom(floor.id, template);
+                    const roomId = actions.addRoom(floor.id, template);
+                    if (roomId) {
+                      setCollapsedRoomIds((current) => {
+                        if (!current.has(roomId)) {
+                          return current;
+                        }
+                        const next = new Set(current);
+                        next.delete(roomId);
+                        return next;
+                      });
+                    }
                   }
                 }}
                 onRemoveFloor={() => actions.removeFloor(floor.id)}
                 onRemoveRoom={removeRoom}
+                isRoomExpanded={(roomId) => !collapsedRoomIds.has(roomId)}
+                onToggleRoomExpanded={toggleRoomExpanded}
               />
             </div>
           ))}
@@ -418,18 +622,50 @@ export function BuildingPlanner({
           </select>
         </div>
 
-        <aside id="summary" className="scroll-mt-28 lg:sticky lg:top-28">
-          <PlannerSummary
-            summary={summary}
-            siteSummary={siteSummary}
-            serviceSummary={
-              catalog.vertical === "healthcare" ? serviceSummary : undefined
-            }
-            infectionControlSummary={infectionControlSummary}
-            infectionControlDisclaimer={
-              plannerVerticals[catalog.vertical].infectionControlDisclaimer
-            }
-          />
+        <aside id="summary" className="scroll-mt-32 lg:sticky lg:top-28">
+          <div className="rounded-2xl border border-border bg-card p-3 lg:border-0 lg:bg-transparent lg:p-0">
+            <button
+              type="button"
+              aria-expanded={mobileSummaryOpen}
+              aria-controls="summary-content"
+              onClick={() => setMobileSummaryOpen((open) => !open)}
+              className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+            >
+              <span>
+                Plan summary
+                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                  Capacity, costs, design, IPC and glossary
+                </span>
+              </span>
+              <Icon
+                name="chevron-down"
+                className={`size-4 text-muted-foreground transition-transform ${
+                  mobileSummaryOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            <div
+              id="summary-content"
+              className={`${mobileSummaryOpen ? "mt-3" : "hidden"} lg:mt-0 lg:block`}
+            >
+              <PlannerSummary
+                summary={summary}
+                siteSummary={siteSummary}
+                serviceSummary={
+                  catalog.vertical === "healthcare" ? serviceSummary : undefined
+                }
+                infectionControlSummary={infectionControlSummary}
+                infectionControlDisclaimer={
+                  plannerVerticals[catalog.vertical].infectionControlDisclaimer
+                }
+                designRequirementSummary={designRequirementSummary}
+                designRequirementDisclaimer={
+                  plannerVerticals[catalog.vertical]
+                    .designRequirementDisclaimer
+                }
+              />
+            </div>
+          </div>
         </aside>
       </div>
 
@@ -450,7 +686,7 @@ export function BuildingPlanner({
       <div className="mt-8 flex justify-end">
         <a
           href="#planner-nav"
-          className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-brand hover:text-brand"
+          className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           Back to top ↑
         </a>

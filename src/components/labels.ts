@@ -2,6 +2,12 @@ import type {
   AssetCategory,
   AssetInstallation,
   AssetPriority,
+  DesignRequirementAppliesTo,
+  DesignRequirementConfidence,
+  DesignRequirementLevel,
+  DesignRequirementPriority,
+  DesignRequirementSection,
+  DesignRequirementStage,
   FacilityStatus,
   FacilityType,
   FloorKind,
@@ -17,6 +23,7 @@ import type {
   PlannerVertical,
   ProjectCategory,
   ProjectPhase,
+  RoomAreaStatus,
   RoomCategory,
   ServicePriceStatus,
   ZoneCondition,
@@ -343,3 +350,121 @@ export const infectionControlSourceRoleLabels: Record<
   primary: "Primary source",
   supporting: "Supporting source",
 };
+
+/* iHFG room design requirement labels */
+
+export const designRequirementSectionLabels: Record<
+  DesignRequirementSection,
+  string
+> = {
+  "room-primary-information": "Room primary information",
+  "fabric-finishes": "Fabric and finishes",
+  "furniture-fittings": "Fittings and furniture",
+  "fixtures-equipment": "Fixtures and equipment",
+  "building-services": "Building services",
+};
+
+export const designRequirementLevelLabels: Record<
+  DesignRequirementLevel,
+  string
+> = {
+  mandatory: "Mandatory",
+  recommended: "Recommended",
+  optional: "Optional",
+};
+
+export const designRequirementLevelVariants: Record<
+  DesignRequirementLevel,
+  BadgeVariant
+> = {
+  mandatory: "crit",
+  recommended: "neutral",
+  optional: "warn",
+};
+
+export const designRequirementPriorityLabels: Record<
+  DesignRequirementPriority,
+  string
+> = {
+  critical: "Critical",
+  "priority-1": "Priority 1",
+  "priority-2": "Priority 2",
+};
+
+export const designRequirementPriorityVariants: Record<
+  DesignRequirementPriority,
+  BadgeVariant
+> = {
+  critical: "crit",
+  "priority-1": "warn",
+  "priority-2": "neutral",
+};
+
+export const designRequirementStageLabels: Record<
+  DesignRequirementStage,
+  string
+> = {
+  design: "Design",
+  construction: "Construction",
+  commissioning: "Commissioning",
+  operations: "Operations",
+  all: "All stages",
+};
+
+export const designRequirementAppliesToLabels: Record<
+  DesignRequirementAppliesTo,
+  string
+> = {
+  patient: "Patient",
+  staff: "Staff",
+  visitor: "Visitor",
+  environment: "Environment",
+};
+
+export const designRequirementConfidenceLabels: Record<
+  DesignRequirementConfidence,
+  string
+> = {
+  high: "High confidence",
+  medium: "Medium confidence",
+  low: "Low confidence",
+};
+
+export const designRequirementConfidenceVariants: Record<
+  DesignRequirementConfidence,
+  BadgeVariant
+> = {
+  high: "good",
+  medium: "warn",
+  low: "crit",
+};
+
+export const designRequirementGuidanceTypeLabels: Record<
+  "guideline" | "regulation" | "standard",
+  string
+> = {
+  guideline: "Guideline",
+  regulation: "Regulation",
+  standard: "Standard",
+};
+
+export const designRequirementSourceRoleLabels: Record<
+  "primary" | "supporting",
+  string
+> = {
+  primary: "Primary source",
+  supporting: "Supporting source",
+};
+
+export const roomAreaStatusLabels: Record<RoomAreaStatus, string> = {
+  "below-minimum": "Below minimum",
+  "within-range": "Within range",
+  "above-recommended": "Above typical",
+};
+
+export const roomAreaStatusVariants: Record<RoomAreaStatus, BadgeVariant> = {
+  "below-minimum": "crit",
+  "within-range": "good",
+  "above-recommended": "neutral",
+};
+

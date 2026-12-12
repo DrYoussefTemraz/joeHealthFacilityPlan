@@ -41,7 +41,7 @@ export async function SiteFooter() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-muted-foreground transition-colors hover:text-brand"
+                  className="rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   {link.label}
                 </Link>
@@ -70,8 +70,8 @@ export async function SiteFooter() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {COPYRIGHT_YEAR} JoeHealthPlan. All rights reserved.</p>
           <p>
-            Starter project with sample facility data. No real capital program,
-            budget or approval is represented here.
+            Planning references with sample facility data. No real capital
+            program, budget or approval is represented here.
           </p>
         </div>
       </div>

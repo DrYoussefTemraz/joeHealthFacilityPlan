@@ -40,7 +40,7 @@ export function RoomHeader({
           type="button"
           onClick={onToggleExpanded}
           aria-expanded={expanded}
-          className="rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {expanded ? "Collapse" : "Expand"}
         </button>

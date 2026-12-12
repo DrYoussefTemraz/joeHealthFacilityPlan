@@ -31,6 +31,8 @@ type FloorCardProps = {
   onAddRoom: (templateId: string) => void;
   onRemoveFloor: () => void;
   onRemoveRoom: (roomId: string) => void;
+  isRoomExpanded: (roomId: string) => boolean;
+  onToggleRoomExpanded: (roomId: string) => void;
 };
 
 export function FloorCard({
@@ -44,6 +46,8 @@ export function FloorCard({
   onAddRoom,
   onRemoveFloor,
   onRemoveRoom,
+  isRoomExpanded,
+  onToggleRoomExpanded,
 }: FloorCardProps) {
   const groups = useMemo(
     () =>
@@ -213,6 +217,8 @@ export function FloorCard({
                 catalog={catalog}
                 lookups={lookups}
                 actions={actions}
+                expanded={isRoomExpanded(room.id)}
+                onToggleExpanded={() => onToggleRoomExpanded(room.id)}
                 onRemove={() => onRemoveRoom(room.id)}
               />
             );

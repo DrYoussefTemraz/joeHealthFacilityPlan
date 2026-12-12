@@ -97,21 +97,30 @@ model AssetTemplate {
 }
 
 model RoomTemplate {
-  id                            String             @id
-  vertical                      String             @default("healthcare")
-  name                          String
-  category                      String
-  description                   String
-  defaultAreaSqm                Int
-  patientBeds                   Int
-  utilities                     String[]
+  id                           String             @id
+  vertical                     String             @default("healthcare")
+  name                         String
+  category                     String
+  description                  String
+  defaultAreaSqm               Int
+  // Healthcare-only iHFG RDS mapping. `minimumAreaSqm` is the net room area
+  // briefed by the mapped RDS; it falls back to `defaultAreaSqm` when no
+  // defensible room-level match exists.
+  ihfgCode                     String?
+  ihfgName                     String?
+  ihfgUrl                      String?
+  ihfgMatchType                String?
+  minimumAreaSqm               Int?
+  areaConfidence               String?
+  patientBeds                  Int
+  utilities                    String[]
   // Optional service profile used by the planner to narrow the service picker.
   // Kept as a plain code rather than a foreign key because it is reference data
   // that can be re-imported independently of the physical room catalogue.
   defaultServiceDepartmentCode String?
-  sortOrder                     Int                @default(0)
-  recommendedSetup              RecommendedAsset[]
-  presetRooms                   PresetRoom[]
+  sortOrder                    Int                @default(0)
+  recommendedSetup             RecommendedAsset[]
+  presetRooms                  PresetRoom[]
 
   @@index([category])
   @@index([vertical])
@@ -196,14 +205,14 @@ model ServiceTemplate {
   dataQuality      String
 
   // Planner relevance
-  roomCategories   String[] // RoomCategory values.
-  roomTemplateIds  String[] // Exact room template IDs where a precise mapping is known.
-  isRoomBased      Boolean  @default(true)
+  roomCategories  String[] // RoomCategory values.
+  roomTemplateIds String[] // Exact room template IDs where a precise mapping is known.
+  isRoomBased     Boolean  @default(true)
 
-  sortOrder        Int      @default(0)
+  sortOrder Int @default(0)
 
-  specialty   ServiceSpecialty  @relation(fields: [specialtyCode], references: [code], onDelete: Restrict)
-  department  ServiceDepartment @relation(fields: [departmentCode], references: [code], onDelete: Restrict)
+  specialty   ServiceSpecialty   @relation(fields: [specialtyCode], references: [code], onDelete: Restrict)
+  department  ServiceDepartment  @relation(fields: [departmentCode], references: [code], onDelete: Restrict)
   categoryDef ServiceCategoryDef @relation(fields: [category], references: [name], onDelete: Restrict)
 
   @@index([departmentCode])
@@ -332,6 +341,72 @@ model InfectionControlSource {
 
   @@unique([measureId, sourceId, role])
   @@index([measureId])
+  @@index([sourceId])
+}
+
+// ---------------------------------------------------------------------------
+// iHFG room design requirements
+// ---------------------------------------------------------------------------
+
+model DesignRequirement {
+  requirementId   String   @id
+  // Stable business key used to let a room or category row override a broader
+  // baseline. General rows use scopeId "all".
+  requirementKey  String
+  vertical        String   @default("healthcare")
+  // "general" (scopeId "all"), "category" (scopeId is a RoomCategory slug) or
+  // "room" (scopeId is a RoomTemplate id).
+  scope           String
+  scopeId         String
+  roomCategory    String
+  roomName        String?
+  section         String
+  title           String
+  requirement     String
+  // Mandatory / Recommended / Optional as printed by the source.
+  level           String
+  // Critical / Priority 1 / Priority 2 mapping used by the planner UI.
+  priority        String
+  stage           String
+  appliesTo       String[]
+  quantity        String?
+  unit            String?
+  notes           String?
+  confidence      String
+  isKey           Boolean  @default(false)
+  lastVerifiedAt  DateTime
+  // Denormalised pointer to the source row with role "primary".
+  primarySourceId String
+  sortOrder       Int      @default(0)
+
+  sources DesignRequirementSource[]
+
+  @@unique([vertical, scopeId, requirementKey])
+  @@index([vertical, scope])
+  @@index([vertical, scopeId])
+  @@index([section])
+}
+
+model DesignRequirementSource {
+  id               String   @id @default(cuid())
+  sourceId         String
+  requirementId    String
+  // "primary" or "supporting".
+  role             String
+  sourceTitle      String
+  publisher        String
+  year             Int
+  url              String?
+  region           String?
+  guidanceType     String
+  sectionOrQuote   String?
+  verifiedOn       DateTime
+  verificationNote String?
+
+  requirement DesignRequirement @relation(fields: [requirementId], references: [requirementId], onDelete: Cascade)
+
+  @@unique([requirementId, sourceId, role])
+  @@index([requirementId])
   @@index([sourceId])
 }
 

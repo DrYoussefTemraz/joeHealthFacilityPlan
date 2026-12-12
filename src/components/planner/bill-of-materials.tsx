@@ -36,7 +36,7 @@ export function BillOfMaterials({ rows }: BillOfMaterialsProps) {
   }).filter((group) => group.lineCount > 0);
 
   return (
-    <section id="bill-of-materials" className="mt-12 scroll-mt-28">
+    <section id="bill-of-materials" className="mt-12 scroll-mt-32">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">

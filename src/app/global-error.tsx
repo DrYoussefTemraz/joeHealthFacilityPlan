@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorState, readErrorDigest } from "@/components/error-state";
+import { themeScript } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -17,10 +18,17 @@ export default function GlobalError({
   retry: () => void;
 }) {
   return (
-    <html lang="en" className="h-full">
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+    <html
+      lang="en"
+      data-theme="light"
+      suppressHydrationWarning
+      className="h-full"
+    >
+      <head>
         <title>Something went wrong | JoeHealthPlan</title>
-
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-background text-foreground">
         <main className="flex flex-1 items-center justify-center px-6 py-20">
           <div className="w-full max-w-xl">
             <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand">

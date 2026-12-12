@@ -261,8 +261,655 @@ function loadPriceOverlay(assetTemplates: AssetTemplate[]) {
 }
 
 // ---------------------------------------------------------------------------
-// Infection prevention and control catalog
+// iHFG room design requirements
 // ---------------------------------------------------------------------------
+
+const DESIGN_REQUIREMENT_COLUMNS = [
+  "requirement_id",
+  "requirement_key",
+  "vertical",
+  "scope",
+  "scope_id",
+  "room_category",
+  "room_name",
+  "section",
+  "title",
+  "requirement",
+  "level",
+  "priority",
+  "stage",
+  "applies_to",
+  "quantity",
+  "unit",
+  "notes",
+  "confidence",
+  "is_key",
+  "sort_order",
+  "primary_source_id",
+];
+
+const DESIGN_SOURCE_COLUMNS = [
+  "requirement_id",
+  "source_id",
+  "role",
+  "source_title",
+  "publisher",
+  "year",
+  "url",
+  "region",
+  "guidance_type",
+  "section_or_quote",
+  "verified_on",
+  "verification_note",
+];
+
+const DESIGN_ROOM_MAP_COLUMNS = [
+  "room_template_id",
+  "ihfg_code",
+  "ihfg_name",
+  "ihfg_url",
+  "match_type",
+  "minimum_area_sqm",
+  "area_confidence",
+  "notes",
+];
+
+const DESIGN_SCOPES = new Set(["general", "category", "room"]);
+const DESIGN_SECTIONS = new Set([
+  "room-primary-information",
+  "fabric-finishes",
+  "furniture-fittings",
+  "fixtures-equipment",
+  "building-services",
+]);
+const DESIGN_LEVELS = new Set(["mandatory", "recommended", "optional"]);
+const DESIGN_PRIORITIES = new Set([
+  "critical",
+  "priority-1",
+  "priority-2",
+]);
+const DESIGN_STAGES = new Set([
+  "design",
+  "construction",
+  "commissioning",
+  "operations",
+  "all",
+]);
+const DESIGN_APPLIES_TO = new Set([
+  "patient",
+  "staff",
+  "visitor",
+  "environment",
+]);
+const DESIGN_CONFIDENCES = new Set(["high", "medium", "low"]);
+const DESIGN_MATCH_TYPES = new Set(["exact", "nearest", "unmapped"]);
+const DESIGN_GUIDANCE_TYPES = new Set([
+  "guideline",
+  "regulation",
+  "standard",
+]);
+const DESIGN_SOURCE_ROLES = new Set(["primary", "supporting"]);
+const DESIGN_MIN_GENERAL_REQUIREMENTS = 8;
+
+type DesignRequirementSourceInput = {
+  sourceId: string;
+  role: string;
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url: string | null;
+  region: string | null;
+  guidanceType: string;
+  sectionOrQuote: string | null;
+  verifiedOn: Date;
+  verificationNote: string | null;
+};
+
+type DesignRequirementInput = {
+  requirementId: string;
+  requirementKey: string;
+  vertical: string;
+  scope: string;
+  scopeId: string;
+  roomCategory: string;
+  roomName: string | null;
+  section: string;
+  title: string;
+  requirement: string;
+  level: string;
+  priority: string;
+  stage: string;
+  appliesTo: string[];
+  quantity: string | null;
+  unit: string | null;
+  notes: string | null;
+  confidence: string;
+  isKey: boolean;
+  lastVerifiedAt: Date;
+  primarySourceId: string;
+  sortOrder: number;
+  sources: DesignRequirementSourceInput[];
+};
+
+type IhfgRoomMapInput = {
+  ihfgCode: string | null;
+  ihfgName: string | null;
+  ihfgUrl: string | null;
+  matchType: string;
+  minimumAreaSqm: number;
+  areaConfidence: string;
+};
+
+function resolveDesignRequirementRows(
+  general: DesignRequirementInput[],
+  category: DesignRequirementInput[],
+  room: DesignRequirementInput[],
+) {
+  const byKey = new Map<string, DesignRequirementInput>();
+  for (const requirement of general) {
+    byKey.set(requirement.requirementKey, requirement);
+  }
+  for (const requirement of category) {
+    byKey.set(requirement.requirementKey, requirement);
+  }
+  for (const requirement of room) {
+    byKey.set(requirement.requirementKey, requirement);
+  }
+  return Array.from(byKey.values());
+}
+
+function loadIhfgRoomMap(catalog: PlannerCatalog) {
+  const dataDir = resolve(process.cwd(), "prisma/data");
+  const rows = parseCsv(
+    readFileSync(resolve(dataDir, "ihfg-room-map.csv"), "utf8"),
+  );
+  requireColumns(rows, "ihfg-room-map.csv", DESIGN_ROOM_MAP_COLUMNS);
+
+  const roomById = new Map(
+    catalog.roomTemplates.map((room) => [room.id, room]),
+  );
+  const overlay = new Map<string, IhfgRoomMapInput>();
+  for (const [index, row] of rows.entries()) {
+    const rowLabel = `iHFG room map row ${index + 2}`;
+    const roomTemplateId = requiredCsvValue(
+      row.room_template_id,
+      "room_template_id",
+      rowLabel,
+    );
+    const room = roomById.get(roomTemplateId);
+    if (!room) {
+      throw new Error(
+        `iHFG room map references unknown room template "${roomTemplateId}"`,
+      );
+    }
+    if (overlay.has(roomTemplateId)) {
+      throw new Error(`Duplicate iHFG room map row for "${roomTemplateId}"`);
+    }
+
+    const matchType = requiredCsvValue(row.match_type, "match_type", rowLabel);
+    if (!DESIGN_MATCH_TYPES.has(matchType)) {
+      throw new Error(
+        `Room map "${roomTemplateId}" has invalid match_type "${matchType}"`,
+      );
+    }
+    const areaConfidence = requiredCsvValue(
+      row.area_confidence,
+      "area_confidence",
+      rowLabel,
+    );
+    if (!DESIGN_CONFIDENCES.has(areaConfidence)) {
+      throw new Error(
+        `Room map "${roomTemplateId}" has invalid area_confidence "${areaConfidence}"`,
+      );
+    }
+    const minimumAreaSqm = Number(
+      requiredCsvValue(row.minimum_area_sqm, "minimum_area_sqm", rowLabel),
+    );
+    if (
+      !Number.isFinite(minimumAreaSqm) ||
+      minimumAreaSqm <= 0 ||
+      minimumAreaSqm > 2000
+    ) {
+      throw new Error(
+        `Room map "${roomTemplateId}" has invalid minimum_area_sqm`,
+      );
+    }
+    const ihfgCode = optionalCsvValue(row.ihfg_code);
+    const ihfgName = optionalCsvValue(row.ihfg_name);
+    const ihfgUrl = optionalCsvValue(row.ihfg_url);
+    if (matchType === "unmapped") {
+      if (ihfgCode || ihfgName || ihfgUrl) {
+        throw new Error(
+          `Unmapped room "${roomTemplateId}" must leave the iHFG identity blank`,
+        );
+      }
+    } else if (!ihfgCode || !ihfgUrl) {
+      throw new Error(
+        `Mapped room "${roomTemplateId}" must have an iHFG code and URL`,
+      );
+    }
+    if (ihfgUrl && !/^https?:\/\//.test(ihfgUrl)) {
+      throw new Error(
+        `Room map "${roomTemplateId}" has invalid iHFG URL "${ihfgUrl}"`,
+      );
+    }
+    if (minimumAreaSqm > room.defaultAreaSqm + 0.001) {
+      console.info(
+        `Raising the seeded recommended area for "${roomTemplateId}" from ${room.defaultAreaSqm} m² to the iHFG minimum of ${minimumAreaSqm} m²`,
+      );
+    }
+
+    overlay.set(roomTemplateId, {
+      ihfgCode,
+      ihfgName,
+      ihfgUrl,
+      matchType,
+      minimumAreaSqm,
+      areaConfidence,
+    });
+  }
+
+  for (const room of catalog.roomTemplates) {
+    if (!overlay.has(room.id)) {
+      throw new Error(`Missing iHFG room map row for "${room.id}"`);
+    }
+  }
+  return overlay;
+}
+
+function loadDesignRequirements(catalog: PlannerCatalog) {
+  const dataDir = resolve(process.cwd(), "prisma/data");
+  const requirementRows = parseCsv(
+    readFileSync(
+      resolve(dataDir, "catalog-design-requirements.csv"),
+      "utf8",
+    ),
+  );
+  const sourceRows = parseCsv(
+    readFileSync(
+      resolve(dataDir, "catalog-design-requirement-sources.csv"),
+      "utf8",
+    ),
+  );
+
+  requireColumns(
+    requirementRows,
+    "catalog-design-requirements.csv",
+    DESIGN_REQUIREMENT_COLUMNS,
+  );
+  requireColumns(
+    sourceRows,
+    "catalog-design-requirement-sources.csv",
+    DESIGN_SOURCE_COLUMNS,
+  );
+
+  const roomById = new Map(
+    catalog.roomTemplates.map((room) => [room.id, room]),
+  );
+  const categorySlugs = new Set<string>(
+    catalog.roomTemplates.map((room) => room.category),
+  );
+  const requirementById = new Map<string, DesignRequirementInput>();
+  const businessKeys = new Set<string>();
+
+  for (const [index, row] of requirementRows.entries()) {
+    const rowLabel = `design requirement row ${index + 2}`;
+    const requirementId = requiredCsvValue(
+      row.requirement_id,
+      "requirement_id",
+      rowLabel,
+    );
+    if (!/^dr-[a-z0-9-]+$/.test(requirementId)) {
+      throw new Error(
+        `requirement_id "${requirementId}" is not a kebab-case design id`,
+      );
+    }
+    if (requirementById.has(requirementId)) {
+      throw new Error(`Duplicate requirement_id "${requirementId}"`);
+    }
+
+    const vertical = requiredCsvValue(row.vertical, "vertical", requirementId);
+    if (vertical !== catalog.vertical) {
+      throw new Error(
+        `Design requirement "${requirementId}" uses vertical "${vertical}" but the seed catalog is "${catalog.vertical}"`,
+      );
+    }
+
+    const scope = requiredCsvValue(row.scope, "scope", requirementId);
+    if (!DESIGN_SCOPES.has(scope)) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid scope "${scope}"`,
+      );
+    }
+    const scopeId = requiredCsvValue(row.scope_id, "scope_id", requirementId);
+    const roomCategory = row.room_category.trim();
+
+    let roomName: string | null = null;
+    if (scope === "general") {
+      if (scopeId !== "all") {
+        throw new Error(
+          `General design requirement "${requirementId}" must use scope_id "all"`,
+        );
+      }
+      if (roomCategory.length > 0 || row.room_name.trim().length > 0) {
+        throw new Error(
+          `General design requirement "${requirementId}" must leave room fields blank`,
+        );
+      }
+    } else if (scope === "category") {
+      if (!categorySlugs.has(scopeId)) {
+        throw new Error(
+          `Design requirement "${requirementId}" has unknown category scope_id "${scopeId}"`,
+        );
+      }
+      if (roomCategory !== scopeId) {
+        throw new Error(
+          `Design requirement "${requirementId}" scope_id "${scopeId}" does not match room_category "${roomCategory}"`,
+        );
+      }
+      if (row.room_name.trim().length > 0) {
+        throw new Error(
+          `Category design requirement "${requirementId}" must leave room_name blank`,
+        );
+      }
+    } else {
+      const room = roomById.get(scopeId);
+      if (!room) {
+        throw new Error(
+          `Design requirement "${requirementId}" has unknown room scope_id "${scopeId}"`,
+        );
+      }
+      if (!categorySlugs.has(roomCategory)) {
+        throw new Error(
+          `Design requirement "${requirementId}" has unknown room_category "${roomCategory}"`,
+        );
+      }
+      if (room.category !== roomCategory) {
+        throw new Error(
+          `Design requirement "${requirementId}" room_category "${roomCategory}" does not match room "${scopeId}" (${room.category})`,
+        );
+      }
+      roomName = requiredCsvValue(row.room_name, "room_name", requirementId);
+      if (roomName !== room.name) {
+        throw new Error(
+          `Design requirement "${requirementId}" room_name "${roomName}" does not match room "${scopeId}" (${room.name})`,
+        );
+      }
+    }
+
+    const requirementKey = requiredCsvValue(
+      row.requirement_key,
+      "requirement_key",
+      requirementId,
+    );
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requirementKey)) {
+      throw new Error(
+        `Design requirement "${requirementId}" requirement_key "${requirementKey}" is not kebab-case`,
+      );
+    }
+    const businessKey = `${scopeId}|${requirementKey}`;
+    if (businessKeys.has(businessKey)) {
+      throw new Error(`Duplicate (scope_id, requirement_key): ${businessKey}`);
+    }
+    businessKeys.add(businessKey);
+
+    const section = requiredCsvValue(row.section, "section", requirementId);
+    if (!DESIGN_SECTIONS.has(section)) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid section "${section}"`,
+      );
+    }
+    const level = requiredCsvValue(row.level, "level", requirementId);
+    if (!DESIGN_LEVELS.has(level)) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid level "${level}"`,
+      );
+    }
+    const priority = requiredCsvValue(
+      row.priority,
+      "priority",
+      requirementId,
+    );
+    if (!DESIGN_PRIORITIES.has(priority)) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid priority "${priority}"`,
+      );
+    }
+    const expectedPriority =
+      level === "mandatory"
+        ? "critical"
+        : level === "recommended"
+          ? "priority-1"
+          : "priority-2";
+    if (priority !== expectedPriority) {
+      throw new Error(
+        `Design requirement "${requirementId}" priority "${priority}" does not match its ${level} level`,
+      );
+    }
+
+    const stage = requiredCsvValue(row.stage, "stage", requirementId);
+    if (!DESIGN_STAGES.has(stage)) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid stage "${stage}"`,
+      );
+    }
+    const confidence = requiredCsvValue(
+      row.confidence,
+      "confidence",
+      requirementId,
+    );
+    if (!DESIGN_CONFIDENCES.has(confidence)) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid confidence "${confidence}"`,
+      );
+    }
+    const isKeyRaw = requiredCsvValue(row.is_key, "is_key", requirementId);
+    if (isKeyRaw !== "true" && isKeyRaw !== "false") {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid is_key "${isKeyRaw}"`,
+      );
+    }
+    const sortOrderRaw = requiredCsvValue(
+      row.sort_order,
+      "sort_order",
+      requirementId,
+    );
+    const sortOrder = Number(sortOrderRaw);
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+      throw new Error(
+        `Design requirement "${requirementId}" has invalid sort_order`,
+      );
+    }
+
+    requirementById.set(requirementId, {
+      requirementId,
+      requirementKey,
+      vertical,
+      scope,
+      scopeId,
+      roomCategory,
+      roomName,
+      section,
+      title: requiredCsvValue(row.title, "title", requirementId),
+      requirement: requiredCsvValue(
+        row.requirement,
+        "requirement",
+        requirementId,
+      ),
+      level,
+      priority,
+      stage,
+      appliesTo: parseCsvList(
+        row.applies_to,
+        DESIGN_APPLIES_TO,
+        "applies_to",
+        requirementId,
+      ),
+      quantity: optionalCsvValue(row.quantity),
+      unit: optionalCsvValue(row.unit),
+      notes: optionalCsvValue(row.notes),
+      confidence,
+      isKey: isKeyRaw === "true",
+      lastVerifiedAt: new Date("1970-01-01T00:00:00.000Z"),
+      primarySourceId: requiredCsvValue(
+        row.primary_source_id,
+        "primary_source_id",
+        requirementId,
+      ),
+      sortOrder,
+      sources: [],
+    });
+  }
+
+  const sourceKeys = new Set<string>();
+  for (const [index, row] of sourceRows.entries()) {
+    const rowLabel = `design source row ${index + 2}`;
+    const requirementId = requiredCsvValue(
+      row.requirement_id,
+      "requirement_id",
+      rowLabel,
+    );
+    const requirement = requirementById.get(requirementId);
+    if (!requirement) {
+      throw new Error(
+        `Design source row references unknown requirement_id "${requirementId}"`,
+      );
+    }
+    const sourceId = requiredCsvValue(row.source_id, "source_id", rowLabel);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(sourceId)) {
+      throw new Error(`source_id "${sourceId}" is not kebab-case`);
+    }
+    const role = requiredCsvValue(row.role, "role", rowLabel);
+    if (!DESIGN_SOURCE_ROLES.has(role)) {
+      throw new Error(
+        `Design source "${sourceId}" for "${requirementId}" has invalid role "${role}"`,
+      );
+    }
+    const sourceKey = `${requirementId}|${sourceId}|${role}`;
+    if (sourceKeys.has(sourceKey)) {
+      throw new Error(`Duplicate design source row: ${sourceKey}`);
+    }
+    sourceKeys.add(sourceKey);
+
+    const guidanceType =
+      optionalCsvValue(row.guidance_type) ?? "guideline";
+    if (!DESIGN_GUIDANCE_TYPES.has(guidanceType)) {
+      throw new Error(
+        `Design source "${sourceId}" has invalid guidance_type "${guidanceType}"`,
+      );
+    }
+    const yearRaw = requiredCsvValue(
+      row.year,
+      "year",
+      `${sourceId} / ${requirementId}`,
+    );
+    const year = Number(yearRaw);
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+      throw new Error(
+        `Design source "${sourceId}" has invalid year "${yearRaw}"`,
+      );
+    }
+    const url = optionalCsvValue(row.url);
+    if (url && !/^https?:\/\//.test(url)) {
+      throw new Error(`Design source "${sourceId}" has invalid url "${url}"`);
+    }
+
+    requirement.sources.push({
+      sourceId,
+      role,
+      sourceTitle: requiredCsvValue(
+        row.source_title,
+        "source_title",
+        `${sourceId} / ${requirementId}`,
+      ),
+      publisher: requiredCsvValue(
+        row.publisher,
+        "publisher",
+        `${sourceId} / ${requirementId}`,
+      ),
+      year,
+      url,
+      region: optionalCsvValue(row.region),
+      guidanceType,
+      sectionOrQuote: optionalCsvValue(row.section_or_quote),
+      verifiedOn: parseCsvDate(
+        row.verified_on,
+        "verified_on",
+        `${sourceId} / ${requirementId}`,
+      ),
+      verificationNote: optionalCsvValue(row.verification_note),
+    });
+  }
+
+  for (const requirement of requirementById.values()) {
+    const primarySources = requirement.sources.filter(
+      (source) => source.role === "primary",
+    );
+    if (primarySources.length !== 1) {
+      throw new Error(
+        `Design requirement "${requirement.requirementId}" must have exactly one primary source; found ${primarySources.length}`,
+      );
+    }
+    if (primarySources[0].sourceId !== requirement.primarySourceId) {
+      throw new Error(
+        `Design requirement "${requirement.requirementId}" primary_source_id "${requirement.primarySourceId}" does not match the primary source row "${primarySources[0].sourceId}"`,
+      );
+    }
+    requirement.lastVerifiedAt = primarySources[0].verifiedOn;
+    requirement.sources.sort((a, b) =>
+      a.role === b.role
+        ? a.sourceId.localeCompare(b.sourceId)
+        : a.role === "primary"
+          ? -1
+          : 1,
+    );
+  }
+
+  const requirements = Array.from(requirementById.values());
+  const general = requirements.filter(
+    (requirement) => requirement.scope === "general",
+  );
+  if (general.length < DESIGN_MIN_GENERAL_REQUIREMENTS) {
+    throw new Error(
+      `Design requirements resolve ${general.length} general rows; expected at least ${DESIGN_MIN_GENERAL_REQUIREMENTS}`,
+    );
+  }
+
+  const categoryBaselines = new Map<string, DesignRequirementInput[]>();
+  for (const requirement of requirements) {
+    if (requirement.scope !== "category") {
+      continue;
+    }
+    const rows = categoryBaselines.get(requirement.scopeId) ?? [];
+    rows.push(requirement);
+    categoryBaselines.set(requirement.scopeId, rows);
+  }
+
+  for (const room of catalog.roomTemplates) {
+    const overrides = requirements.filter(
+      (requirement) =>
+        requirement.scope === "room" && requirement.scopeId === room.id,
+    );
+    const resolved = resolveDesignRequirementRows(
+      general,
+      categoryBaselines.get(room.category) ?? [],
+      overrides,
+    );
+    if (resolved.length < general.length) {
+      throw new Error(
+        `Room "${room.id}" resolves fewer design requirements than the general baseline`,
+      );
+    }
+    if (overrides.some((requirement) => !requirement.isKey)) {
+      throw new Error(
+        `Room "${room.id}" has a room-specific requirement that is not key`,
+      );
+    }
+  }
+
+  return { requirements };
+}
+
 
 const IPC_MEASURE_COLUMNS = [
   "measure_id",
@@ -414,8 +1061,8 @@ function requiredCsvValue(value: string, label: string, rowLabel: string) {
   return trimmed;
 }
 
-function optionalCsvValue(value: string) {
-  const trimmed = value.trim();
+function optionalCsvValue(value: string | undefined) {
+  const trimmed = value?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
 }
 
@@ -1093,8 +1740,117 @@ async function seedFacilities() {
           sortOrder: index,
         })),
       });
-    });
+    }, { maxWait: 30_000, timeout: 120_000 });
   }
+}
+
+function writeDesignRequirementCoverage(
+  requirements: DesignRequirementInput[],
+  catalog: PlannerCatalog,
+  roomMap: Map<string, IhfgRoomMapInput>,
+) {
+  const general = requirements.filter(
+    (requirement) => requirement.scope === "general",
+  );
+  const categoryBaselines = new Map<string, DesignRequirementInput[]>();
+  for (const requirement of requirements) {
+    if (requirement.scope !== "category") {
+      continue;
+    }
+    const rows = categoryBaselines.get(requirement.scopeId) ?? [];
+    rows.push(requirement);
+    categoryBaselines.set(requirement.scopeId, rows);
+  }
+
+  const confidenceOrder = ["high", "medium", "low"];
+  const lines = [
+    [
+      "scope",
+      "scope_id",
+      "name",
+      "category",
+      "ihfg_code",
+      "ihfg_match_type",
+      "minimum_area_sqm",
+      "area_confidence",
+      "requirement_count",
+      "critical_count",
+      "priority1_count",
+      "priority2_count",
+      "section_count",
+      "lowest_confidence",
+      "oldest_verified_at",
+      "requirement_ids",
+    ].join(","),
+  ];
+
+  for (const room of catalog.roomTemplates) {
+    const mapping = roomMap.get(room.id);
+    const roomRows = requirements.filter(
+      (requirement) =>
+        requirement.scope === "room" && requirement.scopeId === room.id,
+    );
+    const resolved = resolveDesignRequirementRows(
+      general,
+      categoryBaselines.get(room.category) ?? [],
+      roomRows,
+    );
+    const lowestConfidence = resolved.reduce<string | null>(
+      (lowest, requirement) =>
+        lowest === null ||
+        confidenceOrder.indexOf(requirement.confidence) >
+          confidenceOrder.indexOf(lowest)
+          ? requirement.confidence
+          : lowest,
+      null,
+    );
+    const oldestVerifiedAt = resolved.reduce<string | null>(
+      (oldest, requirement) => {
+        const date = requirement.lastVerifiedAt.toISOString().slice(0, 10);
+        return oldest === null || date < oldest ? date : oldest;
+      },
+      null,
+    );
+    lines.push(
+      [
+        "room",
+        room.id,
+        room.name,
+        room.category,
+        mapping?.ihfgCode ?? "",
+        mapping?.matchType ?? "unmapped",
+        mapping?.minimumAreaSqm ?? room.defaultAreaSqm,
+        mapping?.areaConfidence ?? "low",
+        resolved.length,
+        resolved.filter(
+          (requirement) => requirement.priority === "critical",
+        ).length,
+        resolved.filter(
+          (requirement) => requirement.priority === "priority-1",
+        ).length,
+        resolved.filter(
+          (requirement) => requirement.priority === "priority-2",
+        ).length,
+        new Set(resolved.map((requirement) => requirement.section)).size,
+        lowestConfidence ?? "",
+        oldestVerifiedAt ?? "",
+        resolved
+          .map((requirement) => requirement.requirementId)
+          .sort()
+          .join(";"),
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+  }
+
+  writeFileSync(
+    resolve(
+      process.cwd(),
+      "prisma/data/catalog-design-requirement-coverage.csv",
+    ),
+    `${lines.join("\n")}\n`,
+  );
 }
 
 async function seedCatalog() {
@@ -1102,6 +1858,8 @@ async function seedCatalog() {
   const allAssets = catalogs.flatMap((catalog) => catalog.assetTemplates);
   const priceOverlay = loadPriceOverlay(allAssets);
   const infectionControl = loadInfectionControl(plannerCatalog);
+  const design = loadDesignRequirements(plannerCatalog);
+  const ihfgRoomMap = loadIhfgRoomMap(plannerCatalog);
 
   for (const catalog of catalogs) {
     for (const room of catalog.roomTemplates) {
@@ -1120,6 +1878,8 @@ async function seedCatalog() {
       // move to upserts once user plans reference these rows.
       await tx.infectionControlSource.deleteMany();
       await tx.infectionControlMeasure.deleteMany();
+      await tx.designRequirementSource.deleteMany();
+      await tx.designRequirement.deleteMany();
       await tx.presetRoomAsset.deleteMany();
       await tx.presetRoom.deleteMany();
       await tx.presetFloor.deleteMany();
@@ -1164,19 +1924,32 @@ async function seedCatalog() {
         });
 
         await tx.roomTemplate.createMany({
-          data: roomTemplates.map((room, index) => ({
-            id: room.id,
-            vertical,
-            name: room.name,
-            category: room.category,
-            description: room.description,
-            defaultAreaSqm: room.defaultAreaSqm,
-            patientBeds: room.patientBeds,
-            utilities: room.utilities,
-            defaultServiceDepartmentCode:
-              ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT[room.id] || null,
-            sortOrder: index,
-          })),
+          data: roomTemplates.map((room, index) => {
+            const ihfgRoom =
+              vertical === "healthcare" ? ihfgRoomMap.get(room.id) : undefined;
+            const defaultAreaSqm = ihfgRoom
+              ? Math.max(room.defaultAreaSqm, ihfgRoom.minimumAreaSqm)
+              : room.defaultAreaSqm;
+            return {
+              id: room.id,
+              vertical,
+              name: room.name,
+              category: room.category,
+              description: room.description,
+              defaultAreaSqm,
+              ihfgCode: ihfgRoom?.ihfgCode ?? null,
+              ihfgName: ihfgRoom?.ihfgName ?? null,
+              ihfgUrl: ihfgRoom?.ihfgUrl ?? null,
+              ihfgMatchType: ihfgRoom?.matchType ?? null,
+              minimumAreaSqm: ihfgRoom?.minimumAreaSqm ?? null,
+              areaConfidence: ihfgRoom?.areaConfidence ?? null,
+              patientBeds: room.patientBeds,
+              utilities: room.utilities,
+              defaultServiceDepartmentCode:
+                ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT[room.id] || null,
+              sortOrder: index,
+            };
+          }),
         });
 
         await tx.recommendedAsset.createMany({
@@ -1241,11 +2014,34 @@ async function seedCatalog() {
           })),
         ),
       });
+
+      // iHFG design requirements are healthcare-only. General rows apply to
+      // every hospital room; room rows are extracted from linked RDS pages.
+      await tx.designRequirement.createMany({
+        data: design.requirements.map((requirement) => {
+          const { sources, ...row } = requirement;
+          void sources;
+          return row;
+        }),
+      });
+      await tx.designRequirementSource.createMany({
+        data: design.requirements.flatMap((requirement) =>
+          requirement.sources.map((source) => ({
+            ...source,
+            requirementId: requirement.requirementId,
+          })),
+        ),
+      });
     },
-    { maxWait: 10_000, timeout: 120_000 },
+    { maxWait: 30_000, timeout: 300_000 },
   );
 
   writeInfectionControlCoverage(infectionControl.measures, plannerCatalog);
+  writeDesignRequirementCoverage(
+    design.requirements,
+    plannerCatalog,
+    ihfgRoomMap,
+  );
 }
 
 async function main() {
@@ -1262,6 +2058,8 @@ async function main() {
     priceGroups,
     infectionControlMeasures,
     infectionControlSources,
+    designRequirements,
+    designRequirementSources,
   ] = await Promise.all([
     prisma.facility.count(),
     prisma.zone.count(),
@@ -1275,6 +2073,8 @@ async function main() {
     }),
     prisma.infectionControlMeasure.count(),
     prisma.infectionControlSource.count(),
+    prisma.designRequirement.count(),
+    prisma.designRequirementSource.count(),
   ]);
 
   console.log("Seed complete", {
@@ -1286,6 +2086,8 @@ async function main() {
     presets,
     infectionControlMeasures,
     infectionControlSources,
+    designRequirements,
+    designRequirementSources,
     priceConfidence: Object.fromEntries(
       priceGroups.map((group) => [
         group.priceConfidence,

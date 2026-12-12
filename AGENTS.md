@@ -82,6 +82,16 @@ Run lint, type-check and build before considering a change finished.
   8 resolved measures. The source region is shown on every citation and local
   policy prevails; the Egyptian ICU row is `region=Egypt` and a local
   monitoring indicator, not a global mandate.
+- iHFG design requirements are healthcare-only. The room-to-RDS mapping is
+  `prisma/data/ihfg-room-map.csv`; requirement and citation rows are
+  `catalog-design-requirements.csv` and `catalog-design-requirement-sources.csv`.
+  `scripts/ihfg/import_rds.py` regenerates them from public iHFG Room Data
+  Sheets and writes `ihfg-import-report.json`. The seed validates room IDs,
+  scopes, sections, source roles, kebab-case IDs and area coverage, then
+  regenerates `catalog-design-requirement-coverage.csv`. Mapped rooms use the
+  RDS `Net Room Area Briefed` value as `minimumAreaSqm`; the seeded
+  `defaultAreaSqm` is raised to the minimum when the original template was
+  smaller, but saved room areas are never rewritten.
 - Facility fixtures live in `src/lib/fixtures/facilities.ts` and are seed input
   only. `prisma/seed.ts` is idempotent and replaces reference data.
 - Contact form submissions use the Server Action in
@@ -123,10 +133,19 @@ Run lint, type-check and build before considering a change finished.
   threshold or lacks design, operations or verification content. Procedure-
   support rooms in `INFECTION_CONTROL_NOT_HIGH_RISK_ROOM_IDS` keep any
   overrides but are not flagged as high-risk.
+- iHFG design rows use the same override model keyed by `requirement_key`: room
+  rows override category rows, which override the general baseline. Fixed
+  fabric, fittings and services come from the RDS; loose furniture and mobile
+  equipment stay in the room setup. Use
+  `resolveRoomDesignRequirements()`, `getRoomAreaAssessment()` and
+  `summarizeDesignRequirements()` from `src/lib/planner/design-requirements.ts`
+  rather than reimplementing them in components. Below a mapped minimum is
+  critical; above the template target is informational only; unmapped rooms use
+  a clearly labelled template target.
 - The planners are illustrative. Do not present costs, utilities, recommended
-  setups or room sizes as procurement, clinical or design guidance. Unit prices
-  carry `priceConfidence`; the current baseline is mostly `low` (expert
-  estimates), so keep the preliminary-estimate wording visible.
+  setups, room sizes or design requirements as procurement, clinical or design
+  guidance. Unit prices carry `priceConfidence`; the current baseline is mostly
+  `low` (expert estimates), so keep the preliminary-estimate wording visible.
 - Planner state is client-side and autosaved to
   `joehealthplan.virtual-building.v1` (hospital) or
   `joehealthplan.virtual-hotel.v1` (hotel) in localStorage. Page copy, storage
@@ -145,12 +164,15 @@ Run lint, type-check and build before considering a change finished.
    `q("asset-id", quantity)`; use `mergeSetups()` for composite hotel setups.
 3. Add the room template to `rooms.ts` with the correct category, area, beds,
    utilities and `recommendedSetup`.
-4. Add it to a preset in `presets.ts` only if the example building should show
+4. Add one row for every new hospital room to
+   `prisma/data/ihfg-room-map.csv`; use `unmapped` with the template area when no
+   defensible RDS match exists.
+5. Add it to a preset in `presets.ts` only if the example building should show
    it.
-5. Add one row for the new `id` to both
+6. Add one row for the new `id` to both
    `prisma/data/catalog-assets-priced.csv` and
    `prisma/data/catalog-assets-sources.csv`.
-6. Run `npm run db:seed` to refresh the catalog tables, then lint, type-check and
+7. Run `npm run db:seed` to refresh the catalog tables, then lint, type-check and
    build.
 
 ## Next.js 16 constraints in this repo
@@ -195,8 +217,21 @@ Run lint, type-check and build before considering a change finished.
 - Only compatible assets appear in a room’s picker, grouped in the vertical’s
   five categories.
 - Quantities, room totals, building summary and bill of materials agree.
+- Every hospital room shows the general design baseline; mapped rooms show RDS
+  requirements and the iHFG minimum, while unmapped rooms show the template
+  target and an unverified label. Areas below the minimum warn; areas above the
+  target are informational only. The hotel planner shows no design block and no
+  Design summary tab.
 - Reloading restores the saved building; Reset clears it. The two planners keep
   separate saved plans.
 - Load example replaces the building after confirmation.
 - Empty states, mobile stacking and dark mode look correct.
 - No hydration warnings and no synchronous random IDs during prerender.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

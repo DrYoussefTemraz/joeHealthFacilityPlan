@@ -10,8 +10,13 @@ import {
   getCompatibleServices,
   getPlacedAssetPriority,
   getRecommendedAssets,
+  getRoomAreaAssessment,
+  groupRoomDesignRequirements,
   groupRoomInfectionControl,
   isHighRiskRoom,
+  lowestDesignConfidence,
+  oldestDesignVerification,
+  resolveRoomDesignRequirements,
   resolveRoomInfectionControl,
   type PlannerLookups,
 } from "@/lib/planner";
@@ -28,6 +33,7 @@ import type {
   RoomAssetPriorityGroup,
   RoomAssetRow,
   RoomAssetView,
+  RoomDesignRequirementView,
   RoomInfectionControlView,
   RoomServiceRow,
   RoomServiceView,
@@ -276,6 +282,40 @@ export function useRoomViewModel({
     ),
   };
 
+  const designRequirements = useMemo(
+    () => resolveRoomDesignRequirements(catalog, template),
+    [catalog, template],
+  );
+
+  const designGroups = useMemo(
+    () => groupRoomDesignRequirements(designRequirements),
+    [designRequirements],
+  );
+
+  const design: RoomDesignRequirementView = {
+    requirements: designRequirements,
+    groups: designGroups,
+    area: getRoomAreaAssessment(room.areaSqm, template),
+    count: designRequirements.length,
+    criticalCount: designRequirements.filter(
+      (requirement) => requirement.priority === "critical",
+    ).length,
+    priority1Count: designRequirements.filter(
+      (requirement) => requirement.priority === "priority-1",
+    ).length,
+    priority2Count: designRequirements.filter(
+      (requirement) => requirement.priority === "priority-2",
+    ).length,
+    sectionCount: designGroups.length,
+    lowestConfidence: lowestDesignConfidence(designRequirements),
+    oldestVerification: oldestDesignVerification(designRequirements),
+    isMapped:
+      template.ihfgMatchType !== undefined &&
+      template.ihfgMatchType !== "unmapped" &&
+      Boolean(template.ihfgCode),
+    ihfgCode: template.ihfgCode,
+  };
+
   const asset: RoomAssetView = {
     rows: assetRows,
     groups: assetGroups,
@@ -296,5 +336,5 @@ export function useRoomViewModel({
     chargeEgp: serviceChargeEgp,
   };
 
-  return { asset, service, infectionControl };
+  return { asset, service, infectionControl, design };
 }
