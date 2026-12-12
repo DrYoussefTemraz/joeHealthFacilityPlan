@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-12-09",
+  "rooms": 133,
+  "mappedRooms": 120,
+  "unmappedRooms": [
+    "pulmonary-function-lab",
+    "dietary-kitchen",
+    "mechanical-plant",
+    "electrical-room",
+    "generator-room",
+    "medical-vacuum-room",
+    "boiler-room",
+    "chiller-plant",
+    "ahu-room",
+    "ups-room",
+    "fire-pump-room",
+    "oxygen-bulk-storage",
+    "compressed-air-plant"
+  ],
+  "uniqueRdsPages": 103,
+  "fetchedRdsPages": 103,
+  "errors": {},
+  "requirements": 4655,
+  "sources": 4655,
+  "generalRequirements": 8
+}

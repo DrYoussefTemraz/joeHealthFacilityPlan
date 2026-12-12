@@ -157,6 +157,54 @@ export const infectionControlGlossary = {
   },
 } as const;
 
+export const designRequirementGlossary = {
+  ihfgDesignRequirement: {
+    label: "iHFG room design requirement",
+    definition:
+      "A planning provision taken from the International Health Facility Guidelines for a room type. It is not a project Room Data Sheet until it is confirmed against the Schedule of Accommodation and local requirements.",
+  },
+  designRequirementLevel: {
+    label: "Mandatory, recommended and optional",
+    definition:
+      "The level printed by the source. Mandatory provisions are expected, Recommended provisions are good practice, and Optional provisions are discretionary. The planner keeps the source wording visible on every row.",
+  },
+  designRequirementPriority: {
+    label: "Critical, Priority 1 and Priority 2",
+    definition:
+      "The planner's mapping of the source level: Mandatory becomes Critical, Recommended becomes Priority 1, and Optional becomes Priority 2. The mapping does not change the underlying source.",
+  },
+  designRequirementSection: {
+    label: "Room data sheet sections",
+    definition:
+      "The five groups used by the planner: room primary information, fabric and finishes, fittings and furniture, fixtures and equipment, and building services.",
+  },
+  designRequirementConfidence: {
+    label: "iHFG confidence",
+    definition:
+      "How directly the linked Room Data Sheet or general iHFG rule supports the row. It is not a structural, clinical or code-compliance rating.",
+  },
+  designRequirementSource: {
+    label: "iHFG source",
+    definition:
+      "The published Room Data Sheet or Part B page used for the requirement, shown with publisher, year, section, citation-check date and a direct link where available.",
+  },
+  ihfgRoomMapping: {
+    label: "iHFG room mapping",
+    definition:
+      "The published Room Data Sheet matched to this planner room type. Exact and nearest mappings use the RDS minimum area; unmapped rooms use general requirements and the template area target.",
+  },
+  netRoomAreaBriefed: {
+    label: "Net room area briefed",
+    definition:
+      "The minimum net internal room area printed on the iHFG Room Data Sheet, in square metres. It excludes walls and circulation outside the room.",
+  },
+  designAreaStatus: {
+    label: "Area status",
+    definition:
+      "Below minimum is a warning against the mapped iHFG minimum or, for an unmapped room, the template target. Within range meets the minimum and does not exceed the template target. Above typical is informational only, not a compliance failure.",
+  },
+} as const;
+
 export const plannerGlossaryGroups = [
   { id: "planning", label: "Planning terms", entries: plannerGlossary },
   {
@@ -164,7 +212,14 @@ export const plannerGlossaryGroups = [
     label: "Infection control terms",
     entries: infectionControlGlossary,
   },
+  {
+    id: "design-requirements",
+    label: "Design requirement terms",
+    entries: designRequirementGlossary,
+  },
 ] as const;
 
 export type PlannerGlossaryKey = keyof typeof plannerGlossary;
 export type InfectionControlGlossaryKey = keyof typeof infectionControlGlossary;
+export type DesignRequirementGlossaryKey =
+  keyof typeof designRequirementGlossary;

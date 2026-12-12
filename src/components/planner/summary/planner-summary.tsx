@@ -7,11 +7,15 @@ import type {
   ServiceSummary,
   SiteSummary,
 } from "@/lib/planner";
-import type { InfectionControlSummary } from "@/lib/types";
+import type {
+  DesignRequirementSummary,
+  InfectionControlSummary,
+} from "@/lib/types";
 
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
 import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
+import { DesignRequirementSummaryCard } from "./design-requirements-summary-card";
 import { GlossaryCard } from "./glossary-card";
 import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
@@ -24,9 +28,17 @@ type PlannerSummaryProps = {
   serviceSummary?: ServiceSummary;
   infectionControlSummary?: InfectionControlSummary;
   infectionControlDisclaimer?: string;
+  designRequirementSummary?: DesignRequirementSummary;
+  designRequirementDisclaimer?: string;
 };
 
-type SummaryTab = "capacity" | "costs" | "services" | "ipc" | "glossary";
+type SummaryTab =
+  | "capacity"
+  | "costs"
+  | "services"
+  | "design"
+  | "ipc"
+  | "glossary";
 
 export function PlannerSummary({
   summary,
@@ -34,6 +46,8 @@ export function PlannerSummary({
   serviceSummary,
   infectionControlSummary,
   infectionControlDisclaimer = "",
+  designRequirementSummary,
+  designRequirementDisclaimer = "",
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
   const tabs: Array<{ id: SummaryTab; label: string }> = [
@@ -41,6 +55,9 @@ export function PlannerSummary({
     { id: "costs", label: "Costs" },
     ...(serviceSummary
       ? [{ id: "services" as const, label: "Services" }]
+      : []),
+    ...(designRequirementSummary
+      ? [{ id: "design" as const, label: "Design" }]
       : []),
     ...(infectionControlSummary
       ? [{ id: "ipc" as const, label: "IPC" }]
@@ -133,6 +150,13 @@ export function PlannerSummary({
           <ServiceSummaryCard summary={serviceSummary} />
         ) : null}
 
+        {selectedTab === "design" && designRequirementSummary ? (
+          <DesignRequirementSummaryCard
+            summary={designRequirementSummary}
+            disclaimer={designRequirementDisclaimer}
+          />
+        ) : null}
+
         {selectedTab === "ipc" && infectionControlSummary ? (
           <InfectionControlSummaryCard
             summary={infectionControlSummary}
@@ -143,6 +167,7 @@ export function PlannerSummary({
         {selectedTab === "glossary" ? (
           <GlossaryCard
             includeInfectionControl={Boolean(infectionControlSummary)}
+            includeDesignRequirements={Boolean(designRequirementSummary)}
           />
         ) : null}
       </div>

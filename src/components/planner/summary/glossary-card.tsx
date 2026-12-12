@@ -1,25 +1,27 @@
-import {
-  plannerGlossaryGroups,
-  type InfectionControlGlossaryKey,
-  type PlannerGlossaryKey,
-} from "@/lib/planner-glossary";
+import { plannerGlossaryGroups } from "@/lib/planner-glossary";
 
 import { SummaryCard } from "./summary-card";
 
 type GlossaryCardProps = {
   includeInfectionControl?: boolean;
+  includeDesignRequirements?: boolean;
 };
 
-type GlossaryEntry =
-  | (typeof plannerGlossaryGroups)[0]["entries"][PlannerGlossaryKey]
-  | (typeof plannerGlossaryGroups)[1]["entries"][InfectionControlGlossaryKey];
+type GlossaryEntry = {
+  label: string;
+  definition: string;
+};
 
 export function GlossaryCard({
   includeInfectionControl = false,
+  includeDesignRequirements = false,
 }: GlossaryCardProps) {
-  const groups = includeInfectionControl
-    ? plannerGlossaryGroups
-    : plannerGlossaryGroups.slice(0, 1);
+  const groups = plannerGlossaryGroups.filter(
+    (group) =>
+      group.id === "planning" ||
+      (group.id === "infection-control" && includeInfectionControl) ||
+      (group.id === "design-requirements" && includeDesignRequirements),
+  );
 
   return (
     <SummaryCard title="Planner glossary">

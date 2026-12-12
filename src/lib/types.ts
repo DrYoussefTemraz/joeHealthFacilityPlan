@@ -230,7 +230,16 @@ export interface RoomTemplate {
   name: string;
   category: RoomCategory;
   description: string;
+  /** Recommended / typical room area shown in the planner. */
   defaultAreaSqm: number;
+  /** Net room area briefed by the matched iHFG Room Data Sheet. */
+  minimumAreaSqm?: number;
+  ihfgCode?: string;
+  ihfgName?: string;
+  ihfgUrl?: string;
+  ihfgMatchType?: "exact" | "nearest" | "unmapped";
+  /** Confidence that the minimum area came from a defensible room-level match. */
+  areaConfidence?: "high" | "medium" | "low";
   patientBeds: number;
   utilities: MedicalUtility[];
   recommendedSetup: RecommendedAsset[];
@@ -549,6 +558,163 @@ export interface InfectionControlSummary {
   sources: InfectionControlSourceSummary[];
 }
 
+/* iHFG room design requirements */
+
+export type DesignRequirementLevel =
+  | "mandatory"
+  | "recommended"
+  | "optional";
+
+/** Planner-facing classification derived from the source level. */
+export type DesignRequirementPriority =
+  | "critical"
+  | "priority-1"
+  | "priority-2";
+
+export type DesignRequirementSection =
+  | "room-primary-information"
+  | "fabric-finishes"
+  | "furniture-fittings"
+  | "fixtures-equipment"
+  | "building-services";
+
+export type DesignRequirementStage =
+  | "design"
+  | "construction"
+  | "commissioning"
+  | "operations"
+  | "all";
+
+export type DesignRequirementAppliesTo =
+  | "patient"
+  | "staff"
+  | "visitor"
+  | "environment";
+
+export type DesignRequirementConfidence = "high" | "medium" | "low";
+
+export type DesignRequirementScope = "general" | "category" | "room";
+
+/** A cited source attached to one design requirement. */
+export interface DesignRequirementSource {
+  sourceId: string;
+  role: "primary" | "supporting";
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url?: string;
+  region?: string;
+  guidanceType: "guideline" | "regulation" | "standard";
+  sectionOrQuote?: string;
+  /** ISO date (YYYY-MM-DD) the citation was checked. */
+  verifiedOn: string;
+  verificationNote?: string;
+}
+
+/**
+ * One design requirement from the iHFG. General rows apply to every hospital
+ * room, category rows apply to a room category, and room rows apply to one
+ * template. A narrower row replaces a broader row with the same
+ * `requirementKey`.
+ */
+export interface DesignRequirement {
+  requirementId: string;
+  requirementKey: string;
+  vertical: PlannerVertical;
+  scope: DesignRequirementScope;
+  scopeId: string;
+  roomCategory: RoomCategory;
+  roomName?: string;
+  section: DesignRequirementSection;
+  title: string;
+  requirement: string;
+  level: DesignRequirementLevel;
+  priority: DesignRequirementPriority;
+  stage: DesignRequirementStage;
+  appliesTo: DesignRequirementAppliesTo[];
+  quantity?: string;
+  unit?: string;
+  notes?: string;
+  confidence: DesignRequirementConfidence;
+  isKey: boolean;
+  /** ISO date (YYYY-MM-DD) the requirement was last reviewed. */
+  lastVerifiedAt: string;
+  primarySourceId: string;
+  sortOrder: number;
+  sources: DesignRequirementSource[];
+}
+
+/** Live compliance classification for a placed room's area. */
+export type RoomAreaStatus =
+  | "below-minimum"
+  | "within-range"
+  | "above-recommended";
+
+export interface RoomAreaAssessment {
+  status: RoomAreaStatus;
+  areaSqm: number;
+  minimumAreaSqm: number;
+  recommendedAreaSqm: number;
+  /** `"ihfg"` when the minimum came from a room-level RDS match. */
+  source: "ihfg" | "template";
+  /** Short, user-facing explanation; above-recommended is informational. */
+  message: string;
+}
+
+/** One room's resolved design requirement coverage. */
+export interface DesignRequirementRoomSummary {
+  roomId: string;
+  roomName: string;
+  templateId: string;
+  category: RoomCategory;
+  requirementCount: number;
+  criticalCount: number;
+  priority1Count: number;
+  priority2Count: number;
+  areaSqm: number;
+  minimumAreaSqm: number;
+  recommendedAreaSqm: number;
+  areaStatus: RoomAreaStatus;
+  areaSource: "ihfg" | "template";
+  ihfgCode?: string;
+  isMapped: boolean;
+}
+
+export interface DesignRequirementSectionSummary {
+  section: DesignRequirementSection;
+  requirementCount: number;
+  roomCount: number;
+}
+
+export interface DesignRequirementSourceSummary {
+  sourceId: string;
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url?: string;
+  region?: string;
+  guidanceType: "guideline" | "regulation" | "standard";
+  verifiedOn: string;
+  requirementCount: number;
+}
+
+/** Aggregate design requirement coverage for the current building plan. */
+export interface DesignRequirementSummary {
+  roomCount: number;
+  coveredRoomCount: number;
+  unmappedRoomCount: number;
+  areaBelowMinimumCount: number;
+  areaAboveRecommendedCount: number;
+  resolvedRequirementCount: number;
+  distinctRequirementCount: number;
+  criticalCount: number;
+  priority1Count: number;
+  priority2Count: number;
+  sections: DesignRequirementSectionSummary[];
+  rooms: DesignRequirementRoomSummary[];
+  sources: DesignRequirementSourceSummary[];
+}
+
 /** Everything the planner needs from the data layer. */
 export interface PlannerCatalog {
   /** Selects the room/asset ordering and display wording. */
@@ -562,6 +728,8 @@ export interface PlannerCatalog {
   serviceCategories: ServiceCategoryDef[];
   /** Healthcare-only reference measures; empty for hospitality. */
   infectionControlMeasures: InfectionControlMeasure[];
+  /** Healthcare-only iHFG requirements; empty for hospitality. */
+  designRequirements: DesignRequirement[];
 }
 
 export type FloorKind = "parking" | "basement" | "ground" | "upper";

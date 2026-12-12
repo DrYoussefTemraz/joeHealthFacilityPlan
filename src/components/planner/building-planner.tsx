@@ -17,6 +17,7 @@ import {
   createPlannerLookups,
   deriveActionHints,
   getRoomServiceCount,
+  summarizeDesignRequirements,
   summarizeInfectionControl,
 } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
@@ -84,6 +85,13 @@ export function BuildingPlanner({
     () =>
       catalog.vertical === "healthcare"
         ? summarizeInfectionControl(building, catalog)
+        : undefined,
+    [building, catalog],
+  );
+  const designRequirementSummary = useMemo(
+    () =>
+      catalog.vertical === "healthcare"
+        ? summarizeDesignRequirements(building, catalog)
         : undefined,
     [building, catalog],
   );
@@ -626,7 +634,7 @@ export function BuildingPlanner({
               <span>
                 Plan summary
                 <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                  Capacity, costs, IPC and glossary
+                  Capacity, costs, design, IPC and glossary
                 </span>
               </span>
               <Icon
@@ -649,6 +657,11 @@ export function BuildingPlanner({
                 infectionControlSummary={infectionControlSummary}
                 infectionControlDisclaimer={
                   plannerVerticals[catalog.vertical].infectionControlDisclaimer
+                }
+                designRequirementSummary={designRequirementSummary}
+                designRequirementDisclaimer={
+                  plannerVerticals[catalog.vertical]
+                    .designRequirementDisclaimer
                 }
               />
             </div>

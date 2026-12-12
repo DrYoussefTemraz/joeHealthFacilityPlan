@@ -8,6 +8,7 @@ import type { BuildingPlanActions } from "../hooks/use-building-plan";
 import { useRoomViewModel } from "../hooks/use-room-view-model";
 import { RoomAssetSection } from "./room-asset-section";
 import { RoomBadges } from "./room-badges";
+import { RoomDesignRequirements } from "./room-design-requirements";
 import { RoomFooter } from "./room-footer";
 import { RoomHeader } from "./room-header";
 import { RoomInfectionControl } from "./room-infection-control";
@@ -58,6 +59,9 @@ export function RoomCard({
         areaSqm={room.areaSqm}
         serviceCount={view.service.count}
         showServices={showServices}
+        areaAssessment={
+          catalog.vertical === "healthcare" ? view.design.area : undefined
+        }
       />
       {expanded ? (
         <>
@@ -65,17 +69,30 @@ export function RoomCard({
             room={room}
             template={template}
             onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
+            areaAssessment={
+              catalog.vertical === "healthcare" ? view.design.area : undefined
+            }
           />
           <RoomUtilities utilities={template.utilities} />
 
           {catalog.vertical === "healthcare" ? (
-            <RoomInfectionControl
-              roomName={room.name}
-              view={view.infectionControl}
-              disclaimer={
-                plannerVerticals[catalog.vertical].infectionControlDisclaimer
-              }
-            />
+            <>
+              <RoomDesignRequirements
+                roomName={room.name}
+                view={view.design}
+                disclaimer={
+                  plannerVerticals[catalog.vertical]
+                    .designRequirementDisclaimer
+                }
+              />
+              <RoomInfectionControl
+                roomName={room.name}
+                view={view.infectionControl}
+                disclaimer={
+                  plannerVerticals[catalog.vertical].infectionControlDisclaimer
+                }
+              />
+            </>
           ) : null}
 
           <RoomAssetSection
