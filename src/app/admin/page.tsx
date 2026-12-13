@@ -1,0 +1,212 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { AdminBanner } from "@/components/admin/banner";
+import { AdminPageHeader } from "@/components/admin/page-header";
+import { Badge } from "@/components/badge";
+import { getDashboardStats } from "@/lib/admin/stats";
+
+import { reviewRequestStatusLabels } from "@/lib/admin/options";
+
+function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+}
+
+export default function AdminOverviewPage() {
+  return (
+    <Suspense fallback={<OverviewLoading />}>
+      <OverviewContent />
+    </Suspense>
+  );
+}
+
+async function OverviewContent() {
+  await connection();
+  const { stats, recent } = await getDashboardStats();
+
+  const cards = [
+    {
+      label: "Facilities",
+      value: stats.facilities,
+      href: "/admin/facilities",
+      detail: `${stats.zones} zones · ${stats.projects} projects`,
+    },
+    {
+      label: "Zones",
+      value: stats.zones,
+      href: "/admin/zones",
+      detail: "Functional areas by facility",
+    },
+    {
+      label: "Capital projects",
+      value: stats.projects,
+      href: "/admin/projects",
+      detail: "Budget and schedule records",
+    },
+    {
+      label: "Assets",
+      value: stats.assets,
+      href: "/admin/assets",
+      detail: `${stats.healthcareAssets} hospital · ${stats.hospitalityAssets} hotel`,
+    },
+    {
+      label: "Rooms",
+      value: stats.rooms,
+      href: "/admin/rooms",
+      detail: `${stats.healthcareRooms} hospital · ${stats.hospitalityRooms} hotel`,
+    },
+    {
+      label: "Review requests",
+      value: stats.reviewRequests,
+      href: "/admin/review-requests",
+      detail: `${stats.openReviewRequests} awaiting triage`,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <AdminPageHeader
+        eyebrow="Data dashboard"
+        title="Overview"
+        description="Create, edit and remove the reference data behind the public site and both planners."
+        actions={
+          <>
+            <Link
+              href="/admin/assets/new"
+              className="inline-flex items-center justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              New asset
+            </Link>
+            <Link
+              href="/admin/rooms/new"
+              className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              New room
+            </Link>
+          </>
+        }
+      />
+
+      <AdminBanner variant="warning" title="This dashboard has no login yet">
+        It is open in development and returns 404 in production unless
+        <code className="mx-1 rounded bg-background/60 px-1 py-0.5 text-xs">
+          ADMIN_DASHBOARD_OPEN=true
+        </code>
+        is set. Do not expose it until users and roles exist.
+      </AdminBanner>
+
+      <section aria-label="Record counts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {cards.map((card) => (
+          <Link
+            key={card.label}
+            href={card.href}
+            className="group rounded-2xl border border-border bg-card p-4 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <p className="text-xs font-medium text-muted-foreground">
+              {card.label}
+            </p>
+            <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
+              {new Intl.NumberFormat("en-US").format(card.value)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{card.detail}</p>
+            <p className="mt-3 text-xs font-medium text-brand opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              Manage →
+            </p>
+          </Link>
+        ))}
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-foreground">
+            Latest review requests
+          </h2>
+          <Link
+            href="/admin/review-requests"
+            className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Open inbox
+          </Link>
+        </div>
+
+        {recent.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            No review requests yet.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border">
+            {recent.map((request) => (
+              <li
+                key={request.id}
+                className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    {request.name}{" "}
+                    <span className="font-normal text-muted-foreground">
+                      · {request.email}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                    {request.message}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge
+                    variant={
+                      request.status === "new"
+                        ? "brand"
+                        : request.status === "closed"
+                          ? "good"
+                          : "warn"
+                    }
+                  >
+                    {reviewRequestStatusLabels[request.status] ?? request.status}
+                  </Badge>
+                  <time
+                    dateTime={request.createdAt}
+                    className="text-xs text-muted-foreground"
+                  >
+                    {formatDate(request.createdAt)}
+                  </time>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <AdminBanner variant="info" title="Re-seeding replaces the planner catalog">
+        <code className="rounded bg-background/60 px-1 py-0.5 text-xs">
+          npm run db:seed
+        </code>{" "}
+        deletes and recreates asset, room, preset, service, infection-control and
+        design-requirement rows. Dashboard edits to those tables are discarded
+        by a re-seed until the seed becomes non-destructive.
+      </AdminBanner>
+    </div>
+  );
+}
+
+function OverviewLoading() {
+  return (
+    <div className="space-y-4">
+      <div className="h-24 animate-pulse rounded-2xl border border-border bg-card" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div
+            key={index}
+            className="h-28 animate-pulse rounded-2xl border border-border bg-card"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export const instant = false;

@@ -1,0 +1,18 @@
+/**
+ * Client-safe list of admin entity keys. The proxy and the registry both use
+ * this so a new entity only needs to be added here and to the registry.
+ */
+export const ADMIN_ENTITY_KEYS = [
+  "facilities",
+  "zones",
+  "projects",
+  "assets",
+  "rooms",
+  "review-requests",
+] as const;
+
+export type AdminEntityKey = (typeof ADMIN_ENTITY_KEYS)[number];
+
+export function isAdminEntityKey(value: string): value is AdminEntityKey {
+  return (ADMIN_ENTITY_KEYS as readonly string[]).includes(value);
+}

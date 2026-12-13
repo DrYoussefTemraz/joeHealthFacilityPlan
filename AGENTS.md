@@ -32,6 +32,7 @@ tokens and inline SVG icons.
 | `npm run build`     | Production build / prerender check |
 | `npm run db:migrate`| Create and apply a Prisma migration |
 | `npm run db:seed`   | Re-seed reference data           |
+| `npm run db:import-services` | Import the healthcare service workbook |
 | `npm run db:studio` | Open Prisma Studio               |
 
 Run lint, type-check and build before considering a change finished.
@@ -71,6 +72,15 @@ Run lint, type-check and build before considering a change finished.
   overlaid from `prisma/data/catalog-assets-priced.csv` and
   `prisma/data/catalog-assets-sources.csv`. The seed validates both files by
   asset ID and stores `priceConfidence`, source metadata and cost basis.
+- Healthcare services come from
+  `prisma/data/Youssef-Implementation-Template-healthcare-services.xlsx`
+  through `npm run db:import-services` (`prisma/import-services.ts`);
+  `db:seed` does not reload them. The importer applies
+  `src/lib/planner-data/service-room-map.ts`, which maps workbook planning
+  units and departments to room templates. Exact per-room additions live in
+  `ROOM_TEMPLATE_SERVICE_CODES`; non-patient rooms are intentionally left
+  without services. Run the importer after changing the map and check
+  `prisma/data/service-import-report.json` for unmapped room services.
 - Infection-control reference data is healthcare-only and authored in
   `prisma/data/catalog-infection-control.csv` and
   `catalog-infection-control-sources.csv`. The seed validates category/room

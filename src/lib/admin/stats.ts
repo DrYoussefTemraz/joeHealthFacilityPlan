@@ -1,0 +1,95 @@
+import { prisma } from "@/lib/db";
+
+export type DashboardStats = {
+  facilities: number;
+  zones: number;
+  projects: number;
+  assets: number;
+  healthcareAssets: number;
+  hospitalityAssets: number;
+  rooms: number;
+  healthcareRooms: number;
+  hospitalityRooms: number;
+  reviewRequests: number;
+  openReviewRequests: number;
+};
+
+export type RecentReviewRequest = {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  status: string;
+  createdAt: string;
+};
+
+export async function getDashboardStats(): Promise<{
+  stats: DashboardStats;
+  recent: RecentReviewRequest[];
+}> {
+  const [
+    facilities,
+    zones,
+    projects,
+    assets,
+    healthcareAssets,
+    hospitalityAssets,
+    rooms,
+    healthcareRooms,
+    hospitalityRooms,
+    reviewRequests,
+    openReviewRequests,
+    recent,
+  ] = await Promise.all([
+    prisma.facility.count(),
+    prisma.zone.count(),
+    prisma.capitalProject.count(),
+    prisma.assetTemplate.count(),
+    prisma.assetTemplate.count({ where: { vertical: "healthcare" } }),
+    prisma.assetTemplate.count({ where: { vertical: "hospitality" } }),
+    prisma.roomTemplate.count(),
+    prisma.roomTemplate.count({ where: { vertical: "healthcare" } }),
+    prisma.roomTemplate.count({ where: { vertical: "hospitality" } }),
+    prisma.reviewRequest.count(),
+    prisma.reviewRequest.count({ where: { status: "new" } }),
+    prisma.reviewRequest.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        topic: true,
+        message: true,
+        status: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+  ]);
+
+  return {
+    stats: {
+      facilities,
+      zones,
+      projects,
+      assets,
+      healthcareAssets,
+      hospitalityAssets,
+      rooms,
+      healthcareRooms,
+      hospitalityRooms,
+      reviewRequests,
+      openReviewRequests,
+    },
+    recent: recent.map((request) => ({
+      id: request.id,
+      name: request.name,
+      email: request.email,
+      topic: request.topic,
+      message: request.message,
+      status: request.status,
+      createdAt: request.createdAt.toISOString(),
+    })),
+  };
+}
