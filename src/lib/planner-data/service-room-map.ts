@@ -250,13 +250,14 @@ export const SERVICE_DEPARTMENT_ROOM_CATEGORIES: Record<
 export const ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT: Record<string, string> = {
   "operating-room": "OR",
   "hybrid-or": "OR",
-  "cardiac-cath-lab": "CATH",
+  "cardiac-cath-lab": "",
   "interventional-radiology": "IMG",
   "endoscopy-suite": "END",
   "minor-procedure-room": "MINOR",
   "cast-room": "MINOR",
-  "pacu-bay": "RECOV",
-  "phase-2-recovery": "RECOV",
+  "pre-op-holding": "OR",
+  "pacu-bay": "ICU",
+  "phase-2-recovery": "",
   "exam-room": "",
   "consultation-room": "",
   "telehealth-room": "TELE",
@@ -300,10 +301,11 @@ export const ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT: Record<string, string> = 
   "sterilizer-room": "SUP-CSSD",
   "sterile-storage": "SUP-CSSD",
   "scope-reprocessing": "SUP-CSSD",
+  "sterile-core": "SUP-CSSD",
   "dialysis-bay": "DIA",
   "home-dialysis-training": "DIA",
   "infusion-chemo-bay": "INFUS",
-  "apheresis-room": "LAB",
+  "apheresis-room": "INFUS",
   "pt-gym": "PHY",
   "ot-room": "OT",
   "speech-therapy-room": "OPD-SPH",
@@ -337,10 +339,15 @@ export const ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT: Record<string, string> = 
   "burn-unit-room": "",
   "high-dependency-unit": "ICU",
   "isolation-icu-room": "ICU",
+  "ed-triage": "ER",
+  "behavioral-crisis-room": "",
+  "ed-decontamination": "",
   "ldr-room": "OPD-OBG",
   "postpartum-room": "OPD-OBG",
   "antepartum-room": "OPD-OBG",
+  "well-baby-nursery": "",
   "pediatric-patient-room": "OPD-PED",
+  "lactation-room": "OPD-BRE",
   "med-surg-patient-room": "",
   "med-surg-double-room": "",
   "isolation-negative-pressure": "",
@@ -417,8 +424,256 @@ export const MANUAL_SERVICE_ROOM_OVERRIDES: Record<string, string[]> = {
   ],
 };
 
+/**
+ * Exact room-template assignments for clinical rooms whose workbook planning
+ * unit does not identify them. These are layered on top of the planning-unit
+ * and department maps above. Only patient-care and clinical-support rooms are
+ * listed; plant, housekeeping, IT, staff and other non-patient rooms stay empty
+ * on purpose.
+ */
+const WARD_CONSULT_SERVICES = [
+  "NUT0003", // In Patient Consultation
+  "PHY0015", // Evaluation IP
+];
+
+/** EEG/EMG/sleep services whose workbook names say "ICU & Inpatient rooms". */
+const INPATIENT_NEURO_SERVICES = [
+  "NEU0008",
+  "NEU0032",
+  "NEU0033",
+  "NEU0034",
+  "NEU0035",
+  "NEU0036",
+  "NEU0037",
+  "NEU0038",
+  "NEU0049",
+];
+
+const ADULT_INPATIENT_CORE = [
+  ...WARD_CONSULT_SERVICES,
+  ...INPATIENT_NEURO_SERVICES,
+];
+
+const ADULT_INPATIENT_SERVICES = [
+  ...ADULT_INPATIENT_CORE,
+  "INT0001",
+  "INT0002",
+  "INT0005",
+  "INT0006",
+];
+
+const BEHAVIORAL_SERVICES = [
+  "PSY0002",
+  "PSY0003",
+  "PSY0008",
+  "PSY0016",
+  "PSY0017",
+  "PSG0001",
+  "PSG0004",
+  "PSG0005",
+  "PSG0010",
+];
+
+const PALLIATIVE_SERVICES = [
+  "PAL0001",
+  "PAL0002",
+  "PAL0007",
+  "PAL0008",
+  "PAL0010",
+  "PAL0011",
+  "PAL0012",
+  "PAL0013",
+  "PAL0014",
+  "PAL0015",
+];
+
+const GERIATRIC_SERVICES = [
+  "GER0001",
+  "GER0002",
+  "GER0007",
+  "GER0010",
+  "GER0013",
+];
+
+const INFECTIOUS_DISEASE_SERVICES = [
+  "INF0001",
+  "INF0002",
+  "INF0013",
+  "INF0014",
+];
+
+export const ROOM_TEMPLATE_SERVICE_CODES: Record<string, string[]> = {
+  // Adult inpatient rooms.
+  "med-surg-patient-room": ADULT_INPATIENT_SERVICES,
+  "med-surg-double-room": ADULT_INPATIENT_SERVICES,
+  "isolation-negative-pressure": [
+    ...ADULT_INPATIENT_CORE,
+    ...INFECTIOUS_DISEASE_SERVICES,
+  ],
+  "protective-isolation-room": [
+    ...ADULT_INPATIENT_CORE,
+    "INF0001",
+    "INF0002",
+    "INF0013",
+  ],
+  "bariatric-patient-room": [
+    ...ADULT_INPATIENT_CORE,
+    "BAR0001",
+    "BAR0002",
+    "BAR0006",
+    "BAR0013",
+    "BAR0014",
+    "BAR0017",
+    "NUT0021",
+  ],
+  "behavioral-health-room": [...ADULT_INPATIENT_CORE, ...BEHAVIORAL_SERVICES],
+  "palliative-care-room": [...ADULT_INPATIENT_CORE, ...PALLIATIVE_SERVICES],
+  "long-term-care-room": [...ADULT_INPATIENT_CORE, ...GERIATRIC_SERVICES],
+
+  // Critical care also hosts the services labelled for ICU rooms.
+  "icu-bay": ADULT_INPATIENT_CORE,
+  "ccu-bay": ADULT_INPATIENT_CORE,
+  "trauma-icu-bay": ADULT_INPATIENT_CORE,
+  "burn-unit-room": ADULT_INPATIENT_CORE,
+  "high-dependency-unit": ADULT_INPATIENT_CORE,
+  "isolation-icu-room": ADULT_INPATIENT_CORE,
+  "step-down-room": ADULT_INPATIENT_CORE,
+
+  // Maternal and paediatric inpatient rooms.
+  "ldr-room": [
+    ...WARD_CONSULT_SERVICES,
+    "ANS0019",
+    "OBG0018",
+    "OBG0029",
+    "OBG0056",
+    "OBG0058",
+    "OBG0070",
+  ],
+  "postpartum-room": [
+    ...WARD_CONSULT_SERVICES,
+    "GEN0007",
+    "OBG0050",
+    "OBG0070",
+    "PED0013",
+  ],
+  "antepartum-room": [
+    ...WARD_CONSULT_SERVICES,
+    "OBG0018",
+    "OBG0021",
+    "OBG0029",
+    "OBG0034",
+    "OBG0055",
+    "OBG0071",
+  ],
+  "well-baby-nursery": [
+    "LAB0043",
+    "NEO0007",
+    "NEO0011",
+    "NEO0016",
+    "PED0013",
+  ],
+  "pediatric-patient-room": [
+    ...WARD_CONSULT_SERVICES,
+    "NUT0019",
+    "PED0003",
+    "PED0004",
+    "PED0011",
+    "PED0017",
+    "PED0022",
+  ],
+  "lactation-room": ["GEN0007"],
+
+  // Emergency and crisis rooms.
+  "ed-triage": [
+    "EMR0001",
+    "EMR0022",
+    "EMR0042",
+    "EMR0045",
+    "EMR0051",
+    "EMR0065",
+  ],
+  "behavioral-crisis-room": [
+    "PSY0002",
+    "PSY0008",
+    "PSY0016",
+    "PSY0017",
+    "PSG0014",
+  ],
+  "ed-decontamination": [
+    "EMR0064",
+    "EMR0065",
+    "EMR0066",
+    "OPH0034",
+    "WND0013",
+  ],
+
+  // Procedural and recovery rooms.
+  "cardiac-cath-lab": [
+    "CAR0025",
+    "CAR0029",
+    "CAR0030",
+    "CAR0037",
+    "CAR0039",
+    "CAR0040",
+    "CAR0042",
+    "PCD0012",
+  ],
+  "interventional-radiology": [
+    "RAD0001",
+    "RAD0005",
+    "RAD0006",
+    "RAD0008",
+    "RAD0017",
+    "RAD0018",
+    "RAD0019",
+    "RAD0035",
+  ],
+  "pre-op-holding": ["ANS0007"],
+  "pacu-bay": ["ICU0001", "ICU0020"],
+  "phase-2-recovery": ["PAD0017", "PHA0003", "PHA0047"],
+  "sterile-core": ["SUP0006", "SUP0007"],
+
+  // Sterile processing.
+  "cssd-decontamination": ["SUP0001", "SUP0002", "SUP0008"],
+  "cssd-assembly": ["SUP0003", "SUP0009", "SUP0010"],
+  "sterilizer-room": ["SUP0004", "SUP0005", "SUP0009"],
+  "sterile-storage": ["SUP0006", "SUP0007"],
+  "scope-reprocessing": ["SUP0002", "SUP0003", "SUP0009"],
+
+  // Pharmacy and renal.
+  "medication-room": [
+    "PHA0002",
+    "PHA0004",
+    "PHA0021",
+    "PHA0022",
+    "PHA0025",
+    "PHA0043",
+  ],
+  "drug-storage": [
+    "PHA0017",
+    "PHA0018",
+    "PHA0019",
+    "PHA0020",
+    "PHA0043",
+    "PHA0044",
+    "PHA0045",
+  ],
+  "home-dialysis-training": ["NEP0003", "NEP0012", "NEP0013", "NEP0019"],
+  "apheresis-room": ["HEM0009", "HEM0015"],
+};
+
 function unique<T>(values: T[]): T[] {
   return Array.from(new Set(values));
+}
+
+const SERVICE_ROOM_TEMPLATE_OVERRIDES = new Map<string, string[]>();
+for (const [roomId, codes] of Object.entries(ROOM_TEMPLATE_SERVICE_CODES)) {
+  for (const code of codes) {
+    SERVICE_ROOM_TEMPLATE_OVERRIDES.set(
+      code,
+      unique([...(SERVICE_ROOM_TEMPLATE_OVERRIDES.get(code) ?? []), roomId]),
+    );
+  }
 }
 
 function matchImagingLabRule(name: string): string[] {
@@ -450,7 +705,22 @@ export function getServiceRoomMapping(input: {
     SERVICE_DEPARTMENT_ROOM_CATEGORIES[departmentCode] ?? [];
   const baseCategories = PLANNING_UNIT_ROOM_CATEGORIES[planningUnit] ?? [];
 
-  if (NON_ROOM_SERVICE_SETTINGS.has(setting)) {
+  // A telemedicine clinician works from the telehealth room even though the
+  // patient is remote, so those consultations belong to that room in the plan.
+  const isTelehealth = departmentCode === "TELE";
+  const telehealthTemplates = isTelehealth ? ["telehealth-room"] : [];
+  const roomOverrides = unique([
+    ...(SERVICE_ROOM_TEMPLATE_OVERRIDES.get(input.code) ?? []),
+    ...telehealthTemplates,
+  ]);
+  const extraCategories: RoomCategory[] = isTelehealth ? ["ambulatory"] : [];
+  const roomCategories = unique([
+    ...baseCategories,
+    ...departmentCategories,
+    ...extraCategories,
+  ]);
+
+  if (NON_ROOM_SERVICE_SETTINGS.has(setting) && roomOverrides.length === 0) {
     return { isRoomBased: false, roomCategories: [], roomTemplateIds: [] };
   }
 
@@ -458,8 +728,12 @@ export function getServiceRoomMapping(input: {
   if (manual?.length) {
     return {
       isRoomBased: true,
-      roomCategories: unique([...baseCategories, ...departmentCategories]),
-      roomTemplateIds: unique([...manual, ...departmentTemplates]),
+      roomCategories,
+      roomTemplateIds: unique([
+        ...manual,
+        ...departmentTemplates,
+        ...roomOverrides,
+      ]),
     };
   }
 
@@ -471,11 +745,12 @@ export function getServiceRoomMapping(input: {
   const roomTemplateIds = unique([
     ...(keywordTemplates.length > 0 ? keywordTemplates : baseTemplates),
     ...departmentTemplates,
+    ...roomOverrides,
   ]);
 
   return {
     isRoomBased: true,
-    roomCategories: unique([...baseCategories, ...departmentCategories]),
+    roomCategories,
     roomTemplateIds,
   };
 }
