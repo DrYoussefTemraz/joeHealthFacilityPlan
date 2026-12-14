@@ -10,6 +10,11 @@ export type DashboardStats = {
   rooms: number;
   healthcareRooms: number;
   hospitalityRooms: number;
+  staffingDepartments: number;
+  healthcareStaffingDepartments: number;
+  hospitalityStaffingDepartments: number;
+  staffRoles: number;
+  staffingLines: number;
   reviewRequests: number;
   openReviewRequests: number;
 };
@@ -38,6 +43,11 @@ export async function getDashboardStats(): Promise<{
     rooms,
     healthcareRooms,
     hospitalityRooms,
+    staffingDepartments,
+    healthcareStaffingDepartments,
+    hospitalityStaffingDepartments,
+    staffRoles,
+    staffingLines,
     reviewRequests,
     openReviewRequests,
     recent,
@@ -51,6 +61,11 @@ export async function getDashboardStats(): Promise<{
     prisma.roomTemplate.count(),
     prisma.roomTemplate.count({ where: { vertical: "healthcare" } }),
     prisma.roomTemplate.count({ where: { vertical: "hospitality" } }),
+    prisma.staffingDepartment.count(),
+    prisma.staffingDepartment.count({ where: { vertical: "healthcare" } }),
+    prisma.staffingDepartment.count({ where: { vertical: "hospitality" } }),
+    prisma.staffRole.count(),
+    prisma.staffingLine.count(),
     prisma.reviewRequest.count(),
     prisma.reviewRequest.count({ where: { status: "new" } }),
     prisma.reviewRequest.findMany({
@@ -79,6 +94,11 @@ export async function getDashboardStats(): Promise<{
       rooms,
       healthcareRooms,
       hospitalityRooms,
+      staffingDepartments,
+      healthcareStaffingDepartments,
+      hospitalityStaffingDepartments,
+      staffRoles,
+      staffingLines,
       reviewRequests,
       openReviewRequests,
     },

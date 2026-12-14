@@ -29,6 +29,10 @@ import type {
   AdminValues,
   SetupRow,
 } from "../types";
+import {
+  assertStaffingDepartment,
+  staffingDepartmentOptions,
+} from "./staffing-shared";
 
 type RoomRecord = Prisma.RoomTemplateGetPayload<Record<string, never>>;
 type RoomRow = RoomRecord & {
@@ -85,6 +89,14 @@ async function loadFields(): Promise<AdminField[]> {
       help: "Optional profile that narrows the service picker for this room.",
     },
     {
+      name: "defaultStaffingDepartmentId",
+      label: "Default staffing department",
+      type: "select",
+      options: await staffingDepartmentOptions(),
+      group: "Staffing",
+      help: "Optional HR department used by the planner's HR tab. A saved plan can still override it on the room.",
+    },
+    {
       name: "utilities",
       label: "Utilities",
       type: "multiselect",
@@ -118,6 +130,7 @@ function toFormValues(row: RoomRecord): AdminFormValues {
     defaultAreaSqm: String(row.defaultAreaSqm),
     patientBeds: String(row.patientBeds),
     defaultServiceDepartmentCode: row.defaultServiceDepartmentCode ?? "",
+    defaultStaffingDepartmentId: row.defaultStaffingDepartmentId ?? "",
     utilities: row.utilities,
     ihfgCode: row.ihfgCode ?? "",
     ihfgName: row.ihfgName ?? "",
@@ -150,6 +163,9 @@ function toData(values: AdminValues) {
       patientBeds: Number(values.patientBeds),
       defaultServiceDepartmentCode: optionalText(
         values.defaultServiceDepartmentCode,
+      ),
+      defaultStaffingDepartmentId: optionalText(
+        values.defaultStaffingDepartmentId,
       ),
       utilities: (values.utilities as string[]) ?? [],
       ihfgCode: optionalText(values.ihfgCode),
@@ -369,6 +385,10 @@ export const roomsEntity: AdminEntity = {
   create: async (values) => {
     const { data, setup } = toData(values);
     await assertSetupAssets(data.vertical, setup);
+    await assertStaffingDepartment(
+      data.vertical,
+      data.defaultStaffingDepartmentId,
+    );
 
     await prisma.roomTemplate.create({
       data: {
@@ -401,6 +421,10 @@ export const roomsEntity: AdminEntity = {
     }
 
     await assertSetupAssets(existing.vertical, setup);
+    await assertStaffingDepartment(
+      existing.vertical,
+      data.defaultStaffingDepartmentId,
+    );
 
     await prisma.roomTemplate.update({
       where: { id },

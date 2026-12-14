@@ -5,18 +5,20 @@ import type {
   AssetCategory,
   AssetPriority,
   BuildingPlan,
+  ExternalOxygenTank,
   Floor,
   FloorKind,
   NonRoomAreaLine,
+  PlanStaffing,
   PlacedAsset,
   PlacedRoom,
   PlacedService,
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 10;
+export const STORAGE_VERSION = 14;
 export const SUPPORTED_STORAGE_VERSIONS = new Set([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
 ]);
 
 const ASSET_CATEGORIES = new Set<AssetCategory>([
@@ -73,29 +75,84 @@ function migrateServiceDepartment(
   return existing;
 }
 
+function normalizeExternalOxygenTank(
+  value: unknown,
+): ExternalOxygenTank | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+
+  const candidate = value as Partial<ExternalOxygenTank>;
+  const volumeL = nonNegativeNumber(candidate.volumeL);
+  const areaSqm = nonNegativeNumber(candidate.areaSqm);
+
+  if (volumeL <= 0 && areaSqm <= 0) {
+    return undefined;
+  }
+
+  return { volumeL, areaSqm };
+}
+
+function normalizeAllowedFloorCount(
+  value: unknown,
+  footprintAreaSqm: number,
+  legacyAllowedBuildingAreaSqm: unknown,
+): number {
+  if (isFiniteNumber(value)) {
+    return Math.max(0, Math.floor(value));
+  }
+
+  // Saved plans before storage version 14 stored the allowance as an area.
+  // Convert it back to a floor count when the Foot Print is known.
+  if (
+    footprintAreaSqm > 0 &&
+    isFiniteNumber(legacyAllowedBuildingAreaSqm) &&
+    legacyAllowedBuildingAreaSqm > 0
+  ) {
+    return Math.max(
+      0,
+      Math.round(legacyAllowedBuildingAreaSqm / footprintAreaSqm),
+    );
+  }
+
+  return 0;
+}
+
 function normalizeSite(value: unknown): SitePlan {
-  const candidate =
-    value && typeof value === "object"
-      ? (value as Partial<SitePlan>)
-      : EMPTY_SITE_PLAN;
+  const candidate = (
+    value && typeof value === "object" ? value : EMPTY_SITE_PLAN
+  ) as Partial<SitePlan> & {
+    allowedBuildingAreaSqm?: unknown;
+  };
+  const landAreaSqm = nonNegativeNumber(candidate.landAreaSqm);
+  const footprintPercent = Math.min(
+    100,
+    nonNegativeNumber(candidate.footprintPercent),
+  );
+  const footprintAreaSqm = (landAreaSqm * footprintPercent) / 100;
 
   return {
-    landAreaSqm: nonNegativeNumber(candidate.landAreaSqm),
-    footprintPercent: Math.min(
-      100,
-      nonNegativeNumber(candidate.footprintPercent),
-    ),
-    allowedBuildingAreaSqm: nonNegativeNumber(
+    landAreaSqm,
+    footprintPercent,
+    allowedFloorCount: normalizeAllowedFloorCount(
+      candidate.allowedFloorCount,
+      footprintAreaSqm,
       candidate.allowedBuildingAreaSqm,
     ),
     futureExtensionPercent: Math.min(
       100,
       nonNegativeNumber(candidate.futureExtensionPercent),
     ),
+    externalOxygenTank: normalizeExternalOxygenTank(
+      candidate.externalOxygenTank,
+    ),
   };
 }
 
-function normalizeNonRoomAreas(value: unknown): NonRoomAreaLine[] {
+function normalizeNonRoomAreas(
+  value: unknown,
+  basisAreaSqm: number,
+): NonRoomAreaLine[] {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -103,8 +160,32 @@ function normalizeNonRoomAreas(value: unknown): NonRoomAreaLine[] {
   return value.map((item, index) => {
     const candidate =
       item && typeof item === "object"
-        ? (item as Partial<NonRoomAreaLine>)
+        ? (item as Partial<NonRoomAreaLine> & {
+            percentOfGross?: unknown;
+          })
         : {};
+
+    // Versions before 12 stored a percentage of the layout area. Convert it
+    // with the area the user was seeing at the time. If neither a layout area
+    // nor net room area exists, keep the percentage until one is available.
+    const storedAreaSqm = isFiniteNumber(candidate.areaSqm)
+      ? candidate.areaSqm
+      : null;
+    const legacyPercent = nonNegativeNumber(candidate.percentOfGross);
+    const areaSqm =
+      storedAreaSqm !== null
+        ? Math.max(0, storedAreaSqm)
+        : basisAreaSqm > 0
+          ? (basisAreaSqm * legacyPercent) / 100
+          : 0;
+    const legacyPercentOfGross =
+      storedAreaSqm !== null
+        ? isFiniteNumber(candidate.legacyPercentOfGross)
+          ? Math.max(0, candidate.legacyPercentOfGross)
+          : undefined
+        : basisAreaSqm <= 0 && legacyPercent > 0
+          ? legacyPercent
+          : undefined;
 
     return {
       id:
@@ -115,10 +196,10 @@ function normalizeNonRoomAreas(value: unknown): NonRoomAreaLine[] {
         typeof candidate.label === "string" && candidate.label.length > 0
           ? candidate.label
           : "Non-room area",
-      percentOfGross: Math.min(
-        100,
-        nonNegativeNumber(candidate.percentOfGross),
-      ),
+      areaSqm,
+      ...(legacyPercentOfGross !== undefined
+        ? { legacyPercentOfGross }
+        : {}),
     };
   });
 }
@@ -252,6 +333,40 @@ function normalizeCategoryPriorities(
   return Object.keys(priorities).length > 0 ? priorities : undefined;
 }
 
+function normalizeStaffing(value: unknown): PlanStaffing {
+  const candidate =
+    value && typeof value === "object"
+      ? (value as Partial<PlanStaffing>)
+      : {};
+
+  const includedDepartmentIds = Array.isArray(
+    candidate.includedDepartmentIds,
+  )
+    ? Array.from(
+        new Set(
+          candidate.includedDepartmentIds.filter(
+            (departmentId): departmentId is string =>
+              typeof departmentId === "string" && departmentId.length > 0,
+          ),
+        ),
+      )
+    : [];
+
+  const lineStaffCounts: Record<string, number> = {};
+  if (
+    candidate.lineStaffCounts &&
+    typeof candidate.lineStaffCounts === "object"
+  ) {
+    for (const [lineId, raw] of Object.entries(candidate.lineStaffCounts)) {
+      if (isFiniteNumber(raw) && raw >= 0) {
+        lineStaffCounts[lineId] = Math.min(10_000, Math.floor(raw));
+      }
+    }
+  }
+
+  return { includedDepartmentIds, lineStaffCounts };
+}
+
 export function migrateBuildingPlan(
   value: unknown,
   version: number,
@@ -265,6 +380,14 @@ export function migrateBuildingPlan(
     assets: normalizePlacedAssets(room.assets, roomIndex),
     services: normalizePlacedServices(room.services, roomIndex),
     serviceDepartmentCode: migrateServiceDepartment(room, version),
+    staffingDepartmentId:
+      typeof room.staffingDepartmentId === "string" &&
+      room.staffingDepartmentId.length > 0
+        ? room.staffingDepartmentId
+        : undefined,
+    oxygenTankVolumeL: isFiniteNumber(room.oxygenTankVolumeL)
+      ? Math.max(0, room.oxygenTankVolumeL)
+      : undefined,
     categoryPriorities: normalizeCategoryPriorities(room.categoryPriorities),
   }));
 
@@ -294,31 +417,32 @@ export function migrateBuildingPlan(
     const level = isFiniteNumber(floor.level) ? floor.level : index;
     const kind = normalizeFloorKind(floor.kind, level);
     const fallbackGrossArea = roomAreaByFloor.get(String(floor.id)) ?? 0;
-    const nonRoomAreas = normalizeNonRoomAreas(floor.nonRoomAreas);
-    const nonRoomTotalPercent = nonRoomAreas.reduce(
-      (total, line) => total + line.percentOfGross,
-      0,
-    );
-    const suggestedGrossAreaSqm =
-      fallbackGrossArea > 0 &&
-      nonRoomTotalPercent > 0 &&
-      nonRoomTotalPercent < 100
-        ? Math.round(
-            (fallbackGrossArea / (1 - nonRoomTotalPercent / 100)) * 100,
-          ) / 100
-        : null;
     let grossAreaSqm = isFiniteNumber(floor.grossAreaSqm)
       ? Math.max(0, floor.grossAreaSqm)
       : fallbackGrossArea;
+    const nonRoomAreas = normalizeNonRoomAreas(
+      floor.nonRoomAreas,
+      grossAreaSqm > 0 ? grossAreaSqm : fallbackGrossArea,
+    );
+    const nonRoomTotalAreaSqm = nonRoomAreas.reduce(
+      (total, line) => total + line.areaSqm,
+      0,
+    );
+    const suggestedGrossAreaSqm =
+      fallbackGrossArea > 0 && nonRoomTotalAreaSqm > 0
+        ? Math.round(
+            (fallbackGrossArea + nonRoomTotalAreaSqm) * 100,
+          ) / 100
+        : null;
 
     // Version 7 briefly seeded a floor's layout area with the net room area
     // when the first room was added, which made unallocated area permanently
-    // zero. Repair those auto-seeded floors once when non-room percentages
-    // exist by applying the suggested layout area.
+    // zero. Repair those auto-seeded floors once when non-room areas exist by
+    // applying the suggested layout area.
     if (
       version < 8 &&
       fallbackGrossArea > 0 &&
-      nonRoomTotalPercent > 0 &&
+      nonRoomTotalAreaSqm > 0 &&
       Math.abs(grossAreaSqm - fallbackGrossArea) <= 0.5
     ) {
       grossAreaSqm = suggestedGrossAreaSqm ?? 0;
@@ -349,6 +473,7 @@ export function migrateBuildingPlan(
     site: normalizeSite((value as Partial<BuildingPlan>).site),
     floors,
     rooms,
+    staffing: normalizeStaffing((value as Partial<BuildingPlan>).staffing),
     actionFlow: normalizeActionFlow(
       (value as Partial<BuildingPlan>).actionFlow,
     ),

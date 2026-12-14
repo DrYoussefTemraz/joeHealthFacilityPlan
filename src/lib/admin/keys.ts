@@ -8,6 +8,9 @@ export const ADMIN_ENTITY_KEYS = [
   "projects",
   "assets",
   "rooms",
+  "staffing-departments",
+  "staff-roles",
+  "staffing-lines",
   "review-requests",
 ] as const;
 

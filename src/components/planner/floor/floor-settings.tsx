@@ -8,12 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { formatArea } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { calculateFloorNonRoomSummary } from "@/lib/planner";
+import {
+  calculateFloorNonRoomSummary,
+  isAllowanceExcludedFloor,
+} from "@/lib/planner";
 import type { Floor, FloorKind, FloorPatch } from "@/lib/types";
 
 type FloorSettingsProps = {
   floor: Floor;
   netRoomAreaSqm: number;
+  landAreaSqm: number;
   footprintAreaSqm: number;
   isFootprintConfigured: boolean;
   onChange: (patch: FloorPatch) => void;
@@ -34,6 +38,7 @@ function toNonNegativeNumber(value: string): number {
 export function FloorSettings({
   floor,
   netRoomAreaSqm,
+  landAreaSqm,
   footprintAreaSqm,
   isFootprintConfigured,
   onChange,
@@ -45,10 +50,14 @@ export function FloorSettings({
   const overAllocatedAreaSqm = isLayoutConfigured
     ? Math.max(netRoomAreaSqm - floor.grossAreaSqm, 0)
     : 0;
-  const floorOverFootprintAreaSqm =
-    isFootprintConfigured &&
-    floor.grossAreaSqm > footprintAreaSqm + 0.5
-      ? floor.grossAreaSqm - footprintAreaSqm
+  const isExcludedFloor = isAllowanceExcludedFloor(floor);
+  const limitAreaSqm = isExcludedFloor ? landAreaSqm : footprintAreaSqm;
+  const isLimitConfigured = isExcludedFloor
+    ? landAreaSqm > 0
+    : isFootprintConfigured;
+  const overLimitAreaSqm =
+    isLimitConfigured && floor.grossAreaSqm > limitAreaSqm + 0.5
+      ? floor.grossAreaSqm - limitAreaSqm
       : 0;
   const nonRoomSummary = calculateFloorNonRoomSummary(
     floor,
@@ -103,9 +112,13 @@ export function FloorSettings({
             </GlossaryTerm>
           }
           hint={
-            isFootprintConfigured
-              ? `Fingerprint limit: ${formatArea(footprintAreaSqm)}`
-              : "Set land area and fingerprint % to check the limit."
+            isLimitConfigured
+              ? isExcludedFloor
+                ? `Land area limit: ${formatArea(landAreaSqm)} · not deducted from the government allowance`
+                : `Foot Print limit: ${formatArea(footprintAreaSqm)} · counted against the government allowance`
+              : isExcludedFloor
+                ? "Set land area to check the limit."
+                : "Set land area and Foot Print % to check the limit."
           }
         >
           <Input
@@ -168,9 +181,14 @@ export function FloorSettings({
           </span>
         </span>
 
-        {floorOverFootprintAreaSqm > 0 ? (
+        {isExcludedFloor ? (
+          <span>Not deducted from the government allowance.</span>
+        ) : null}
+
+        {overLimitAreaSqm > 0 ? (
           <Badge variant="crit">
-            Over fingerprint by {formatArea(floorOverFootprintAreaSqm)}
+            {isExcludedFloor ? "Over land area by" : "Over Foot Print by"}{" "}
+            {formatArea(overLimitAreaSqm)}
           </Badge>
         ) : null}
 
@@ -210,12 +228,14 @@ export function FloorSettings({
         <p
           className={cn(
             "mt-2 text-[11px]",
+            nonRoomSummary.totalPercent !== null &&
             nonRoomSummary.totalPercent > 0
               ? "text-warn"
               : "text-muted-foreground",
           )}
         >
-          {nonRoomSummary.totalPercent > 0
+          {nonRoomSummary.totalPercent !== null &&
+          nonRoomSummary.totalPercent > 0
             ? "The layout area equals net room area, so there is no space left for non-room areas. Increase the layout area or use the suggested layout."
             : "The layout area equals net room area. Increase it if you need space for corridors, walls, MEP, or other non-room areas."}
         </p>

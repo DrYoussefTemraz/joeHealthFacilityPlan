@@ -448,13 +448,21 @@ function FieldRow({
           aria-describedby={describedBy}
           className={cn(controlClassName, error && invalidClassName)}
         />
-      ) : field.type === "integer" || field.type === "money" ? (
+      ) : field.type === "integer" ||
+        field.type === "money" ||
+        field.type === "decimal" ? (
         <input
           id={id}
           name={field.name}
           type="number"
           inputMode="decimal"
-          step={field.type === "money" ? "0.01" : "1"}
+          step={
+            field.type === "money"
+              ? "0.01"
+              : field.type === "decimal"
+                ? "0.1"
+                : "1"
+          }
           min={field.type === "money" ? 0 : field.min}
           max={field.max}
           value={String(value)}

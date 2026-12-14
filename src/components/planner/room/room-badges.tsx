@@ -13,6 +13,10 @@ type RoomBadgesProps = {
   serviceCount: number;
   showServices: boolean;
   areaAssessment?: RoomAreaAssessment;
+  oxygenPlacement?: {
+    label: string;
+    variant: "neutral" | "warn" | "crit";
+  };
 };
 
 export function RoomBadges({
@@ -21,11 +25,17 @@ export function RoomBadges({
   serviceCount,
   showServices,
   areaAssessment,
+  oxygenPlacement,
 }: RoomBadgesProps) {
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
       <Badge variant="neutral">{roomCategoryLabels[template.category]}</Badge>
       <Badge variant="neutral">{formatArea(areaSqm)}</Badge>
+      {oxygenPlacement ? (
+        <Badge variant={oxygenPlacement.variant}>
+          {oxygenPlacement.label}
+        </Badge>
+      ) : null}
       {areaAssessment && areaAssessment.status !== "within-range" ? (
         <Badge variant={roomAreaStatusVariants[areaAssessment.status]}>
           {roomAreaStatusLabels[areaAssessment.status]}

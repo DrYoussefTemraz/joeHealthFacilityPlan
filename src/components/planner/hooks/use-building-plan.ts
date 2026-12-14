@@ -69,9 +69,14 @@ export type BuildingPlanActions = {
   ) => void;
   removeNonRoomArea: (floorId: string, lineId: string) => void;
   removeFloor: (floorId: string) => void;
-  addRoom: (floorId: string, template: RoomTemplate) => string | null;
+  addRoom: (
+    floorId: string,
+    template: RoomTemplate,
+    options?: { oxygenTankVolumeL?: number },
+  ) => string | null;
   renameRoom: (roomId: string, name: string) => void;
   updateRoomArea: (roomId: string, areaSqm: number) => void;
+  setOxygenTankVolume: (roomId: string, volumeL: number) => void;
   removeRoom: (roomId: string) => void;
   addAsset: (roomId: string, assetId: string) => void;
   addRecommended: (
@@ -107,6 +112,13 @@ export type BuildingPlanActions = {
     placedAssetIds: string[],
   ) => void;
   setServiceDepartment: (roomId: string, departmentCode?: string) => void;
+  setStaffingDepartment: (roomId: string, departmentId?: string) => void;
+  includeStaffingDepartment: (departmentId: string) => void;
+  removeStaffingDepartment: (departmentId: string, lineIds?: string[]) => void;
+  setStaffingLineCount: (lineId: string, staffCount: number) => void;
+  resetStaffingLine: (lineId: string) => void;
+  resetStaffingDepartment: (departmentId: string, lineIds: string[]) => void;
+  resetStaffing: () => void;
   addService: (roomId: string, serviceId: string) => void;
   removeService: (roomId: string, placedServiceId: string) => void;
   addActionNode: (kind: ActionFlowNodeKind, text?: string) => void;
@@ -217,7 +229,7 @@ export function useBuildingPlan({
       line: {
         id: createId("nonroom"),
         label: name,
-        percentOfGross: 0,
+        areaSqm: 0,
       },
     });
     setStatus(`Added ${name} to ${floor.name}.`);
@@ -235,6 +247,7 @@ export function useBuildingPlan({
   function addRoom(
     floorId: string,
     template: RoomTemplate,
+    options?: { oxygenTankVolumeL?: number },
   ): string | null {
     const floor = building.floors.find((candidate) => candidate.id === floorId);
     if (!floor) {
@@ -261,6 +274,7 @@ export function useBuildingPlan({
         assets: [],
         services: [],
         serviceDepartmentCode: template.defaultServiceDepartmentCode,
+        oxygenTankVolumeL: options?.oxygenTankVolumeL,
       },
     });
     setStatus(`Added ${name} to ${floor.name}.`);
@@ -343,6 +357,8 @@ export function useBuildingPlan({
       dispatch({ type: "renameRoom", roomId, name }),
     updateRoomArea: (roomId, areaSqm) =>
       dispatch({ type: "updateRoomArea", roomId, areaSqm }),
+    setOxygenTankVolume: (roomId, volumeL) =>
+      dispatch({ type: "setOxygenTankVolume", roomId, volumeL }),
     removeRoom: (roomId) => {
       const room = building.rooms.find((candidate) => candidate.id === roomId);
       dispatch({ type: "removeRoom", roomId });
@@ -416,6 +432,30 @@ export function useBuildingPlan({
         roomId,
         departmentCode,
       }),
+    setStaffingDepartment: (roomId, departmentId) =>
+      dispatch({
+        type: "setStaffingDepartment",
+        roomId,
+        departmentId,
+      }),
+    includeStaffingDepartment: (departmentId) =>
+      dispatch({ type: "includeStaffingDepartment", departmentId }),
+    removeStaffingDepartment: (departmentId, lineIds) =>
+      dispatch({
+        type: "removeStaffingDepartment",
+        departmentId,
+        lineIds,
+      }),
+    setStaffingLineCount: (lineId, staffCount) =>
+      dispatch({ type: "setStaffingLineCount", lineId, staffCount }),
+    resetStaffingLine: (lineId) =>
+      dispatch({ type: "resetStaffingLine", lineId }),
+    resetStaffingDepartment: (departmentId, lineIds) =>
+      dispatch({ type: "resetStaffingDepartment", departmentId, lineIds }),
+    resetStaffing: () => {
+      dispatch({ type: "resetStaffing" });
+      setStatus("Staffing overrides reset to the admin baseline.");
+    },
     addService: (roomId, serviceId) =>
       dispatch({
         type: "addService",

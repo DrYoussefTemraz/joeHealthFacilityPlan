@@ -1,0 +1,103 @@
+import type { StaffingDepartmentSeed } from "./types";
+
+/** Curated hotel staffing org units. */
+export const hospitalityStaffingDepartments: StaffingDepartmentSeed[] = [
+  {
+    id: "hotel-dept-administration",
+    vertical: "hospitality",
+    name: "General administration",
+    departmentType: "administrative",
+    description: "General manager, executive office and administration.",
+  },
+  {
+    id: "hotel-dept-front-office",
+    vertical: "hospitality",
+    name: "Front office",
+    departmentType: "rooms-division",
+    description: "Reception, concierge, reservations, guest relations and operators.",
+  },
+  {
+    id: "hotel-dept-housekeeping",
+    vertical: "hospitality",
+    name: "Housekeeping",
+    departmentType: "rooms-division",
+    description: "Guest rooms, public areas, linen and housemen.",
+  },
+  {
+    id: "hotel-dept-laundry",
+    vertical: "hospitality",
+    name: "Laundry",
+    departmentType: "support",
+    description: "On-premise laundry, uniforms and tailoring.",
+  },
+  {
+    id: "hotel-dept-food-beverage",
+    vertical: "hospitality",
+    name: "Food & beverage",
+    departmentType: "food-beverage",
+    description: "Restaurants, bars, banquets, room service and cafés.",
+  },
+  {
+    id: "hotel-dept-kitchen",
+    vertical: "hospitality",
+    name: "Kitchen",
+    departmentType: "food-beverage",
+    description: "Main, pastry, cold and banquet kitchens.",
+  },
+  {
+    id: "hotel-dept-engineering",
+    vertical: "hospitality",
+    name: "Engineering & maintenance",
+    departmentType: "property",
+    description: "Plant rooms, HVAC, electrical, water and general maintenance.",
+  },
+  {
+    id: "hotel-dept-security",
+    vertical: "hospitality",
+    name: "Security",
+    departmentType: "operations",
+    description: "Security, fire control, CCTV and parking.",
+  },
+  {
+    id: "hotel-dept-spa",
+    vertical: "hospitality",
+    name: "Spa & recreation",
+    departmentType: "wellness",
+    description: "Spa, fitness centre, pools and leisure.",
+  },
+  {
+    id: "hotel-dept-sales-marketing",
+    vertical: "hospitality",
+    name: "Sales & marketing",
+    departmentType: "administrative",
+    description: "Sales, marketing, revenue and events.",
+  },
+  {
+    id: "hotel-dept-finance",
+    vertical: "hospitality",
+    name: "Finance",
+    departmentType: "administrative",
+    description: "Finance, accounting, cashiering and purchasing oversight.",
+  },
+  {
+    id: "hotel-dept-human-resources",
+    vertical: "hospitality",
+    name: "Human resources",
+    departmentType: "administrative",
+    description: "HR, training and staff facilities.",
+  },
+  {
+    id: "hotel-dept-it",
+    vertical: "hospitality",
+    name: "Information technology",
+    departmentType: "administrative",
+    description: "Property management systems, networks and guest technology.",
+  },
+  {
+    id: "hotel-dept-purchasing",
+    vertical: "hospitality",
+    name: "Purchasing & stores",
+    departmentType: "support",
+    description: "Receiving, stores and loading dock.",
+  },
+];

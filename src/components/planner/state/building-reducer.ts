@@ -15,6 +15,7 @@ import type {
   FloorPatch,
   NonRoomAreaLine,
   NonRoomAreaLinePatch,
+  PlanStaffing,
   PlacedRoom,
   SitePlan,
 } from "@/lib/types";
@@ -57,8 +58,25 @@ export function createEmptyBuilding(
     site: { ...EMPTY_SITE_PLAN },
     floors: DEFAULT_FLOORS.map((floor) => ({ ...floor })),
     rooms: [],
+    staffing: { includedDepartmentIds: [], lineStaffCounts: {} },
     actionFlow: createEmptyActionFlow(),
   };
+}
+
+function omitStaffingOverrides(
+  staffing: PlanStaffing,
+  lineIds: string[],
+): PlanStaffing {
+  if (lineIds.length === 0) {
+    return staffing;
+  }
+
+  const lineStaffCounts = { ...staffing.lineStaffCounts };
+  for (const lineId of lineIds) {
+    delete lineStaffCounts[lineId];
+  }
+
+  return { ...staffing, lineStaffCounts };
 }
 
 export type BuildingAction =
@@ -79,6 +97,11 @@ export type BuildingAction =
   | { type: "addRoom"; room: PlacedRoom }
   | { type: "renameRoom"; roomId: string; name: string }
   | { type: "updateRoomArea"; roomId: string; areaSqm: number }
+  | {
+      type: "setOxygenTankVolume";
+      roomId: string;
+      volumeL: number;
+    }
   | { type: "removeRoom"; roomId: string }
   | {
       type: "addAsset";
@@ -127,6 +150,32 @@ export type BuildingAction =
       roomId: string;
       departmentCode?: string;
     }
+  | {
+      type: "setStaffingDepartment";
+      roomId: string;
+      departmentId?: string;
+    }
+  | {
+      type: "includeStaffingDepartment";
+      departmentId: string;
+    }
+  | {
+      type: "removeStaffingDepartment";
+      departmentId: string;
+      lineIds?: string[];
+    }
+  | {
+      type: "setStaffingLineCount";
+      lineId: string;
+      staffCount: number;
+    }
+  | { type: "resetStaffingLine"; lineId: string }
+  | {
+      type: "resetStaffingDepartment";
+      departmentId: string;
+      lineIds: string[];
+    }
+  | { type: "resetStaffing" }
   | {
       type: "addService";
       roomId: string;
@@ -256,6 +305,19 @@ export function buildingReducer(
         rooms: state.rooms.map((room) =>
           room.id === action.roomId
             ? { ...room, areaSqm: Math.max(0, action.areaSqm) }
+            : room,
+        ),
+      };
+
+    case "setOxygenTankVolume":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                oxygenTankVolumeL: Math.max(0, action.volumeL),
+              }
             : room,
         ),
       };
@@ -461,6 +523,91 @@ export function buildingReducer(
               }
             : room,
         ),
+      };
+
+    case "setStaffingDepartment":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+
+          if (!action.departmentId) {
+            const next = { ...room };
+            delete next.staffingDepartmentId;
+            return next;
+          }
+
+          return { ...room, staffingDepartmentId: action.departmentId };
+        }),
+      };
+
+    case "includeStaffingDepartment":
+      if (
+        state.staffing.includedDepartmentIds.includes(action.departmentId)
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        staffing: {
+          ...state.staffing,
+          includedDepartmentIds: [
+            ...state.staffing.includedDepartmentIds,
+            action.departmentId,
+          ],
+        },
+      };
+
+    case "removeStaffingDepartment":
+      return {
+        ...state,
+        staffing: omitStaffingOverrides(
+          {
+            ...state.staffing,
+            includedDepartmentIds:
+              state.staffing.includedDepartmentIds.filter(
+                (departmentId) => departmentId !== action.departmentId,
+              ),
+          },
+          action.lineIds ?? [],
+        ),
+      };
+
+    case "setStaffingLineCount": {
+      const staffCount = Number.isFinite(action.staffCount)
+        ? Math.max(0, Math.min(10_000, Math.floor(action.staffCount)))
+        : 0;
+
+      return {
+        ...state,
+        staffing: {
+          ...state.staffing,
+          lineStaffCounts: {
+            ...state.staffing.lineStaffCounts,
+            [action.lineId]: staffCount,
+          },
+        },
+      };
+    }
+
+    case "resetStaffingLine":
+      return {
+        ...state,
+        staffing: omitStaffingOverrides(state.staffing, [action.lineId]),
+      };
+
+    case "resetStaffingDepartment":
+      return {
+        ...state,
+        staffing: omitStaffingOverrides(state.staffing, action.lineIds),
+      };
+
+    case "resetStaffing":
+      return {
+        ...state,
+        staffing: { includedDepartmentIds: [], lineStaffCounts: {} },
       };
 
     case "addService":

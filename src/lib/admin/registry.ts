@@ -3,6 +3,9 @@ import { facilitiesEntity } from "./entities/facilities";
 import { projectsEntity } from "./entities/projects";
 import { reviewRequestsEntity } from "./entities/review-requests";
 import { roomsEntity } from "./entities/rooms";
+import { staffingDepartmentsEntity } from "./entities/staffing-departments";
+import { staffingLinesEntity } from "./entities/staffing-lines";
+import { staffRolesEntity } from "./entities/staff-roles";
 import { zonesEntity } from "./entities/zones";
 import { isAdminEntityKey, type AdminEntityKey } from "./keys";
 import type { AdminEntity, AdminGroup } from "./types";
@@ -13,6 +16,9 @@ export const adminEntities = {
   projects: projectsEntity,
   assets: assetsEntity,
   rooms: roomsEntity,
+  "staffing-departments": staffingDepartmentsEntity,
+  "staff-roles": staffRolesEntity,
+  "staffing-lines": staffingLinesEntity,
   "review-requests": reviewRequestsEntity,
 } satisfies Record<AdminEntityKey, AdminEntity>;
 
@@ -24,7 +30,12 @@ export function getAdminEntity(key: string): AdminEntity | null {
   return isAdminEntityKey(key) ? adminEntities[key] : null;
 }
 
-const groupOrder: AdminGroup[] = ["Portfolio", "Planner catalog", "Inbox"];
+const groupOrder: AdminGroup[] = [
+  "Portfolio",
+  "Planner catalog",
+  "Staffing",
+  "Inbox",
+];
 
 export const adminNavGroups = groupOrder
   .map((group) => ({

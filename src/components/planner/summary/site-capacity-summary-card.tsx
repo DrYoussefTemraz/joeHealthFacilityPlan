@@ -49,8 +49,10 @@ export function SiteCapacitySummaryCard({
         <Badge variant={status.variant}>{status.label}</Badge>
         <span className="text-xs text-muted-foreground">
           {isBuildingAreaConfigured
-            ? `${summary.utilizationPct.toFixed(0)}% of total allowed`
-            : "Set total building area to check capacity"}
+            ? summary.isOverBuildingArea
+              ? `${summary.utilizationPct.toFixed(0)}% of allowance · over`
+              : `${summary.utilizationPct.toFixed(0)}% of allowance used`
+            : "Set allowed floors to check capacity"}
         </span>
       </div>
 
@@ -72,15 +74,21 @@ export function SiteCapacitySummaryCard({
         />
         <SummaryStat
           label={
-            <GlossaryTerm term="footprintPercent">Fingerprint</GlossaryTerm>
+            <GlossaryTerm term="footprintPercent">Foot Print</GlossaryTerm>
           }
           value={formatPercentValue(summary.footprintPercent)}
         />
         <SummaryStat
           label={
-            <GlossaryTerm term="footprintArea">Fingerprint area</GlossaryTerm>
+            <GlossaryTerm term="footprintArea">Foot Print area</GlossaryTerm>
           }
           value={formatArea(summary.footprintAreaSqm)}
+        />
+        <SummaryStat
+          label={
+            <GlossaryTerm term="allowedFloorCount">Allowed floors</GlossaryTerm>
+          }
+          value={summary.allowedFloorCount}
         />
         <SummaryStat
           label={
@@ -106,12 +114,34 @@ export function SiteCapacitySummaryCard({
         />
         <SummaryStat
           label={
+            <GlossaryTerm term="deductibleBuildingArea">
+              Counted area
+            </GlossaryTerm>
+          }
+          value={formatArea(summary.deductibleBuildingAreaSqm)}
+        />
+        <SummaryStat
+          label={
+            <GlossaryTerm term="excludedBuildingArea">
+              Parking + basement
+            </GlossaryTerm>
+          }
+          value={formatArea(summary.excludedBuildingAreaSqm)}
+        />
+        <SummaryStat
+          label={
             <GlossaryTerm term="totalBuildingArea">
               Total building area
             </GlossaryTerm>
           }
           value={formatArea(summary.totalBuildingAreaSqm)}
         />
+        {summary.externalOxygenAreaSqm > 0 ? (
+          <SummaryStat
+            label="External oxygen compound"
+            value={formatArea(summary.externalOxygenAreaSqm)}
+          />
+        ) : null}
         <SummaryStat label={capacityLabel} value={capacityValue} />
       </dl>
 
@@ -176,14 +206,33 @@ export function SiteCapacitySummaryCard({
           }
         >
           <GlossaryTerm term="footprintArea">
-            Floors over fingerprint
+            Floors over Foot Print
           </GlossaryTerm>
           :{" "}
           <span className="font-semibold">
             {summary.floorsOverFootprintCount}
           </span>{" "}
-          of {summary.floorCount}
+          of {summary.countedFloorCount} ground/upper floors
         </p>
+        {summary.isOverLandArea ? (
+          <p className="font-medium text-crit">
+            Parking or basement floors exceed the land area by{" "}
+            {formatArea(summary.overLandAreaSqm)} on{" "}
+            {summary.floorsOverLandAreaCount}{" "}
+            {summary.floorsOverLandAreaCount === 1 ? "floor" : "floors"}.
+          </p>
+        ) : null}
+        <p>
+          Parking and basement floors are not deducted from the government
+          allowance and may use the full land area.
+        </p>
+        {summary.externalOxygenAreaSqm > 0 ? (
+          <p>
+            The external oxygen compound ({formatArea(summary.externalOxygenAreaSqm)}) is
+            included in total building area but is not deducted from the
+            government allowance.
+          </p>
+        ) : null}
         <p>
           Largest floor layout:{" "}
           <span className="font-semibold text-foreground">

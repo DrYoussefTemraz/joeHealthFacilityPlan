@@ -154,6 +154,7 @@ network-switch,Network switch,machine,support-logistics|plant-engineering,fixed,
 nitrous-oxide-manifold,Nitrous oxide manifold,machine,plant-engineering,fixed,4500.00,Cylinder manifold and regulator for nitrous oxide.
 nurse-call-headend,Nurse call headend,machine,support-logistics|plant-engineering,fixed,22000.00,"Nurse call server, power supply and central display."
 oxygen-bulk-tank,Oxygen bulk tank,machine,plant-engineering,fixed,35000.00,Liquid oxygen bulk tank with vaporiser and fill connection.
+oxygen-cylinder-rack,Oxygen cylinder rack and manifold,machine,plant-engineering,fixed,3500.00,"Fixed cylinder rack with manifold, pigtails and pressure regulators."
 oxygen-concentrator,Oxygen concentrator,machine,inpatient|critical-care|ambulatory,mobile,1200.00,Continuous-flow oxygen concentrator for ward and clinic use.
 pacs-server,PACS server,machine,support-logistics|plant-engineering,fixed,45000.00,Medical image archive and viewing server.
 pharmacy-refrigerator,Pharmacy refrigerator,machine,pharmacy,fixed,3500.00,Alarmed pharmaceutical-grade refrigerator.

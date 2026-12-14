@@ -25,7 +25,7 @@ export function deriveActionHints(
       id: "hint-site-limits",
       title: "Set site limits",
       detail:
-        "Record the land area, footprint and the government-allowed building area.",
+        "Record the land area, Foot Print and the government-allowed building area.",
     });
   }
 
@@ -80,10 +80,24 @@ export function deriveActionHints(
   if (site.isOverFootprint) {
     hints.push({
       id: "hint-footprint",
-      title: "Review floors over the footprint",
+      title: "Review floors over the Foot Print",
       detail: `${site.floorsOverFootprintCount} ${
-        site.floorsOverFootprintCount === 1 ? "floor exceeds" : "floors exceed"
-      } the allowed footprint for the site.`,
+        site.floorsOverFootprintCount === 1
+          ? "ground or upper floor exceeds"
+          : "ground or upper floors exceed"
+      } the allowed Foot Print for the site.`,
+    });
+  }
+
+  if (site.isOverLandArea) {
+    hints.push({
+      id: "hint-land-area",
+      title: "Review parking or basement floors over the land area",
+      detail: `${site.floorsOverLandAreaCount} ${
+        site.floorsOverLandAreaCount === 1
+          ? "parking or basement floor exceeds"
+          : "parking or basement floors exceed"
+      } the site land area. Parking and basement floors are not deducted from the government allowance but may not exceed the land area.`,
     });
   }
 
@@ -92,7 +106,7 @@ export function deriveActionHints(
       id: "hint-building-area",
       title: "Check the building area limit",
       detail:
-        "The total floor area is above the allowed building area plus extension allowance.",
+        "Ground and upper floor area is above the allowed building area plus extension allowance. Parking and basement floors are not included.",
     });
   }
 

@@ -118,12 +118,76 @@ model RoomTemplate {
   // Kept as a plain code rather than a foreign key because it is reference data
   // that can be re-imported independently of the physical room catalogue.
   defaultServiceDepartmentCode String?
+  // Optional HR department used by the planner's staffing summary. Also kept
+  // as a plain id so the physical room catalogue and HR org chart stay
+  // independently editable.
+  defaultStaffingDepartmentId  String?
   sortOrder                    Int                @default(0)
   recommendedSetup             RecommendedAsset[]
   presetRooms                  PresetRoom[]
 
   @@index([category])
   @@index([vertical])
+}
+
+// ---------------------------------------------------------------------------
+// HR staffing catalogue
+// ---------------------------------------------------------------------------
+
+model StaffingDepartment {
+  id             String   @id
+  vertical       String   @default("healthcare")
+  name           String
+  departmentType String
+  description    String?
+  sortOrder      Int      @default(0)
+  lines          StaffingLine[]
+
+  @@unique([vertical, name])
+  @@index([vertical])
+  @@index([departmentType])
+}
+
+model StaffRole {
+  id            String   @id
+  vertical      String   @default("healthcare")
+  staffType     String
+  discipline    String
+  name          String
+  grade         String?
+  description   String?
+  // Departments this role can be assigned to. Validated by the seed and the
+  // admin actions against StaffingDepartment.vertical.
+  departmentIds String[]
+  sortOrder     Int      @default(0)
+  lines         StaffingLine[]
+
+  @@unique([vertical, name])
+  @@index([vertical])
+  @@index([staffType])
+}
+
+model StaffingLine {
+  id             String   @id @default(cuid())
+  vertical       String   @default("healthcare")
+  departmentId   String
+  roleId         String
+  shiftLabel     String   @default("Day")
+  employmentType String   @default("full-time")
+  staffCount     Int      @default(0)
+  // Hours per shift can be fractional (for example 7.5). Stored as a Float so
+  // cached catalogue rows remain serializable (Prisma Decimal is not).
+  hoursPerShift  Float    @default(8)
+  shiftsPerWeek  Float    @default(6)
+  notes          String?
+  sortOrder      Int      @default(0)
+
+  department StaffingDepartment @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  role       StaffRole          @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@index([vertical])
+  @@index([departmentId])
+  @@index([roleId])
 }
 
 // ---------------------------------------------------------------------------

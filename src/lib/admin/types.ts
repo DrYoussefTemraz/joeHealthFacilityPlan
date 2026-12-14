@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 
 /** Shared types for the hand-rolled admin dashboard. */
 
-export type AdminGroup = "Portfolio" | "Planner catalog" | "Inbox";
+export type AdminGroup =
+  | "Portfolio"
+  | "Planner catalog"
+  | "Staffing"
+  | "Inbox";
 
 export type AdminOption = {
   value: string;
@@ -13,6 +17,7 @@ export type AdminFieldType =
   | "text"
   | "textarea"
   | "integer"
+  | "decimal"
   | "money"
   | "boolean"
   | "select"

@@ -7,6 +7,7 @@ import { hotelMachineAssets } from "./machines";
 import { hotelBuildingPresets } from "./presets";
 import { hotelPublicFurnitureAssets } from "./public-furniture";
 import { hotelRoomTemplates } from "./rooms";
+import { hospitalityStaffingCatalog } from "@/lib/staffing-data";
 
 export const hotelAssetTemplates: AssetTemplate[] = [
   ...hotelDeviceAssets,
@@ -28,6 +29,9 @@ export const hotelPlannerCatalog: PlannerCatalog = {
   serviceSpecialties: [],
   serviceDepartments: [],
   serviceCategories: [],
+  staffingDepartments: hospitalityStaffingCatalog.departments,
+  staffRoles: hospitalityStaffingCatalog.roles,
+  staffingLines: hospitalityStaffingCatalog.lines,
   // Infection prevention and control is healthcare-only for now.
   infectionControlMeasures: [],
   // iHFG room design requirements are healthcare-only for now.

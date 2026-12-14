@@ -62,7 +62,7 @@ Run lint, type-check and build before considering a change finished.
     `rooms.ts`, `setups.ts`, `devices.ts`, `equipment.ts`,
     `guest-furniture.ts`, `public-furniture.ts`, `machines.ts`, `presets.ts`
   - `index.ts` combines the healthcare catalog and re-exports the hotel catalog.
-  - `2026-11` baseline: 133 hospital rooms / 248 assets / 3 presets and
+  - `2026-11` baseline: 133 hospital rooms / 249 assets / 3 presets and
     70 hotel rooms / 183 assets / 3 presets.
 - `AssetTemplate`, `RoomTemplate` and `BuildingPreset` carry a `vertical`
   column (`"healthcare" | "hospitality"`). `getPlannerCatalog(vertical)` filters
@@ -102,6 +102,17 @@ Run lint, type-check and build before considering a change finished.
   RDS `Net Room Area Briefed` value as `minimumAreaSqm`; the seeded
   `defaultAreaSqm` is raised to the minimum when the original template was
   smaller, but saved room areas are never rewritten.
+- HR staffing is separate from services. Curated departments, roles and
+  illustrative starter lines live in `src/lib/staffing-data/`
+  (`healthcare-*.ts`, `hospitality-*.ts`, `constants.ts`, `room-map.ts`,
+  `validation.ts`). Baseline: 35 hospital + 14 hotel departments and 128 roles.
+  `getPlannerCatalog()` returns `staffingDepartments`, `staffRoles` and
+  `staffingLines`; every room template maps to exactly one HR department.
+  The seed validates discipline vs staff type, role/applicable-department pairs,
+  line references and room mappings. Authored departments and roles are inserted
+  only when missing, and starter lines only when a vertical has none, so admin
+  edits survive `npm run db:seed`. Deleting a department also removes it from
+  role applicability lists and clears room defaults.
 - Facility fixtures live in `src/lib/fixtures/facilities.ts` and are seed input
   only. `prisma/seed.ts` is idempotent and replaces reference data.
 - Contact form submissions use the Server Action in
@@ -152,6 +163,58 @@ Run lint, type-check and build before considering a change finished.
   rather than reimplementing them in components. Below a mapped minimum is
   critical; above the template target is informational only; unmapped rooms use
   a clearly labelled template target.
+- Staffing FTE is calculated in `src/lib/planner/staffing.ts` and exported as
+  `summarizeStaffing()`. Weekly hours = staff × hours per shift × shifts per
+  week; FTE = weekly hours ÷ 48. Never accept typed FTE or reimplement the
+  formula in components. Plan state stores only manually included department
+  ids and per-line staff-count overrides; the admin baseline owns hours, shifts,
+  roles and departments.
+- The HR tab appears in both verticals. The effective department is
+  `room.staffingDepartmentId ?? template.defaultStaffingDepartmentId`; rooms
+  without one are reported as unassigned. Manual inclusion covers departments
+  that do not occupy a planned room (HR, finance, IT and similar).
+- Site capacity is calculated in `src/lib/planner/site.ts`. The government
+  allowance is entered as the permitted number of ground and upper floors
+  (`site.allowedFloorCount`); the government total building area is derived as
+  Foot Print area × that count. Do not add a direct allowance-area input. The
+  future-extension allowance is a percentage of one floor's Foot Print
+  (`footprintAreaSqm`), not of the government total building area. Parking and
+  basement floors are excluded from the government building allowance and are
+  checked against the full land area; ground and upper floors are checked
+  against the Foot Print and deducted from the allowance. Use the summary fields
+  rather than recalculating, and keep the user-facing term "Foot Print".
+- Basement floor room categories are defined in
+  `src/lib/planner/floor-rules.ts`. Hospital basements accept support &
+  logistics, administrative & staff and plant & engineering rooms; hotel
+  basements accept back-of-house, housekeeping & laundry, administrative &
+  staff and engineering & plant rooms. Parking floors accept no rooms. Keep
+  non-room areas available on every floor and enforce the same rule when a saved
+  floor changes type.
+- Oxygen storage placement is room-specific and enforced by
+  `isRoomTemplateAllowedOnFloor()` in `src/lib/planner/floor-rules.ts`, using
+  the rules in `src/lib/planner/oxygen-storage.ts`. Medical gas cylinder storage
+  (`medical-gas-storage`) is allowed on ground and basement floors. The oxygen
+  tank template (`oxygen-bulk-storage`) opens a volume prompt before it is
+  added: under 5,000 L is portable (ground or basement), exactly 5,000 L is a
+  fixed ground-floor tank, and above 5,000 L must be added to the external site
+  compound. The prompt stores `oxygenTankVolumeL`; the room settings can change
+  it and warn when the current floor or indoor template is no longer valid.
+- The external oxygen compound is stored as `site.externalOxygenTank`
+  (`volumeL`, `areaSqm`). Its area is included in total building area but is not
+  deducted from the government allowance and is not part of interior
+  unallocated area. Its equipment comes from `EXTERNAL_OXYGEN_TANK_SETUP` and is
+  included in the building summary and bill of materials by
+  `calculateBuildingSummary()` and `calculateBillOfMaterials()`.
+- Non-room area lines store absolute `areaSqm`, not a percentage. Entering m²
+  and deriving the share of the layout area is intentional: changing the layout
+  area must not change an entered area. `calculateFloorNonRoomSummary()` derives
+  the percentages and the suggested layout area (net room area + defined
+  non-room area). Storage version 14 converts older percentage lines using the
+  layout area, falling back to net room area; if both are zero, the legacy
+  percentage is retained until a layout area is set. Version 14 also converts
+  the old direct government allowance area to an allowed floor count using the
+  Foot Print area, and normalises the oxygen tank volume and external oxygen
+  compound fields.
 - The planners are illustrative. Do not present costs, utilities, recommended
   setups, room sizes or design requirements as procurement, clinical or design
   guidance. Unit prices carry `priceConfidence`; the current baseline is mostly
@@ -173,7 +236,8 @@ Run lint, type-check and build before considering a change finished.
 2. Add or reuse a setup in the vertical's `setups.ts` using
    `q("asset-id", quantity)`; use `mergeSetups()` for composite hotel setups.
 3. Add the room template to `rooms.ts` with the correct category, area, beds,
-   utilities and `recommendedSetup`.
+   utilities and `recommendedSetup`, then map it to one HR department in
+   `src/lib/staffing-data/room-map.ts`.
 4. Add one row for every new hospital room to
    `prisma/data/ihfg-room-map.csv`; use `unmapped` with the template area when no
    defensible RDS match exists.
@@ -224,6 +288,26 @@ Run lint, type-check and build before considering a change finished.
 
 - `/planner` and `/planner/hotels` render and the header/footer links work.
 - Adding a room places it on the chosen floor and resets the dropdown.
+- The sticky **You are here** card follows the floor and room in view, its floor
+  and room pickers jump to the target, previous/next floor stop at the ends, and
+  scrolling or focusing a room updates the breadcrumb without hiding the target
+  under the card.
+- Basement floors offer only their allowed room categories; a floor-type change
+  is blocked while it contains incompatible rooms, and older saved basements
+  with incompatible rooms show a warning.
+- Oxygen storage is asked for its tank volume before it is added. Cylinder
+  storage and portable tanks (under 5,000 L) appear on ground and basement
+  floors; a fixed 5,000 L tank appears only on the ground floor; above 5,000 L
+  adds an external compound instead of a room. The external compound area counts
+  in total building area but not the government allowance, and its assets appear
+  in the bill of materials.
+- Site & building limits accepts the permitted number of ground + upper floors
+  and calculates the government total building area as Foot Print area × floors;
+  parking and basement remain excluded and the extension remains a share of one
+  floor's Foot Print.
+- Non-room lines accept m² and show the automatically calculated percentage;
+  changing the layout area keeps the entered areas fixed, and the suggested
+  layout equals net room area plus defined non-room area.
 - Only compatible assets appear in a room’s picker, grouped in the vertical’s
   five categories.
 - Quantities, room totals, building summary and bill of materials agree.
@@ -232,6 +316,14 @@ Run lint, type-check and build before considering a change finished.
   target and an unverified label. Areas below the minimum warn; areas above the
   target are informational only. The hotel planner shows no design block and no
   Design summary tab.
+- Both planners show an HR tab with medical/non-medical totals (hospital),
+  department and role groups, line breakdowns and the 48-hour FTE explanation.
+  The room settings selector changes the department; manually included
+  departments appear; unassigned rooms are reported; changing a staff count
+  updates hours and FTE immediately, and reset restores the admin baseline.
+- Admin **Staffing departments**, **HR roles** and **Department staffing**
+  create, edit and delete records; rooms expose the default staffing department;
+  deleting a department leaves no dangling role ids or room defaults.
 - Reloading restores the saved building; Reset clears it. The two planners keep
   separate saved plans.
 - Load example replaces the building after confirmation.

@@ -1,8 +1,14 @@
 "use client";
 
 import type { PlannerLookups } from "@/lib/planner";
+import { getOxygenStorageRule } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
-import type { PlacedRoom, PlannerCatalog, RoomTemplate } from "@/lib/types";
+import type {
+  FloorKind,
+  PlacedRoom,
+  PlannerCatalog,
+  RoomTemplate,
+} from "@/lib/types";
 
 import type { BuildingPlanActions } from "../hooks/use-building-plan";
 import { useRoomViewModel } from "../hooks/use-room-view-model";
@@ -19,6 +25,7 @@ import { RoomUtilities } from "./room-utilities";
 type RoomCardProps = {
   room: PlacedRoom;
   template: RoomTemplate;
+  floorKind: FloorKind;
   catalog: PlannerCatalog;
   lookups: PlannerLookups;
   actions: BuildingPlanActions;
@@ -30,6 +37,7 @@ type RoomCardProps = {
 export function RoomCard({
   room,
   template,
+  floorKind,
   catalog,
   lookups,
   actions,
@@ -39,11 +47,27 @@ export function RoomCard({
 }: RoomCardProps) {
   const view = useRoomViewModel({ room, template, catalog, lookups });
   const showServices = catalog.vertical === "healthcare";
+  const oxygenRule = getOxygenStorageRule(
+    template.id,
+    room.oxygenTankVolumeL,
+  );
+  const oxygenPlacement = oxygenRule
+    ? {
+        label: oxygenRule.label,
+        variant: !oxygenRule.allowedFloorKinds.includes(floorKind)
+          ? ("crit" as const)
+          : oxygenRule.placement === "unset"
+            ? ("warn" as const)
+            : ("neutral" as const),
+      }
+    : undefined;
 
   return (
     <article
       id={`room-${room.id}`}
-      className="flex h-full scroll-mt-32 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm"
+      data-planner-room={room.id}
+      data-planner-room-floor={room.floorId}
+      className="flex h-full scroll-mt-64 flex-col rounded-2xl border border-border bg-card p-4 shadow-sm"
     >
       <RoomHeader
         room={room}
@@ -59,6 +83,7 @@ export function RoomCard({
         areaSqm={room.areaSqm}
         serviceCount={view.service.count}
         showServices={showServices}
+        oxygenPlacement={oxygenPlacement}
         areaAssessment={
           catalog.vertical === "healthcare" ? view.design.area : undefined
         }
@@ -68,7 +93,15 @@ export function RoomCard({
           <RoomSettings
             room={room}
             template={template}
+            floorKind={floorKind}
             onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
+            onChangeOxygenTankVolume={(volumeL) =>
+              actions.setOxygenTankVolume(room.id, volumeL)
+            }
+            staffingDepartments={catalog.staffingDepartments}
+            onChangeStaffingDepartment={(departmentId) =>
+              actions.setStaffingDepartment(room.id, departmentId)
+            }
             areaAssessment={
               catalog.vertical === "healthcare" ? view.design.area : undefined
             }

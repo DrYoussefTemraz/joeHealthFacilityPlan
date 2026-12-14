@@ -1476,7 +1476,8 @@ export const roomTemplates: RoomTemplate[] = [
     id: "medical-gas-storage",
     name: "Medical gas storage",
     category: "plant-engineering",
-    description: "Medical gas cylinder storage and manifold room.",
+    description:
+      "Medical gas cylinder storage and manifold room. Ground or basement only.",
     defaultAreaSqm: 25,
     patientBeds: 0,
     utilities: ["emergency-power", "data", "oxygen", "nitrous-oxide"],
@@ -1571,9 +1572,10 @@ export const roomTemplates: RoomTemplate[] = [
   },
   {
     id: "oxygen-bulk-storage",
-    name: "Oxygen bulk storage",
+    name: "Oxygen tank storage",
     category: "plant-engineering",
-    description: "Liquid oxygen bulk tank and vaporiser compound.",
+    description:
+      "Indoor liquid oxygen tank. Enter the tank volume to apply the placement rule: portable under 5,000 L, fixed at 5,000 L, external above 5,000 L.",
     defaultAreaSqm: 30,
     patientBeds: 0,
     utilities: ["emergency-power", "data", "oxygen"],

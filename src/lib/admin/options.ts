@@ -9,8 +9,23 @@ import {
   projectCategoryLabels,
   projectPhaseLabels,
   roomCategoryLabels,
+  staffDisciplineLabels,
+  staffEmploymentTypeLabels,
+  staffingDepartmentTypeLabels,
+  staffTypeLabels,
   zoneConditionLabels,
 } from "@/components/labels";
+import {
+  HEALTHCARE_DEPARTMENT_TYPES,
+  HEALTHCARE_MEDICAL_DISCIPLINES,
+  HEALTHCARE_NON_MEDICAL_DISCIPLINES,
+  HOSPITALITY_DEPARTMENT_TYPES,
+  HOSPITALITY_DISCIPLINES,
+  STAFF_DISCIPLINES,
+  STAFF_EMPLOYMENT_TYPES,
+  STAFF_TYPES,
+  STAFFING_DEPARTMENT_TYPES,
+} from "@/lib/staffing-data/constants";
 import {
   getAssetCategoryOrder,
   getRoomCategoryOrder,
@@ -26,6 +41,10 @@ import type {
   ProjectCategory,
   ProjectPhase,
   RoomCategory,
+  StaffDiscipline,
+  StaffEmploymentType,
+  StaffingDepartmentType,
+  StaffType,
   ZoneCondition,
 } from "@/lib/types";
 
@@ -153,6 +172,55 @@ export const areaConfidenceLabels: Record<string, string> = {
 export const areaConfidenceOptions: AdminOption[] = Object.entries(
   areaConfidenceLabels,
 ).map(([value, label]) => ({ value, label }));
+
+/* HR staffing */
+
+export const staffTypeOptions = toOptions<StaffType>(
+  STAFF_TYPES,
+  staffTypeLabels,
+);
+
+export const staffDisciplineOptions = toOptions<StaffDiscipline>(
+  STAFF_DISCIPLINES,
+  staffDisciplineLabels,
+);
+
+export const staffingDepartmentTypeOptions = toOptions<StaffingDepartmentType>(
+  STAFFING_DEPARTMENT_TYPES,
+  staffingDepartmentTypeLabels,
+);
+
+export const staffEmploymentTypeOptions = toOptions<StaffEmploymentType>(
+  STAFF_EMPLOYMENT_TYPES,
+  staffEmploymentTypeLabels,
+);
+
+export function getStaffDisciplineOptionsForVertical(
+  vertical: string,
+): AdminOption[] {
+  if (vertical === "hospitality") {
+    return toOptions<StaffDiscipline>(
+      HOSPITALITY_DISCIPLINES,
+      staffDisciplineLabels,
+    );
+  }
+
+  return toOptions<StaffDiscipline>(
+    [...HEALTHCARE_MEDICAL_DISCIPLINES, ...HEALTHCARE_NON_MEDICAL_DISCIPLINES],
+    staffDisciplineLabels,
+  );
+}
+
+export function getStaffingDepartmentTypeOptionsForVertical(
+  vertical: string,
+): AdminOption[] {
+  return toOptions<StaffingDepartmentType>(
+    vertical === "hospitality"
+      ? HOSPITALITY_DEPARTMENT_TYPES
+      : HEALTHCARE_DEPARTMENT_TYPES,
+    staffingDepartmentTypeLabels,
+  );
+}
 
 export const reviewRequestStatusLabels: Record<string, string> = {
   new: "New",

@@ -26,6 +26,10 @@ import type {
   RoomAreaStatus,
   RoomCategory,
   ServicePriceStatus,
+  StaffDiscipline,
+  StaffEmploymentType,
+  StaffingDepartmentType,
+  StaffType,
   ZoneCondition,
 } from "@/lib/types";
 
@@ -185,6 +189,59 @@ export const assetPriorityVariants: Record<AssetPriority, BadgeVariant> = {
 export const plannerVerticalLabels: Record<PlannerVertical, string> = {
   healthcare: "Hospital planner",
   hospitality: "Hotel planner",
+};
+
+/* HR staffing labels */
+
+export const staffTypeLabels: Record<StaffType, string> = {
+  medical: "Medical",
+  "non-medical": "Non-medical",
+};
+
+export const staffDisciplineLabels: Record<StaffDiscipline, string> = {
+  physician: "Physicians",
+  nurse: "Nurses",
+  dentist: "Dentists",
+  pharmacist: "Pharmacists",
+  therapist: "Therapists",
+  "medical-technician": "Medical technicians",
+  administration: "Administration",
+  support: "Support services",
+  "front-office": "Front office",
+  housekeeping: "Housekeeping",
+  "food-beverage": "Food & beverage",
+  kitchen: "Kitchen",
+  engineering: "Engineering",
+  security: "Security",
+  "spa-recreation": "Spa & recreation",
+  "sales-marketing": "Sales & marketing",
+  finance: "Finance",
+  "human-resources": "Human resources",
+  "information-technology": "Information technology",
+  purchasing: "Purchasing & stores",
+};
+
+export const staffingDepartmentTypeLabels: Record<
+  StaffingDepartmentType,
+  string
+> = {
+  clinical: "Clinical",
+  diagnostic: "Diagnostic",
+  support: "Support",
+  administrative: "Administrative",
+  "rooms-division": "Rooms division",
+  "food-beverage": "Food & beverage",
+  operations: "Operations",
+  wellness: "Wellness",
+  property: "Property",
+};
+
+export const staffEmploymentTypeLabels: Record<
+  StaffEmploymentType,
+  string
+> = {
+  "full-time": "Full-time",
+  "part-time": "Part-time",
 };
 
 export const assetInstallationLabels: Record<AssetInstallation, string> = {

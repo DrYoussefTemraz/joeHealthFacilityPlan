@@ -9,6 +9,10 @@ import {
 } from "../src/lib/planner-data";
 import { ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT } from "../src/lib/planner-data/service-room-map";
 import {
+  assertValidStaffingCatalog,
+  ROOM_STAFFING_DEPARTMENT,
+} from "../src/lib/staffing-data";
+import {
   INFECTION_CONTROL_CATEGORY_MAX_MEASURES,
   INFECTION_CONTROL_CATEGORY_MIN_MEASURES,
   INFECTION_CONTROL_HIGH_RISK_MAX_OVERRIDES,
@@ -1870,6 +1874,17 @@ async function seedCatalog() {
         );
       }
     }
+
+    assertValidStaffingCatalog(
+      {
+        vertical: catalog.vertical,
+        departments: catalog.staffingDepartments,
+        roles: catalog.staffRoles,
+        lines: catalog.staffingLines,
+      },
+      catalog.roomTemplates,
+      ROOM_STAFFING_DEPARTMENT,
+    );
   }
 
   await prisma.$transaction(
@@ -1947,6 +1962,8 @@ async function seedCatalog() {
               utilities: room.utilities,
               defaultServiceDepartmentCode:
                 ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT[room.id] || null,
+              defaultStaffingDepartmentId:
+                ROOM_STAFFING_DEPARTMENT[room.id] || null,
               sortOrder: index,
             };
           }),
@@ -1993,6 +2010,90 @@ async function seedCatalog() {
                 })),
               },
             },
+          });
+        }
+      }
+
+      // Staffing is admin-owned baseline data. Authored departments and roles
+      // are only inserted when their id (or vertical/name) is missing so admin
+      // edits survive a re-seed. Starter shift lines are inserted only when
+      // that vertical has no lines yet, for the same reason.
+      for (const catalog of catalogs) {
+        await tx.staffingDepartment.createMany({
+          data: catalog.staffingDepartments.map((department) => ({
+            id: department.id,
+            vertical: department.vertical,
+            name: department.name,
+            departmentType: department.departmentType,
+            description: department.description ?? null,
+            sortOrder: department.sortOrder,
+          })),
+          skipDuplicates: true,
+        });
+
+        await tx.staffRole.createMany({
+          data: catalog.staffRoles.map((role) => ({
+            id: role.id,
+            vertical: role.vertical,
+            staffType: role.staffType,
+            discipline: role.discipline,
+            name: role.name,
+            grade: role.grade ?? null,
+            description: role.description ?? null,
+            departmentIds: role.departmentIds,
+            sortOrder: role.sortOrder,
+          })),
+          skipDuplicates: true,
+        });
+
+        const existingLineCount = await tx.staffingLine.count({
+          where: { vertical: catalog.vertical },
+        });
+
+        if (existingLineCount === 0) {
+          // An admin may have deleted an authored department or role and
+          // re-created one with the same name but a different id, so the
+          // authored id is skipped by the unique name. Insert only starter
+          // lines whose department and role still exist and are compatible.
+          const [existingDepartments, existingRoles] = await Promise.all([
+            tx.staffingDepartment.findMany({
+              where: { vertical: catalog.vertical },
+              select: { id: true },
+            }),
+            tx.staffRole.findMany({
+              where: { vertical: catalog.vertical },
+              select: { id: true, departmentIds: true },
+            }),
+          ]);
+          const departmentIds = new Set(
+            existingDepartments.map((department) => department.id),
+          );
+          const rolesById = new Map(
+            existingRoles.map((role) => [role.id, role]),
+          );
+
+          const starterLines = catalog.staffingLines.filter((line) => {
+            const role = rolesById.get(line.roleId);
+            return (
+              departmentIds.has(line.departmentId) &&
+              role?.departmentIds.includes(line.departmentId)
+            );
+          });
+
+          await tx.staffingLine.createMany({
+            data: starterLines.map((line) => ({
+              id: line.id,
+              vertical: line.vertical,
+              departmentId: line.departmentId,
+              roleId: line.roleId,
+              shiftLabel: line.shiftLabel,
+              employmentType: line.employmentType,
+              staffCount: line.staffCount,
+              hoursPerShift: line.hoursPerShift,
+              shiftsPerWeek: line.shiftsPerWeek,
+              notes: line.notes ?? null,
+              sortOrder: line.sortOrder,
+            })),
           });
         }
       }
@@ -2060,6 +2161,9 @@ async function main() {
     infectionControlSources,
     designRequirements,
     designRequirementSources,
+    staffingDepartments,
+    staffRoles,
+    staffingLines,
   ] = await Promise.all([
     prisma.facility.count(),
     prisma.zone.count(),
@@ -2075,6 +2179,9 @@ async function main() {
     prisma.infectionControlSource.count(),
     prisma.designRequirement.count(),
     prisma.designRequirementSource.count(),
+    prisma.staffingDepartment.count(),
+    prisma.staffRole.count(),
+    prisma.staffingLine.count(),
   ]);
 
   console.log("Seed complete", {
@@ -2088,6 +2195,9 @@ async function main() {
     infectionControlSources,
     designRequirements,
     designRequirementSources,
+    staffingDepartments,
+    staffRoles,
+    staffingLines,
     priceConfidence: Object.fromEntries(
       priceGroups.map((group) => [
         group.priceConfidence,

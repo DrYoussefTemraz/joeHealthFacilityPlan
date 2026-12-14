@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { formatArea } from "@/lib/format";
-import { calculateFloorNonRoomSummary } from "@/lib/planner";
+import {
+  calculateFloorNonRoomSummary,
+  getNonRoomAreaSqm,
+} from "@/lib/planner";
 import type {
   Floor,
   NonRoomAreaLinePatch,
@@ -52,6 +55,10 @@ function formatPercentValue(value: number): string {
   }).format(value)}%`;
 }
 
+function formatPercentOrDash(value: number | null): string {
+  return value === null ? "—" : formatPercentValue(value);
+}
+
 function formatAreaOrDash(value: number | null): string {
   return value === null ? "—" : formatArea(value);
 }
@@ -83,12 +90,12 @@ export function FloorNonRoomAreas({
   const canEstimate = suggestedGrossAreaSqm !== null;
 
   const status =
-    totalPercent > 100
+    totalPercent !== null && totalPercent > 100
       ? {
           variant: "crit" as const,
           label: "Over 100%",
           detail:
-            "Non-room total exceeds 100% of the floor's layout area.",
+            "Defined non-room area exceeds the floor's layout area.",
         }
       : !isLayoutConfigured
         ? {
@@ -97,7 +104,7 @@ export function FloorNonRoomAreas({
             detail:
               netRoomAreaSqm > 0
                 ? "Enter the floor layout area, use the room area, or use the suggested layout area."
-                : "Enter the floor layout area or add rooms to estimate it.",
+                : "Enter the floor layout area or add rooms or non-room areas to estimate it.",
           }
         : overAllocatedAreaSqm > 0.5
           ? {
@@ -109,36 +116,35 @@ export function FloorNonRoomAreas({
             }
           : actualUnallocatedAreaSqm !== null &&
               actualUnallocatedAreaSqm <= 0.5 &&
-              definedAreaSqm !== null &&
               definedAreaSqm > 0.5
             ? {
                 variant: "warn" as const,
                 label: "No unallocated area",
                 detail:
-                  "The layout area is fully occupied by rooms. Increase the floor layout area or reduce the non-room percentages.",
+                  "The layout area is fully occupied by rooms. Increase the floor layout area or reduce the non-room areas.",
               }
-          : differenceAreaSqm !== null && differenceAreaSqm > 0.5
-            ? {
-                variant: "warn" as const,
-                label: "Breakdown exceeds unallocated",
-                detail: `Defined non-room area is ${formatArea(
-                  differenceAreaSqm,
-                )} above the actual unallocated area.`,
-              }
-            : differenceAreaSqm !== null && differenceAreaSqm < -0.5
+            : differenceAreaSqm !== null && differenceAreaSqm > 0.5
               ? {
-                  variant: "neutral" as const,
-                  label: "Unassigned area",
-                  detail: `${formatArea(
-                    Math.abs(differenceAreaSqm),
-                  )} of unallocated area is not assigned to a non-room type.`,
+                  variant: "warn" as const,
+                  label: "Breakdown exceeds unallocated",
+                  detail: `Defined non-room area is ${formatArea(
+                    differenceAreaSqm,
+                  )} above the actual unallocated area.`,
                 }
-              : {
-                  variant: "good" as const,
-                  label: "Breakdown matches",
-                  detail:
-                    "Defined non-room area matches the unallocated area.",
-                };
+              : differenceAreaSqm !== null && differenceAreaSqm < -0.5
+                ? {
+                    variant: "neutral" as const,
+                    label: "Unassigned area",
+                    detail: `${formatArea(
+                      Math.abs(differenceAreaSqm),
+                    )} of unallocated area is not assigned to a non-room type.`,
+                  }
+                : {
+                    variant: "good" as const,
+                    label: "Breakdown matches",
+                    detail:
+                      "Defined non-room area matches the unallocated area.",
+                  };
 
   const detailClass =
     status.variant === "crit"
@@ -157,7 +163,8 @@ export function FloorNonRoomAreas({
             </GlossaryTerm>
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Percentages are of this floor&apos;s layout area.
+            Enter each area in m². Its percentage of the layout area is
+            calculated automatically.
           </p>
         </div>
         <Badge variant={status.variant}>{status.label}</Badge>
@@ -166,11 +173,10 @@ export function FloorNonRoomAreas({
       {!isLayoutConfigured ? (
         <div className="mt-3 rounded-lg border border-warn/30 bg-warn-soft p-3 text-xs">
           <p className="font-medium text-foreground">
-            Set the floor layout area to calculate non-room areas.
+            Set the floor layout area to calculate non-room percentages.
           </p>
           <p className="mt-0.5 text-muted-foreground">
-            Percentages are saved; square-metre values appear once a layout
-            area is set.
+            Areas are saved; percentages appear once a layout area is set.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {netRoomAreaSqm > 0 ? (
@@ -203,62 +209,68 @@ export function FloorNonRoomAreas({
         <div className="mt-3 space-y-2">
           <div className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] gap-2 text-[11px] font-medium text-muted-foreground sm:grid">
             <span>Type</span>
-            <span>% of layout</span>
-            <span className="text-right">Area</span>
+            <span>Area (m²)</span>
+            <span className="text-right">% of layout</span>
             <span />
           </div>
-          {lines.map((line) => (
-            <div
-              key={line.id}
-              className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] sm:items-center"
-            >
-              <Input
-                value={line.label}
-                onChange={(event) =>
-                  onUpdate(line.id, {
-                    label: event.currentTarget.value,
-                  })
-                }
-                className="py-1.5 text-xs"
-                aria-label="Non-room area type"
-                placeholder="e.g. Corridors"
-              />
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                step={0.5}
-                inputMode="decimal"
-                value={line.percentOfGross}
-                onChange={(event) =>
-                  onUpdate(line.id, {
-                    percentOfGross: Math.min(
-                      100,
-                      toNonNegativeNumber(event.currentTarget.value),
-                    ),
-                  })
-                }
-                className="py-1.5 text-xs"
-                aria-label={`Percentage for ${line.label || "non-room area"}`}
-              />
-              <span className="text-xs tabular-nums text-muted-foreground sm:text-right">
-                {formatAreaOrDash(
-                  isLayoutConfigured
-                    ? (floor.grossAreaSqm * line.percentOfGross) / 100
-                    : null,
-                )}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-self-start sm:justify-self-end"
-                onClick={() => onRemove(line.id)}
-                aria-label={`Remove ${line.label || "non-room area"}`}
+          {lines.map((line) => {
+            const lineAreaSqm = getNonRoomAreaSqm(
+              line,
+              floor.grossAreaSqm,
+            );
+
+            return (
+              <div
+                key={line.id}
+                className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] sm:items-center"
               >
-                ×
-              </Button>
-            </div>
-          ))}
+                <Input
+                  value={line.label}
+                  onChange={(event) =>
+                    onUpdate(line.id, {
+                      label: event.currentTarget.value,
+                    })
+                  }
+                  className="py-1.5 text-xs"
+                  aria-label="Non-room area type"
+                  placeholder="e.g. Corridors"
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  inputMode="decimal"
+                  value={lineAreaSqm}
+                  onChange={(event) =>
+                    onUpdate(line.id, {
+                      areaSqm: toNonNegativeNumber(
+                        event.currentTarget.value,
+                      ),
+                      legacyPercentOfGross: undefined,
+                    })
+                  }
+                  className="py-1.5 text-xs"
+                  aria-label={`Area in square metres for ${line.label || "non-room area"}`}
+                />
+                <span className="text-xs tabular-nums text-muted-foreground sm:text-right">
+                  {isLayoutConfigured
+                    ? formatPercentValue(
+                        (lineAreaSqm / floor.grossAreaSqm) * 100,
+                      )
+                    : "—"}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="justify-self-start sm:justify-self-end"
+                  onClick={() => onRemove(line.id)}
+                  aria-label={`Remove ${line.label || "non-room area"}`}
+                >
+                  ×
+                </Button>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -286,9 +298,9 @@ export function FloorNonRoomAreas({
         <span className="text-xs text-muted-foreground">
           Total:{" "}
           <span className="font-semibold text-foreground">
-            {formatPercentValue(totalPercent)}
+            {formatArea(definedAreaSqm)}
           </span>{" "}
-          · {formatAreaOrDash(definedAreaSqm)}
+          · {formatPercentOrDash(totalPercent)}
         </span>
       </div>
 
@@ -301,9 +313,7 @@ export function FloorNonRoomAreas({
           </p>
           <p className="mt-0.5 font-semibold tabular-nums text-foreground">
             {formatAreaOrDash(actualUnallocatedAreaSqm)} ·{" "}
-            {actualNonRoomPercent === null
-              ? "—"
-              : formatPercentValue(actualNonRoomPercent)}
+            {formatPercentOrDash(actualNonRoomPercent)}
           </p>
         </div>
         <div>
@@ -313,8 +323,8 @@ export function FloorNonRoomAreas({
             </GlossaryTerm>
           </p>
           <p className="mt-0.5 font-semibold tabular-nums text-foreground">
-            {formatAreaOrDash(definedAreaSqm)} ·{" "}
-            {formatPercentValue(totalPercent)}
+            {formatArea(definedAreaSqm)} ·{" "}
+            {formatPercentOrDash(totalPercent)}
           </p>
         </div>
         <div>

@@ -43,8 +43,8 @@ Open http://localhost:3000.
 | `/`                     | Hero and portfolio stats, planning capabilities, facility cards, capital roadmap grouped by phase, CTA |
 | `/facilities`           | Every facility as a card, plus a portfolio comparison table                    |
 | `/facilities/[slug]`    | One facility: key metrics, capital program with progress, functional zones, service lines |
-| `/planner`              | Virtual hospital building planner: add rooms floor by floor, equip them, review utilities, totals and bill of materials |
-| `/planner/hotels`       | Virtual hotel building planner: the same flow with guest rooms, suites, front-of-house and back-of-house spaces |
+| `/planner`              | Virtual hospital building planner: add rooms floor by floor, equip them, review utilities, staffing, totals and bill of materials |
+| `/planner/hotels`       | Virtual hotel building planner: the same flow with guest rooms, suites, front-of-house and back-of-house spaces, plus hotel staffing |
 | `/contact`              | Planning office details and a placeholder request form                        |
 
 ## Project structure
@@ -78,14 +78,17 @@ src/
       building-reducer.ts         Pure reducer for rooms, floors and placed assets
       planner-shell.tsx           Shared page frame for both planner verticals
       planner-switcher.tsx        Tabs linking the hospital and hotel planners
+      planner-location-card.tsx   Sticky "You are here" floor and room navigator
       floor-card.tsx              Floor section and grouped add-room dropdown
       room-card.tsx               Room header, item lists and quantity controls
       room-infection-control.tsx  Collapsible IPC measures and citations in a room card
       room-design-requirements.tsx  Collapsible iHFG room design requirements and area status
+      room-settings.tsx           Room area and staffing-department settings
       asset-picker.tsx            Searchable, category-grouped compatible-item picker
       planner-summary.tsx         Totals, category breakdown and utility requirements
       infection-control-summary-card.tsx  IPC coverage tab content
       design-requirements-summary-card.tsx  Design coverage tab content
+      staffing-summary-card.tsx   HR tab: departments, roles, FTE and line overrides
       bill-of-materials.tsx       Aggregated quantity and cost table
   lib/
     types.ts                      Domain types (Facility, Zone, CapitalProject, planner, ...)
@@ -98,7 +101,18 @@ src/
     planner.ts                    Barrel for the pure planner helpers
     planner/infection-control.ts  IPC baseline/override resolution and summary
     planner/design-requirements.ts  iHFG requirement resolution, area status and summary
+    planner/staffing.ts           HR department, role and FTE summary from the plan
     planner-verticals.ts          Page copy, storage keys and defaults per vertical
+    staffing-data/
+      constants.ts                Full-time week, allowed types and disciplines
+      healthcare-departments.ts   Curated hospital HR departments
+      healthcare-roles.ts         Hospital medical and non-medical roles
+      healthcare-lines.ts         Illustrative hospital starter shift lines
+      hospitality-departments.ts  Curated hotel HR departments
+      hospitality-roles.ts        Standard hotel org-chart roles
+      hospitality-lines.ts        Illustrative hotel starter shift lines
+      room-map.ts                 Room template -> HR department mapping
+      validation.ts               Catalog validation and the shared FTE helper
     planner-data/
       index.ts                    Combines the healthcare catalog and re-exports the hotel catalog
       rooms.ts                    Room templates and recommended-setup references
@@ -147,7 +161,8 @@ scripts/
 - **`CapitalProject`** — one project in the roadmap: category, phase, budget,
   start and target year, progress.
 - **`RoomTemplate`** — a planner room type in one vertical: category, default
-  area, patient beds, required utilities and a recommended asset setup.
+  area, patient beds, required utilities, a recommended asset setup and optional
+  default service and HR department references.
 - **`AssetTemplate`** — one of five planner item groups with a unit cost,
   utilities, compatible room categories and installation type. The groups are
   `device`, `equipment`, `medical-furniture`, `non-medical-furniture` and
@@ -155,9 +170,16 @@ scripts/
   `public-furniture` and `machine` for hotels.
 - **`BuildingPreset`** — an example floor plan with rooms and optional asset
   overrides, scoped to one vertical.
-- **`BuildingPlan`** — the client-side plan: named floors, placed rooms and
-  quantities of placed assets. It is serialisable so it can be persisted to an
-  API later.
+- **`StaffingDepartment`** — a curated HR org unit per vertical. It is separate
+  from the service departments used by the service picker.
+- **`StaffRole`** — one medical or non-medical position, its discipline and the
+  departments it can be assigned to.
+- **`StaffingLine`** — one shift pattern for a department and role: shift label,
+  employment type, staff count, hours per shift and shifts per week. FTE is
+  derived from these values, never typed.
+- **`BuildingPlan`** — the client-side plan: named floors, placed rooms,
+  quantities of placed assets and staffing overrides. It is serialisable so it
+  can be persisted to an API later.
 - **`InfectionControlMeasure`** — a cited IPC measure scoped to a room category
   or a specific room template. A room row replaces the category row with the
   same `measureKey`. Sources are stored separately with publisher, year, URL,
@@ -166,9 +188,11 @@ scripts/
 Money is stored in **cents**; areas in **square meters**. The sample portfolio is
 four Texas sites (hospital, surgical center, outpatient clinic, diagnostic
 center) with ten capital projects between them. The planner catalogs contain 133
-hospital room templates with 248 assets, and 70 hotel spaces with 183 assets.
+hospital room templates with 249 assets, and 70 hotel spaces with 183 assets.
 Assets, rooms and presets are scoped by a `vertical` column (`healthcare` or
-`hospitality`) so both planners share the same tables.
+`hospitality`) so both planners share the same tables. The staffing catalog adds
+35 hospital and 14 hotel departments, 128 roles and illustrative starter shift
+lines; every room template maps to one HR department.
 
 ## The data layer
 
@@ -228,6 +252,16 @@ script caches pages, throttles requests and writes `ihfg-import-report.json`.
 Mapped rooms use the RDS `Net Room Area Briefed` value. Unmapped rooms keep the
 template target and are labelled as unverified rather than given an iHFG claim.
 
+Staffing data is separate from services and is stored in `StaffingDepartment`,
+`StaffRole` and `StaffingLine`. `getPlannerCatalog()` returns the three arrays
+for the requested vertical, and the admin dashboard writes them through the
+`staffing-departments`, `staff-roles` and `staffing-lines` entities. The seed
+validates every role's discipline and department applicability, every line's
+department/role pair and every room's HR mapping. Authored departments and roles
+are inserted only when missing, and starter lines only when that vertical has no
+lines, so admin edits survive a re-seed. Departments and roles are scoped by
+vertical; do not mix a hospital department into a hotel role.
+
 ### Local database setup
 
 1. Copy `.env.example` to `.env` and paste the Neon **direct** (non-pooler)
@@ -243,9 +277,11 @@ template target and are labelled as unverified rather than given an iHFG claim.
 
 3. `npm run db:studio` opens Prisma Studio if you want to inspect rows.
 
-The seed is idempotent. It replaces reference data (the catalog and each
-facility's zones and projects), so re-running it is safe while no user-owned
-rows reference those records.
+The seed is idempotent. It replaces reference data (the asset, room and preset
+catalog and each facility's zones and projects), so re-running it is safe while
+no user-owned rows reference those records. Staffing is the exception: authored
+departments and roles are only inserted when missing, and starter shift lines
+are only inserted when a vertical has none, so admin edits are preserved.
 
 ### Schema notes
 
@@ -285,11 +321,26 @@ npm run db:studio
 Open the `ReviewRequest` model. For production, add an authenticated admin page
 or a notification email instead of exposing the table.
 
+## Admin dashboard
+
+`/admin` is a request-time dashboard for reference data and inbox review. It is
+enabled in development and closed in production unless
+`ADMIN_DASHBOARD_OPEN=true`. The **Staffing** group contains three entities:
+**Staffing departments**, **HR roles** and **Department staffing**. Rooms also
+gain a **Default staffing department** field. Edits invalidate the matching
+`planner-catalog-<vertical>` tag.
+
 ## Virtual building planners
 
 `/planner` assembles a hospital floor by floor; `/planner/hotels` does the same
 for a hotel. Both share one interaction model: rooms are added from a grouped
 dropdown, then equipped from exactly five item groups.
+
+A sticky **You are here** card at the top of the Floors section follows the floor
+and room in view. It shows the current location, offers floor and room pickers,
+steps to the previous or next floor and returns to the top of the section. Room
+and floor jump targets carry scroll margins so the card never hides the selected
+card when navigating.
 
 | Vertical | Item groups                                                                 |
 | -------- | --------------------------------------------------------------------------- |
@@ -309,10 +360,37 @@ setup. Asset compatibility is data-driven: every asset lists the room categories
 it belongs in, and `"all"` is reserved for genuinely universal items such as
 waste bins.
 
+Floor layout areas are checked against the Foot Print on ground and upper floors,
+and against the land area on parking and basement floors. Basement floors accept
+only support and logistics, administrative and staff, and plant and engineering
+rooms (plus the equivalent back-of-house, housekeeping, administrative and plant
+categories in the hotel planner). Non-room areas remain available on every
+floor, including parking floors.
+
+The government building allowance is entered as the permitted number of ground
+and upper floors. The planner calculates the government total building area as
+the Foot Print area multiplied by that floor count; parking and basement floors
+do not reduce it.
+
+Oxygen storage has its own placement rules. Medical gas cylinder storage is
+allowed on ground and basement floors. The oxygen tank room opens a volume
+prompt before it is added: tanks under 5,000 L are portable and allowed on ground
+or basement floors, exactly 5,000 L is a fixed ground-floor tank, and tanks above
+5,000 L are added to the external oxygen compound on the land. The room settings
+keep the tank volume editable and warn if a changed volume no longer suits the
+floor. The external compound's area counts towards total building area but is
+not deducted from the government allowance, and its tank and alarm assets are
+included in the bill of materials.
+
+Non-room breakdown lines are entered in square metres. The planner calculates
+each line's percentage of the floor layout area automatically, so changing the
+layout area does not rewrite the entered areas. The suggested layout area is the
+net room area plus the total defined non-room area.
+
 The summary panel totals beds, area, item quantities, estimated asset cost,
 category spend and the building services the plan requires. The bill of materials
-aggregates every placed item across rooms, with quantities, unit costs and
-extended costs.
+aggregates every placed item across rooms and the external oxygen compound, with
+quantities, unit costs and extended costs.
 
 ### Infection control
 
@@ -341,6 +419,44 @@ template target and is labelled unverified. An area above the template target is
 informational only, never a compliance failure. Some iHFG minima are larger than
 the original template area; the seed raises the recommended area for new rooms
 to the minimum, while saved rooms are never rewritten.
+
+### HR staffing
+
+Both planners have an **HR** summary tab. Hospital roles are split into
+**medical** (physicians, nurses, dentists, pharmacists, therapists and medical
+technicians) and **non-medical** (administration, finance, HR, IT, facilities,
+housekeeping, laundry, security, procurement, catering and support). The hotel
+planner uses a standard hotel organisation chart: general administration, front
+office, housekeeping, laundry, food & beverage, kitchen, engineering and
+maintenance, security, spa & recreation, sales & marketing, finance, HR, IT and
+purchasing and stores.
+
+Departments are derived from placed rooms. Every room template maps to one HR
+department, and the room settings can override it for that placed room.
+Departments that do not occupy a planned room (HR, finance, IT and similar) are
+added manually from the HR tab. Each department lists its baseline shift lines
+grouped by role, with the headcount, weekly hours and FTE.
+
+FTE is always calculated, never typed:
+
+```
+weekly hours = staff × hours per shift × shifts per week
+FTE          = weekly hours ÷ 48
+```
+
+For example, 4 staff × 8h × 6 shifts = 192h; 2 staff × 8h × 3 shifts = 48h;
+1 staff × 12h × 2 shifts = 24h; 264h ÷ 48h = **5.5 FTE**. A full-time week is
+48 hours. Headcount counts people; FTE counts contracted hours.
+
+The admin dashboard owns the baseline shift lines. A saved plan can override the
+**staff count per line** only; hours per shift, shifts per week, roles and
+departments stay as the admin defined them. Reset a line, a department or the
+whole plan to return to the baseline. This is contractual workforce planning,
+not payroll or rostering: annual leave, sickness, training and relief staff are
+not modelled.
+
+The tracked data model, decisions and verification notes live in
+`docs/hr-staffing-plan.md`.
 
 ### Persistence and examples
 
@@ -376,6 +492,22 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
    `prisma/data/catalog-assets-sources.csv`.
 7. Verify every recommended asset ID and preset room ID resolves, then run
    `npm run db:seed`, lint, type-check and build.
+
+### Adding staffing data
+
+1. Add the department to `src/lib/staffing-data/healthcare-departments.ts` or
+   `hospitality-departments.ts`. Hotel ids start with `hotel-dept-`.
+2. Add each role to the matching `*-roles.ts` file with its staff type,
+   discipline, grade and applicable department ids. Hotel roles are always
+   non-medical and use `hotel-role-` ids.
+3. Add illustrative starter lines to the matching `*-lines.ts` file. A role can
+   have several lines for different shifts or employment types.
+4. Map every new room template in `src/lib/staffing-data/room-map.ts`. The seed
+   fails if a room has no HR department or a role is not applicable to its
+   department.
+5. Run `npm run db:seed`. Authored rows are inserted only when missing, so
+   existing rows are admin-owned; edit them in the dashboard. To re-insert an
+   authored row, delete it in the dashboard first and seed again.
 
 ### Adding infection-control data
 

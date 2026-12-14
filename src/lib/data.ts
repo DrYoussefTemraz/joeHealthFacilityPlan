@@ -25,6 +25,9 @@ import type {
   ServicePriceStatus,
   ServiceSpecialty,
   ServiceTemplate,
+  StaffingDepartment,
+  StaffingLine,
+  StaffRole,
   Zone,
 } from "./types";
 
@@ -76,6 +79,11 @@ type DesignRequirementRecord = Prisma.DesignRequirementGetPayload<{
   include: { sources: true };
 }>;
 type DesignRequirementSourceRecord = DesignRequirementRecord["sources"][number];
+type StaffingDepartmentRecord = Prisma.StaffingDepartmentGetPayload<
+  Record<string, never>
+>;
+type StaffRoleRecord = Prisma.StaffRoleGetPayload<Record<string, never>>;
+type StaffingLineRecord = Prisma.StaffingLineGetPayload<Record<string, never>>;
 
 const planningCapabilities: PlanningCapability[] = [
   {
@@ -219,10 +227,56 @@ function toRoom(row: RoomRecord): RoomTemplate {
     utilities: row.utilities as RoomTemplate["utilities"],
     defaultServiceDepartmentCode:
       row.defaultServiceDepartmentCode ?? undefined,
+    defaultStaffingDepartmentId:
+      row.defaultStaffingDepartmentId ?? undefined,
     recommendedSetup: row.recommendedSetup.map((asset) => ({
       assetId: asset.assetId,
       quantity: asset.quantity,
     })),
+  };
+}
+
+function toStaffingDepartment(
+  row: StaffingDepartmentRecord,
+): StaffingDepartment {
+  return {
+    id: row.id,
+    vertical: row.vertical as PlannerVertical,
+    name: row.name,
+    departmentType:
+      row.departmentType as StaffingDepartment["departmentType"],
+    description: row.description ?? undefined,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function toStaffRole(row: StaffRoleRecord): StaffRole {
+  return {
+    id: row.id,
+    vertical: row.vertical as PlannerVertical,
+    staffType: row.staffType as StaffRole["staffType"],
+    discipline: row.discipline as StaffRole["discipline"],
+    name: row.name,
+    grade: row.grade ?? undefined,
+    description: row.description ?? undefined,
+    departmentIds: row.departmentIds,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function toStaffingLine(row: StaffingLineRecord): StaffingLine {
+  return {
+    id: row.id,
+    vertical: row.vertical as PlannerVertical,
+    departmentId: row.departmentId,
+    roleId: row.roleId,
+    shiftLabel: row.shiftLabel,
+    employmentType: row.employmentType as StaffingLine["employmentType"],
+    staffCount: row.staffCount,
+    hoursPerShift: row.hoursPerShift,
+    shiftsPerWeek: row.shiftsPerWeek,
+    notes: row.notes ?? undefined,
+    sortOrder: row.sortOrder,
   };
 }
 
@@ -531,6 +585,9 @@ export async function getPlannerCatalog(
     specialtyRows,
     departmentRows,
     serviceCategoryRows,
+    staffingDepartmentRows,
+    staffRoleRows,
+    staffingLineRows,
     infectionControlRows,
     designRequirementRows,
   ] = await Promise.all([
@@ -578,6 +635,18 @@ export async function getPlannerCatalog(
           orderBy: { sortOrder: "asc" },
         })
       : Promise.resolve([] as ServiceCategoryRecord[]),
+    prisma.staffingDepartment.findMany({
+      where,
+      orderBy: { sortOrder: "asc" },
+    }),
+    prisma.staffRole.findMany({
+      where,
+      orderBy: { sortOrder: "asc" },
+    }),
+    prisma.staffingLine.findMany({
+      where,
+      orderBy: [{ departmentId: "asc" }, { sortOrder: "asc" }],
+    }),
     isHealthcare
       ? prisma.infectionControlMeasure.findMany({
           where,
@@ -611,6 +680,9 @@ export async function getPlannerCatalog(
     serviceSpecialties: specialtyRows.map(toServiceSpecialty),
     serviceDepartments: departmentRows.map(toServiceDepartment),
     serviceCategories: serviceCategoryRows.map(toServiceCategory),
+    staffingDepartments: staffingDepartmentRows.map(toStaffingDepartment),
+    staffRoles: staffRoleRows.map(toStaffRole),
+    staffingLines: staffingLineRows.map(toStaffingLine),
     infectionControlMeasures: infectionControlRows.map(
       toInfectionControlMeasure,
     ),

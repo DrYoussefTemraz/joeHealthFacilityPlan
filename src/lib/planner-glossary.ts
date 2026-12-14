@@ -2,27 +2,32 @@ export const plannerGlossary = {
   landArea: {
     label: "Land area",
     definition:
-      "The total site area available to the project, in square metres.",
+      "The total site area available to the project, in square metres. Parking and basement floors may use up to this area without reducing the government building allowance.",
   },
   footprintPercent: {
-    label: "Fingerprint %",
+    label: "Foot Print %",
     definition:
-      "The maximum building footprint allowed by the planning authority, as a percentage of the land area.",
+      "The maximum building Foot Print allowed by the planning authority, as a percentage of the land area.",
   },
   footprintArea: {
-    label: "Fingerprint area",
+    label: "Foot Print area",
     definition:
-      "Land area multiplied by the fingerprint percentage. No single floor layout may exceed this area.",
+      "Land area multiplied by the Foot Print percentage. Ground and upper floor layouts are checked against this area. Parking and basement floors may use the full land area instead and are not deducted from the government allowance.",
+  },
+  allowedFloorCount: {
+    label: "Allowed ground + upper floors",
+    definition:
+      "The number of ground and upper floors permitted by the planning authority. The government total building area is calculated as the Foot Print area multiplied by this count. Parking and basement floors are not included.",
   },
   governmentTotalBuildingArea: {
     label: "Government total building area",
     definition:
-      "The total building area permitted by the planning authority, entered directly in square metres. It is not derived from land area.",
+      "The permitted building area, calculated as the Foot Print area multiplied by the allowed number of ground and upper floors. Parking and basement floor areas do not reduce this allowance.",
   },
   futureExtension: {
     label: "Future extension",
     definition:
-      "Additional building area allowed by the planning authority, calculated as a percentage of the government total building area.",
+      "Additional building area allowed by the planning authority, calculated as a percentage of one floor's Foot Print area.",
   },
   totalAllowedBuildingArea: {
     label: "Total allowed building area",
@@ -32,7 +37,7 @@ export const plannerGlossary = {
   floorLayoutArea: {
     label: "Floor layout area",
     definition:
-      "The whole floor area, including rooms, corridors, stairs, lifts, walls, shafts and MEP spaces. It is checked against the fingerprint area.",
+      "The whole floor area, including rooms, corridors, stairs, lifts, walls, shafts and MEP spaces. Ground and upper floors are checked against the Foot Print area; parking and basement floors are checked against the land area.",
   },
   netRoomArea: {
     label: "Net room area",
@@ -46,12 +51,22 @@ export const plannerGlossary = {
   totalBuildingArea: {
     label: "Total building area",
     definition:
-      "The sum of every floor's layout area, including parking and basements.",
+      "The sum of every floor's layout area, including parking and basements, plus the external oxygen compound area. Only ground and upper floor area is counted against the allowed building area.",
+  },
+  deductibleBuildingArea: {
+    label: "Counted building area",
+    definition:
+      "Ground and upper floor layout area. This is the only area deducted from the government building allowance.",
+  },
+  excludedBuildingArea: {
+    label: "Parking and basement area",
+    definition:
+      "Parking and basement floor layout area. It is not deducted from the government building allowance, and each such floor may use the full land area.",
   },
   remainingBuildingArea: {
     label: "Remaining building area",
     definition:
-      "The part of the total allowed building area that is not yet used by the total building area.",
+      "The part of the total allowed building area that is not yet used by ground and upper floor area.",
   },
   nonRoomAllowance: {
     label: "Non-room allowance",
@@ -61,7 +76,7 @@ export const plannerGlossary = {
   nonRoomBreakdown: {
     label: "Non-room area breakdown",
     definition:
-      "A per-floor list of non-room space types and their percentage of the floor's layout area.",
+      "A per-floor list of non-room space types entered in square metres. Each line's percentage of the floor's layout area is calculated automatically.",
   },
   actualNonRoom: {
     label: "Actual non-room area",
@@ -71,12 +86,12 @@ export const plannerGlossary = {
   suggestedFloorLayoutArea: {
     label: "Suggested floor layout area",
     definition:
-      "Floor layout area estimated from net room area and the non-room breakdown: net ÷ (1 − non-room %).",
+      "Net room area plus the total non-room area entered for the floor.",
   },
   floorType: {
     label: "Floor type",
     definition:
-      "Parking, basement, ground or upper floor. The type is independent of the floor level.",
+      "Parking, basement, ground or upper floor. The type is independent of the floor level. Parking floors accept no rooms; basement floors are limited to support, administrative and plant room categories (or the hotel equivalents). Parking and basement floors are excluded from the government building allowance.",
   },
   floorLevel: {
     label: "Floor level",
@@ -96,6 +111,16 @@ export const plannerGlossary = {
     label: "Setup priority",
     definition:
       "The order in which a room's items should be ready, from P1 Critical to P4 Future. The category priority sets the default; an item priority overrides it.",
+  },
+  oxygenStoragePlacement: {
+    label: "Oxygen storage placement",
+    definition:
+      "Medical gas cylinders and tanks under 5,000 L are allowed on ground or basement floors. A fixed 5,000 L tank is ground-floor only. A tank above 5,000 L must be in the external oxygen compound on the land area.",
+  },
+  externalOxygenCompound: {
+    label: "External oxygen compound",
+    definition:
+      "A fenced land-side compound for a bulk liquid oxygen tank above 5,000 L. Its area is included in total building area but is not deducted from the government building allowance. The tank and alarm assets are included in the bill of materials.",
   },
 } as const;
 

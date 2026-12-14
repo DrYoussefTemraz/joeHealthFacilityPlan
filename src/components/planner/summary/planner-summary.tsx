@@ -6,6 +6,7 @@ import type {
   BuildingSummary,
   ServiceSummary,
   SiteSummary,
+  StaffingSummary,
 } from "@/lib/planner";
 import type {
   DesignRequirementSummary,
@@ -20,12 +21,24 @@ import { GlossaryCard } from "./glossary-card";
 import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
 import { SiteCapacitySummaryCard } from "./site-capacity-summary-card";
+import { StaffingSummaryCard } from "./staffing-summary-card";
 import { UtilitySummaryCard } from "./utility-summary-card";
+
+type PlannerStaffingProps = {
+  summary: StaffingSummary;
+  onIncludeDepartment: (departmentId: string) => void;
+  onRemoveDepartment: (departmentId: string, lineIds: string[]) => void;
+  onSetLineCount: (lineId: string, staffCount: number) => void;
+  onResetLine: (lineId: string) => void;
+  onResetDepartment: (departmentId: string, lineIds: string[]) => void;
+  onResetAll: () => void;
+};
 
 type PlannerSummaryProps = {
   summary: BuildingSummary;
   siteSummary: SiteSummary;
   serviceSummary?: ServiceSummary;
+  staffing?: PlannerStaffingProps;
   infectionControlSummary?: InfectionControlSummary;
   infectionControlDisclaimer?: string;
   designRequirementSummary?: DesignRequirementSummary;
@@ -36,6 +49,7 @@ type SummaryTab =
   | "capacity"
   | "costs"
   | "services"
+  | "hr"
   | "design"
   | "ipc"
   | "glossary";
@@ -44,6 +58,7 @@ export function PlannerSummary({
   summary,
   siteSummary,
   serviceSummary,
+  staffing,
   infectionControlSummary,
   infectionControlDisclaimer = "",
   designRequirementSummary,
@@ -56,6 +71,7 @@ export function PlannerSummary({
     ...(serviceSummary
       ? [{ id: "services" as const, label: "Services" }]
       : []),
+    ...(staffing ? [{ id: "hr" as const, label: "HR" }] : []),
     ...(designRequirementSummary
       ? [{ id: "design" as const, label: "Design" }]
       : []),
@@ -148,6 +164,18 @@ export function PlannerSummary({
 
         {selectedTab === "services" && serviceSummary ? (
           <ServiceSummaryCard summary={serviceSummary} />
+        ) : null}
+
+        {selectedTab === "hr" && staffing ? (
+          <StaffingSummaryCard
+            summary={staffing.summary}
+            onIncludeDepartment={staffing.onIncludeDepartment}
+            onRemoveDepartment={staffing.onRemoveDepartment}
+            onSetLineCount={staffing.onSetLineCount}
+            onResetLine={staffing.onResetLine}
+            onResetDepartment={staffing.onResetDepartment}
+            onResetAll={staffing.onResetAll}
+          />
         ) : null}
 
         {selectedTab === "design" && designRequirementSummary ? (

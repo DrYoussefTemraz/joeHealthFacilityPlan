@@ -19,6 +19,10 @@ import {
   createRoomMap,
   getAssetCategoryOrder,
 } from "./catalog";
+import {
+  EXTERNAL_OXYGEN_TANK_LOCATION_ID,
+  EXTERNAL_OXYGEN_TANK_SETUP,
+} from "./oxygen-storage";
 
 export interface AssetCategoryBreakdown {
   category: AssetCategory;
@@ -203,6 +207,35 @@ export function calculateBuildingSummary(
     }
   }
 
+  if (building.site?.externalOxygenTank) {
+    for (const item of EXTERNAL_OXYGEN_TANK_SETUP) {
+      const asset = assets.get(item.assetId);
+      if (!asset) {
+        continue;
+      }
+
+      assetQuantity += item.quantity;
+      const cost = asset.unitCostCents * item.quantity;
+      assetCostCents += cost;
+
+      const category = categoryTotals.get(asset.category);
+      if (category) {
+        category.quantity += item.quantity;
+        category.costCents += cost;
+      }
+
+      const priority = priorityTotals.get(
+        getCategoryAssetPriority({}, asset.category),
+      );
+      if (priority) {
+        priority.quantity += item.quantity;
+        priority.costCents += cost;
+      }
+
+      asset.utilities.forEach((utility) => utilities.add(utility));
+    }
+  }
+
   return {
     floorCount: building.floors.length,
     roomCount: building.rooms.length,
@@ -255,6 +288,30 @@ export function calculateBillOfMaterials(
           priority,
           quantity: placed.quantity,
           roomIds: new Set([room.id]),
+        });
+      }
+    }
+  }
+
+  if (building.site?.externalOxygenTank) {
+    for (const item of EXTERNAL_OXYGEN_TANK_SETUP) {
+      const asset = assets.get(item.assetId);
+      if (!asset) {
+        continue;
+      }
+
+      const priority = getCategoryAssetPriority({}, asset.category);
+      const key = `${asset.id}:${priority}`;
+      const existing = rows.get(key);
+      if (existing) {
+        existing.quantity += item.quantity;
+        existing.roomIds.add(EXTERNAL_OXYGEN_TANK_LOCATION_ID);
+      } else {
+        rows.set(key, {
+          asset,
+          priority,
+          quantity: item.quantity,
+          roomIds: new Set([EXTERNAL_OXYGEN_TANK_LOCATION_ID]),
         });
       }
     }

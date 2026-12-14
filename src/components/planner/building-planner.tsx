@@ -17,8 +17,10 @@ import {
   createPlannerLookups,
   deriveActionHints,
   getRoomServiceCount,
+  isRoomTemplateAllowedOnFloor,
   summarizeDesignRequirements,
   summarizeInfectionControl,
+  summarizeStaffing,
 } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
@@ -33,7 +35,9 @@ import type {
 import { BillOfMaterials } from "./bill-of-materials";
 import { ActionPlanSection } from "./action-plan/action-plan-section";
 import { FloorCard } from "./floor-card";
+import { useActivePlannerLocation } from "./hooks/use-active-planner-location";
 import { useBuildingPlan } from "./hooks/use-building-plan";
+import { PlannerLocationCard } from "./planner-location-card";
 import { SiteSetup } from "./site/site-setup";
 import { PlannerSummary } from "./summary/planner-summary";
 import { ServiceSchedule } from "./service-schedule";
@@ -77,6 +81,10 @@ export function BuildingPlanner({
     () => calculateServiceSummary(building, catalog),
     [building, catalog],
   );
+  const staffingSummary = useMemo(
+    () => summarizeStaffing(building, catalog),
+    [building, catalog],
+  );
   const serviceSchedule = useMemo(
     () => calculateServiceSchedule(building, catalog),
     [building, catalog],
@@ -107,6 +115,10 @@ export function BuildingPlanner({
   const sortedFloors = useMemo(
     () => [...building.floors].sort((a, b) => a.level - b.level),
     [building.floors],
+  );
+  const { activeLocation, activateLocation } = useActivePlannerLocation(
+    building.floors,
+    building.rooms,
   );
   const matchingRooms = useMemo(() => {
     const query = roomQuery.trim().toLowerCase();
@@ -244,10 +256,51 @@ export function BuildingPlanner({
       site: building.site,
       floors,
       rooms,
+      staffing: { includedDepartmentIds: [], lineStaffCounts: {} },
       actionFlow: building.actionFlow,
     });
     setCollapsedRoomIds(new Set());
     actions.announce(`Loaded ${preset.name}.`);
+  }
+
+  function expandRoom(roomId: string) {
+    setCollapsedRoomIds((current) => {
+      if (!current.has(roomId)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.delete(roomId);
+      return next;
+    });
+  }
+
+  function scrollToPlannerTarget(id: string) {
+    const element = document.getElementById(id);
+    if (!element) {
+      return;
+    }
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    element.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+
+  function navigateToFloor(floorId: string) {
+    activateLocation({ floorId, roomId: null });
+    window.requestAnimationFrame(() =>
+      scrollToPlannerTarget(`floor-${floorId}`),
+    );
+  }
+
+  function navigateToRoom(room: PlacedRoom) {
+    expandRoom(room.id);
+    activateLocation({ floorId: room.floorId, roomId: room.id });
+    window.requestAnimationFrame(() =>
+      scrollToPlannerTarget(`room-${room.id}`),
+    );
   }
 
   function toggleRoomExpanded(roomId: string) {
@@ -436,6 +489,7 @@ export function BuildingPlanner({
         <SiteSetup
           site={building.site}
           summary={siteSummary}
+          catalog={catalog}
           onChange={actions.updateSite}
         />
       </div>
@@ -474,6 +528,14 @@ export function BuildingPlanner({
             </div>
           </div>
 
+          <PlannerLocationCard
+            floors={building.floors}
+            rooms={building.rooms}
+            activeLocation={activeLocation}
+            onNavigateFloor={navigateToFloor}
+            onNavigateRoom={navigateToRoom}
+          />
+
           <div className="rounded-2xl border border-border bg-card p-3">
             <label className="block">
               <span className="sr-only">Find a room</span>
@@ -506,16 +568,7 @@ export function BuildingPlanner({
                       <li key={room.id}>
                         <a
                           href={`#room-${room.id}`}
-                          onClick={() =>
-                            setCollapsedRoomIds((current) => {
-                              if (!current.has(room.id)) {
-                                return current;
-                              }
-                              const next = new Set(current);
-                              next.delete(room.id);
-                              return next;
-                            })
-                          }
+                          onClick={() => expandRoom(room.id)}
                           className="block rounded-lg px-2 py-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                         >
                           <span className="block text-xs font-medium">
@@ -538,34 +591,12 @@ export function BuildingPlanner({
             ) : null}
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {sortedFloors.map((floor) => {
-              const roomCount = building.rooms.filter(
-                (room) => room.floorId === floor.id,
-              ).length;
-              return (
-                <a
-                  key={floor.id}
-                  href={`#floor-${floor.id}`}
-                  className="min-w-36 shrink-0 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <span className="block text-xs font-semibold">
-                    {floor.name}
-                  </span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    {roomCount} {roomCount === 1 ? "room" : "rooms"}
-                    {floor.grossAreaSqm <= 0 ? " · layout unset" : ""}
-                  </span>
-                </a>
-              );
-            })}
-          </div>
-
           {sortedFloors.map((floor) => (
             <div
               key={floor.id}
               id={`floor-${floor.id}`}
-              className="scroll-mt-32"
+              data-planner-floor={floor.id}
+              className="scroll-mt-64"
             >
               <FloorCard
                 floor={floor}
@@ -575,22 +606,34 @@ export function BuildingPlanner({
                 catalog={catalog}
                 lookups={lookups}
                 actions={actions}
+                landAreaSqm={siteSummary.landAreaSqm}
                 footprintAreaSqm={siteSummary.footprintAreaSqm}
                 isFootprintConfigured={siteSummary.isFootprintConfigured}
-                onAddRoom={(templateId) => {
+                onAddRoom={(templateId, oxygenTankVolumeL) => {
                   const template = lookups.roomMap.get(templateId);
-                  if (template) {
-                    const roomId = actions.addRoom(floor.id, template);
-                    if (roomId) {
-                      setCollapsedRoomIds((current) => {
-                        if (!current.has(roomId)) {
-                          return current;
-                        }
-                        const next = new Set(current);
-                        next.delete(roomId);
-                        return next;
-                      });
-                    }
+                  if (!template) {
+                    return;
+                  }
+                  if (
+                    !isRoomTemplateAllowedOnFloor(
+                      template,
+                      floor.kind,
+                      catalog.vertical,
+                      oxygenTankVolumeL,
+                    )
+                  ) {
+                    actions.announce(
+                      `${template.name} is not allowed on ${floor.name} with the selected oxygen tank volume. Choose a permitted floor or change the volume.`,
+                    );
+                    return;
+                  }
+
+                  const roomId = actions.addRoom(floor.id, template, {
+                    oxygenTankVolumeL,
+                  });
+                  if (roomId) {
+                    expandRoom(roomId);
+                    activateLocation({ floorId: floor.id, roomId });
                   }
                 }}
                 onRemoveFloor={() => actions.removeFloor(floor.id)}
@@ -634,7 +677,9 @@ export function BuildingPlanner({
               <span>
                 Plan summary
                 <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                  Capacity, costs, design, IPC and glossary
+                  {catalog.vertical === "healthcare"
+                    ? "Capacity, costs, services, HR, design, IPC and glossary"
+                    : "Capacity, costs, HR and glossary"}
                 </span>
               </span>
               <Icon
@@ -654,6 +699,15 @@ export function BuildingPlanner({
                 serviceSummary={
                   catalog.vertical === "healthcare" ? serviceSummary : undefined
                 }
+                staffing={{
+                  summary: staffingSummary,
+                  onIncludeDepartment: actions.includeStaffingDepartment,
+                  onRemoveDepartment: actions.removeStaffingDepartment,
+                  onSetLineCount: actions.setStaffingLineCount,
+                  onResetLine: actions.resetStaffingLine,
+                  onResetDepartment: actions.resetStaffingDepartment,
+                  onResetAll: actions.resetStaffing,
+                }}
                 infectionControlSummary={infectionControlSummary}
                 infectionControlDisclaimer={
                   plannerVerticals[catalog.vertical].infectionControlDisclaimer

@@ -8,6 +8,7 @@ import { medicalFurnitureAssets } from "./medical-furniture";
 import { nonMedicalFurnitureAssets } from "./non-medical-furniture";
 import { buildingPresets } from "./presets";
 import { roomTemplates } from "./rooms";
+import { healthcareStaffingCatalog } from "@/lib/staffing-data";
 
 export const assetTemplates: AssetTemplate[] = [
   ...deviceAssets,
@@ -29,6 +30,9 @@ export const plannerCatalog: PlannerCatalog = {
   serviceSpecialties: [],
   serviceDepartments: [],
   serviceCategories: [],
+  staffingDepartments: healthcareStaffingCatalog.departments,
+  staffRoles: healthcareStaffingCatalog.roles,
+  staffingLines: healthcareStaffingCatalog.lines,
   // Seeded from `prisma/data/catalog-infection-control*.csv`; the static
   // catalog is only used as seed input.
   infectionControlMeasures: [],

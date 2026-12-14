@@ -79,6 +79,46 @@ function parseMoney(
   return { value: cents };
 }
 
+function parseDecimal(
+  field: AdminField,
+  raw: string,
+): { value: number | null; error?: string } {
+  if (!raw) {
+    return field.required
+      ? { value: null, error: `${field.label} is required.` }
+      : { value: null };
+  }
+
+  if (!DECIMAL_PATTERN.test(raw)) {
+    return {
+      value: null,
+      error: `${field.label} must be a number with up to two decimals.`,
+    };
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isFinite(value)) {
+    return { value: null, error: `${field.label} is out of range.` };
+  }
+
+  if (field.min !== undefined && value < field.min) {
+    return {
+      value: null,
+      error: `${field.label} must be at least ${field.min}.`,
+    };
+  }
+
+  if (field.max !== undefined && value > field.max) {
+    return {
+      value: null,
+      error: `${field.label} must be at most ${field.max}.`,
+    };
+  }
+
+  return { value };
+}
+
 function parseDate(
   field: AdminField,
   raw: string,
@@ -215,6 +255,16 @@ export function parseFields(
 
       case "integer": {
         const result = parseInteger(field, raw);
+        if (result.error) {
+          errors[field.name] = result.error;
+        } else {
+          values[field.name] = result.value;
+        }
+        break;
+      }
+
+      case "decimal": {
+        const result = parseDecimal(field, raw);
         if (result.error) {
           errors[field.name] = result.error;
         } else {

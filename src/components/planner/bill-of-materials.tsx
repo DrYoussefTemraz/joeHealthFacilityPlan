@@ -43,8 +43,9 @@ export function BillOfMaterials({ rows }: BillOfMaterialsProps) {
             Bill of materials
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every placed item, aggregated across the building. Unit costs are
-            preliminary planning estimates, not procurement quotes.
+            Every placed item, aggregated across the building and the external
+            oxygen compound. Unit costs are preliminary planning estimates, not
+            procurement quotes.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             <GlossaryTerm term="setupPriority">Setup priority</GlossaryTerm>{" "}
@@ -95,7 +96,7 @@ export function BillOfMaterials({ rows }: BillOfMaterialsProps) {
               { key: "category", label: "Category" },
               { key: "item", label: "Item" },
               { key: "quantity", label: "Qty", align: "right" },
-              { key: "rooms", label: "Rooms", align: "right" },
+              { key: "rooms", label: "Locations", align: "right" },
               { key: "unitCost", label: "Unit cost", align: "right" },
               { key: "total", label: "Total", align: "right" },
             ]}

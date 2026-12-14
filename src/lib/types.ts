@@ -245,6 +245,95 @@ export interface RoomTemplate {
   recommendedSetup: RecommendedAsset[];
   /** Optional service profile used to narrow the room's service picker. */
   defaultServiceDepartmentCode?: string;
+  /** HR department used by the planner's staffing summary. */
+  defaultStaffingDepartmentId?: string;
+}
+
+/* HR staffing catalogue */
+
+export type StaffType = "medical" | "non-medical";
+
+export type StaffDiscipline =
+  | "physician"
+  | "nurse"
+  | "dentist"
+  | "pharmacist"
+  | "therapist"
+  | "medical-technician"
+  | "administration"
+  | "support"
+  | "front-office"
+  | "housekeeping"
+  | "food-beverage"
+  | "kitchen"
+  | "engineering"
+  | "security"
+  | "spa-recreation"
+  | "sales-marketing"
+  | "finance"
+  | "human-resources"
+  | "information-technology"
+  | "purchasing";
+
+export type StaffEmploymentType = "full-time" | "part-time";
+
+export type StaffingDepartmentType =
+  | "clinical"
+  | "diagnostic"
+  | "support"
+  | "administrative"
+  | "rooms-division"
+  | "food-beverage"
+  | "operations"
+  | "wellness"
+  | "property";
+
+/** A staffing org unit. Separate from the service-department catalogue. */
+export interface StaffingDepartment {
+  id: string;
+  vertical: PlannerVertical;
+  name: string;
+  departmentType: StaffingDepartmentType;
+  description?: string;
+  sortOrder: number;
+}
+
+/** A position that can be assigned to one or more staffing departments. */
+export interface StaffRole {
+  id: string;
+  vertical: PlannerVertical;
+  staffType: StaffType;
+  discipline: StaffDiscipline;
+  name: string;
+  grade?: string;
+  description?: string;
+  /** Departments this role can be assigned to. */
+  departmentIds: string[];
+  sortOrder: number;
+}
+
+/**
+ * One shift line for a department and role. Multiple lines per role are
+ * allowed, for example a full-time day line and a part-time evening line.
+ */
+export interface StaffingLine {
+  id: string;
+  vertical: PlannerVertical;
+  departmentId: string;
+  roleId: string;
+  shiftLabel: string;
+  employmentType: StaffEmploymentType;
+  staffCount: number;
+  hoursPerShift: number;
+  shiftsPerWeek: number;
+  notes?: string;
+  sortOrder: number;
+}
+
+/** Per-plan staffing overrides. Missing line keys use the admin baseline. */
+export interface PlanStaffing {
+  includedDepartmentIds: string[];
+  lineStaffCounts: Record<string, number>;
 }
 
 /* Healthcare services catalogue */
@@ -726,6 +815,10 @@ export interface PlannerCatalog {
   serviceSpecialties: ServiceSpecialty[];
   serviceDepartments: ServiceDepartment[];
   serviceCategories: ServiceCategoryDef[];
+  /** HR staffing reference data for this vertical. */
+  staffingDepartments: StaffingDepartment[];
+  staffRoles: StaffRole[];
+  staffingLines: StaffingLine[];
   /** Healthcare-only reference measures; empty for hospitality. */
   infectionControlMeasures: InfectionControlMeasure[];
   /** Healthcare-only iHFG requirements; empty for hospitality. */
@@ -734,23 +827,46 @@ export interface PlannerCatalog {
 
 export type FloorKind = "parking" | "basement" | "ground" | "upper";
 
+export interface ExternalOxygenTank {
+  /** Tank capacity in litres. Tanks above 5,000 L belong on the land area. */
+  volumeL: number;
+  /** Fenced compound / tank area in square metres. */
+  areaSqm: number;
+}
+
 export interface SitePlan {
   /** Total land available to the project, in square metres. */
   landAreaSqm: number;
-  /** Maximum building footprint as a percentage of land area. */
+  /** Maximum building Foot Print as a percentage of land area. */
   footprintPercent: number;
-  /** Government-set total building area, in square metres. */
-  allowedBuildingAreaSqm: number;
-  /** Additional future-extension allowance as a percentage of the government total. */
+  /**
+   * Government-permitted number of ground and upper floors. The allowed
+   * building area is derived as Foot Print area × this count. Parking and
+   * basement floors are not included.
+   */
+  allowedFloorCount: number;
+  /** Additional future-extension allowance as a percentage of one floor's Foot Print area. */
   futureExtensionPercent: number;
+  /**
+   * Bulk oxygen tank over 5,000 L, located on the land beside the building.
+   * Its area is included in total building area but not deducted from the
+   * government allowance.
+   */
+  externalOxygenTank?: ExternalOxygenTank;
 }
 
 export interface NonRoomAreaLine {
   id: string;
   /** User-facing type, such as Corridors, Stairs and lifts, or MEP. */
   label: string;
-  /** Percentage of this floor's gross area. */
-  percentOfGross: number;
+  /** Absolute non-room area in square metres. */
+  areaSqm: number;
+  /**
+   * Legacy percentage from saved plans before storage version 12. It is only
+   * used to derive an area once a layout area exists; the first area edit
+   * replaces it.
+   */
+  legacyPercentOfGross?: number;
 }
 
 export type NonRoomAreaLinePatch = Partial<Omit<NonRoomAreaLine, "id">>;
@@ -764,7 +880,7 @@ export interface Floor {
   grossAreaSqm: number;
   /** Optional parking-space count for parking floors. */
   parkingSpaces?: number;
-  /** Per-floor non-room area types and their share of gross area. */
+  /** Per-floor non-room area types, stored as absolute square metres. */
   nonRoomAreas: NonRoomAreaLine[];
 }
 
@@ -796,6 +912,10 @@ export interface PlacedRoom {
   services: PlacedService[];
   /** Optional service department used to narrow the room's service list. */
   serviceDepartmentCode?: string;
+  /** Overrides the template's default HR department for staffing. */
+  staffingDepartmentId?: string;
+  /** Indoor liquid oxygen tank capacity in litres. */
+  oxygenTankVolumeL?: number;
   /** Room-level defaults for setup priority, grouped by asset category. */
   categoryPriorities?: Partial<Record<AssetCategory, AssetPriority>>;
 }
@@ -844,6 +964,8 @@ export interface BuildingPlan {
   site: SitePlan;
   floors: Floor[];
   rooms: PlacedRoom[];
+  /** Staffing inclusions and per-line overrides saved with the plan. */
+  staffing: PlanStaffing;
   /** The customer-facing plan-of-action flowchart. */
   actionFlow: ActionFlow;
 }

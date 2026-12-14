@@ -61,6 +61,12 @@ async function OverviewContent() {
       detail: `${stats.healthcareRooms} hospital · ${stats.hospitalityRooms} hotel`,
     },
     {
+      label: "Staffing",
+      value: stats.staffingLines,
+      href: "/admin/staffing-lines",
+      detail: `${stats.staffingDepartments} departments (${stats.healthcareStaffingDepartments} hospital · ${stats.hospitalityStaffingDepartments} hotel) · ${stats.staffRoles} roles`,
+    },
+    {
       label: "Review requests",
       value: stats.reviewRequests,
       href: "/admin/review-requests",

@@ -1153,7 +1153,7 @@ export const generatorSetup: RecommendedAsset[] = [
 ];
 
 export const gasStorageSetup: RecommendedAsset[] = [
-  q("oxygen-bulk-tank"),
+  q("oxygen-cylinder-rack", 2),
   q("nitrous-oxide-manifold"),
   q("medical-gas-alarm-panel"),
   q("storage-cabinet"),

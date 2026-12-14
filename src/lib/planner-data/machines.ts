@@ -137,6 +137,17 @@ export const machineAssets: AssetTemplate[] = [
     installation: "fixed",
   },
   {
+    id: "oxygen-cylinder-rack",
+    name: "Oxygen cylinder rack and manifold",
+    category: "machine",
+    description:
+      "Fixed cylinder rack with manifold, pigtails and pressure regulators.",
+    unitCostCents: 350_000,
+    utilities: ["oxygen"],
+    roomCategories: ["plant-engineering"],
+    installation: "fixed",
+  },
+  {
     id: "nitrous-oxide-manifold",
     name: "Nitrous oxide manifold",
     category: "machine",
