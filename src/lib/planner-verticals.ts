@@ -104,7 +104,7 @@ export const plannerVerticals: Record<
       {
         title: "Review the plan",
         description:
-          "See beds, floor area, utility requirements, estimated FF&E cost and an aggregated bill of materials as the property grows.",
+          "See guest beds, floor area, utility requirements, estimated FF&E cost and an aggregated bill of materials as the property grows.",
       },
     ],
     defaultBuildingName: "New virtual hotel",

@@ -57,11 +57,14 @@ Run lint, type-check and build before considering a change finished.
 - Planner catalog seed data lives in `src/lib/planner-data/`:
   - Healthcare (default `plannerCatalog`): `rooms.ts`, `setups.ts`,
     `devices.ts`, `equipment.ts`, `medical-furniture.ts`,
-    `non-medical-furniture.ts`, `machines.ts`, `presets.ts`
+    `non-medical-furniture.ts`, `machines.ts`, `presets.ts`,
+    `bed-classes.ts`
   - Hospitality (`src/lib/planner-data/hotel/`, `hotelPlannerCatalog`):
     `rooms.ts`, `setups.ts`, `devices.ts`, `equipment.ts`,
     `guest-furniture.ts`, `public-furniture.ts`, `machines.ts`, `presets.ts`
   - `index.ts` combines the healthcare catalog and re-exports the hotel catalog.
+    `bed-classes.ts` owns the bed-class catalogue and the template-to-class map
+    for both verticals.
   - `2026-11` baseline: 133 hospital rooms / 249 assets / 3 presets and
     70 hotel rooms / 183 assets / 3 presets.
 - `AssetTemplate`, `RoomTemplate` and `BuildingPreset` carry a `vertical`
@@ -137,6 +140,25 @@ Run lint, type-check and build before considering a change finished.
 - Room compatibility is data-driven through `AssetTemplate.roomCategories`.
   Use `"all"` only for genuinely universal items such as waste bins, sharps
   holders or Wi-Fi access points.
+- Effective bed counts and classes live in `src/lib/planner/beds.ts`. The
+  effective count is `room.bedCount ?? template.patientBeds`; the class is
+  `room.bedClassId ?? template.defaultBedClassId`. A saved count of `0` is a
+  valid override and must not fall back to the template. Use
+  `getRoomBedCount()`, `getRoomBedClassId()`, `summarizeBeds()` and
+  `formatBedClassCount()` instead of summing `patientBeds` in components.
+- Bed classes are vertical-scoped reference data in `bed-classes.ts`, with a
+  group, an `includeInBedCount` flag and a singular `unitLabel`. The headline
+  total includes internal, ICU, CCU, PICU, trauma ICU, burn, step-down/HDU,
+  maternity, pediatric, emergency, observation/reception and incubator classes.
+  Nursery bassinets, surgical recovery, treatment/procedure spaces and staff beds
+  are excluded by default but stay visible in the bed-classification summary.
+  Incubator types are separate classes (conventional, open radiant warmer,
+  hybrid, transport and isolation).
+- `RoomTemplate.defaultBedClassId` is the template default; the admin owns it.
+  Every room template with `patientBeds > 0` must have a map entry in
+  `bed-classes.ts`; the seed fails a bed-bearing room without a class. The
+  admin `Bed classes` entity is seed-owned, so `npm run db:seed` replaces
+  catalogue edits.
 - Recommended setups live on room templates and reference asset IDs. Add new
   entries through `setups.ts` so recommendations stay reusable. Composite hotel
   setups use `mergeSetups()` so an asset appears once per room with a summed
@@ -214,7 +236,8 @@ Run lint, type-check and build before considering a change finished.
   percentage is retained until a layout area is set. Version 14 also converts
   the old direct government allowance area to an allowed floor count using the
   Foot Print area, and normalises the oxygen tank volume and external oxygen
-  compound fields.
+  compound fields. Version 15 preserves per-room bed-count and bed-class
+  overrides; a missing value still means "use the template default".
 - The planners are illustrative. Do not present costs, utilities, recommended
   setups, room sizes or design requirements as procurement, clinical or design
   guidance. Unit prices carry `priceConfidence`; the current baseline is mostly
@@ -237,7 +260,8 @@ Run lint, type-check and build before considering a change finished.
    `q("asset-id", quantity)`; use `mergeSetups()` for composite hotel setups.
 3. Add the room template to `rooms.ts` with the correct category, area, beds,
    utilities and `recommendedSetup`, then map it to one HR department in
-   `src/lib/staffing-data/room-map.ts`.
+   `src/lib/staffing-data/room-map.ts` and one default bed class in
+   `src/lib/planner-data/bed-classes.ts` when `patientBeds > 0`.
 4. Add one row for every new hospital room to
    `prisma/data/ihfg-room-map.csv`; use `unmapped` with the template area when no
    defensible RDS match exists.
@@ -311,6 +335,16 @@ Run lint, type-check and build before considering a change finished.
 - Only compatible assets appear in a room’s picker, grouped in the vertical’s
   five categories.
 - Quantities, room totals, building summary and bill of materials agree.
+- A room’s bed count and bed class can be overridden in room settings; `0` is a
+  valid count; reset restores the template default; reload preserves overrides.
+  The room badge, floor line, building summary and bed-classification card agree.
+- The headline bed figure includes emergency, observation/reception, PICU and
+  incubator classes. Nursery bassinets, surgical recovery, treatment, procedure
+  and staff spaces are shown separately and do not change the headline figure.
+  An unclassified room with beds shows a warning.
+- Admin **Bed classes** creates, edits and deletes vertical-scoped classes and
+  room templates expose a default bed class. The selected class must belong to
+  the room’s planner.
 - Every hospital room shows the general design baseline; mapped rooms show RDS
   requirements and the iHFG minimum, while unmapped rooms show the template
   target and an unverified label. Areas below the minimum warn; areas above the

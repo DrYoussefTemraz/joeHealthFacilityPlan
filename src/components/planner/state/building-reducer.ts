@@ -102,6 +102,9 @@ export type BuildingAction =
       roomId: string;
       volumeL: number;
     }
+  | { type: "setRoomBedCount"; roomId: string; bedCount: number }
+  | { type: "setRoomBedClass"; roomId: string; bedClassId?: string }
+  | { type: "resetRoomBeds"; roomId: string }
   | { type: "removeRoom"; roomId: string }
   | {
       type: "addAsset";
@@ -320,6 +323,43 @@ export function buildingReducer(
               }
             : room,
         ),
+      };
+
+    case "setRoomBedCount":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                bedCount: Math.max(0, Math.floor(action.bedCount)),
+              }
+            : room,
+        ),
+      };
+
+    case "setRoomBedClass":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? { ...room, bedClassId: action.bedClassId }
+            : room,
+        ),
+      };
+
+    case "resetRoomBeds":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+          const nextRoom = { ...room };
+          delete nextRoom.bedCount;
+          delete nextRoom.bedClassId;
+          return nextRoom;
+        }),
       };
 
     case "removeRoom":

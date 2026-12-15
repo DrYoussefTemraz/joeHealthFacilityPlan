@@ -11,10 +11,12 @@ import type {
 import type {
   DesignRequirementSummary,
   InfectionControlSummary,
+  PlannerVertical,
 } from "@/lib/types";
 
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
 import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
+import { BedClassificationSummaryCard } from "./bed-classification-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
 import { DesignRequirementSummaryCard } from "./design-requirements-summary-card";
 import { GlossaryCard } from "./glossary-card";
@@ -36,6 +38,7 @@ type PlannerStaffingProps = {
 
 type PlannerSummaryProps = {
   summary: BuildingSummary;
+  vertical: PlannerVertical;
   siteSummary: SiteSummary;
   serviceSummary?: ServiceSummary;
   staffing?: PlannerStaffingProps;
@@ -56,6 +59,7 @@ type SummaryTab =
 
 export function PlannerSummary({
   summary,
+  vertical,
   siteSummary,
   serviceSummary,
   staffing,
@@ -150,7 +154,11 @@ export function PlannerSummary({
         {selectedTab === "capacity" ? (
           <>
             <SiteCapacitySummaryCard summary={siteSummary} />
-            <BuildingSummaryCard summary={summary} />
+            <BuildingSummaryCard summary={summary} vertical={vertical} />
+            <BedClassificationSummaryCard
+              summary={summary.bedSummary}
+              vertical={vertical}
+            />
           </>
         ) : null}
 

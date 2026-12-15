@@ -17,6 +17,7 @@ import {
   isAllowanceExcludedFloor,
   isRoomTemplateAllowedOnFloor,
   OXYGEN_TANK_TEMPLATE_ID,
+  summarizeBeds,
   type PlannerLookups,
 } from "@/lib/planner";
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
@@ -124,11 +125,8 @@ export function FloorCard({
     (total, room) => total + room.areaSqm,
     0,
   );
-  const floorBeds = rooms.reduce(
-    (total, room) =>
-      total + (lookups.roomMap.get(room.templateId)?.patientBeds ?? 0),
-    0,
-  );
+  const bedSummary = summarizeBeds(rooms, catalog);
+  const floorBeds = bedSummary.includedBeds;
   const floorServices = rooms.reduce(
     (total, room) => total + getRoomServiceCount(room),
     0,
@@ -178,7 +176,14 @@ export function FloorCard({
             {floor.grossAreaSqm <= 0
               ? "not set"
               : formatArea(floor.grossAreaSqm)}{" "}
-            · {floorBeds} {floorBeds === 1 ? "bed" : "beds"}
+            · {floorBeds}{" "}
+            {catalog.vertical === "hospitality"
+              ? floorBeds === 1
+                ? "guest bed"
+                : "guest beds"
+              : floorBeds === 1
+                ? "patient bed"
+                : "patient beds"}
             {catalog.vertical === "healthcare" ? (
               <>
                 {" "}

@@ -29,6 +29,7 @@ import type {
   AdminValues,
   SetupRow,
 } from "../types";
+import { assertBedClass, bedClassOptions } from "./bed-class-shared";
 import {
   assertStaffingDepartment,
   staffingDepartmentOptions,
@@ -78,7 +79,25 @@ async function loadFields(): Promise<AdminField[]> {
     { name: "category", label: "Category", type: "select", required: true, options: roomCategoryOptions, group: "Identity" },
     { name: "description", label: "Description", type: "textarea", required: true, rows: 3, maxLength: 1_200, group: "Content" },
     { name: "defaultAreaSqm", label: "Default area", type: "integer", required: true, min: 0, unit: "m²", group: "Capacity", half: true },
-    { name: "patientBeds", label: "Patient beds", type: "integer", required: true, min: 0, max: 100, group: "Capacity", half: true },
+    {
+      name: "patientBeds",
+      label: "Default beds",
+      type: "integer",
+      required: true,
+      min: 0,
+      max: 100,
+      group: "Capacity",
+      half: true,
+      help: "Template default. Each placed room can override it, including a valid 0.",
+    },
+    {
+      name: "defaultBedClassId",
+      label: "Default bed class",
+      type: "select",
+      options: await bedClassOptions(),
+      group: "Capacity",
+      help: "Clinical bed class used by the planner until a room overrides it.",
+    },
     {
       name: "defaultServiceDepartmentCode",
       label: "Default service department",
@@ -129,6 +148,7 @@ function toFormValues(row: RoomRecord): AdminFormValues {
     description: row.description,
     defaultAreaSqm: String(row.defaultAreaSqm),
     patientBeds: String(row.patientBeds),
+    defaultBedClassId: row.defaultBedClassId ?? "",
     defaultServiceDepartmentCode: row.defaultServiceDepartmentCode ?? "",
     defaultStaffingDepartmentId: row.defaultStaffingDepartmentId ?? "",
     utilities: row.utilities,
@@ -161,6 +181,7 @@ function toData(values: AdminValues) {
       description: String(values.description),
       defaultAreaSqm: Number(values.defaultAreaSqm),
       patientBeds: Number(values.patientBeds),
+      defaultBedClassId: optionalText(values.defaultBedClassId),
       defaultServiceDepartmentCode: optionalText(
         values.defaultServiceDepartmentCode,
       ),
@@ -228,6 +249,7 @@ export const roomsEntity: AdminEntity = {
   defaults: {
     vertical: "healthcare",
     patientBeds: "0",
+    defaultBedClassId: "",
     defaultAreaSqm: "0",
     sortOrder: "0",
     utilities: [],
@@ -299,7 +321,7 @@ export const roomsEntity: AdminEntity = {
     },
     {
       key: "beds",
-      label: "Beds",
+      label: "Default beds",
       align: "right",
       cell: (row) => (row as unknown as RoomRow).patientBeds,
     },
@@ -385,6 +407,7 @@ export const roomsEntity: AdminEntity = {
   create: async (values) => {
     const { data, setup } = toData(values);
     await assertSetupAssets(data.vertical, setup);
+    await assertBedClass(data.vertical, data.defaultBedClassId);
     await assertStaffingDepartment(
       data.vertical,
       data.defaultStaffingDepartmentId,
@@ -421,6 +444,7 @@ export const roomsEntity: AdminEntity = {
     }
 
     await assertSetupAssets(existing.vertical, setup);
+    await assertBedClass(existing.vertical, data.defaultBedClassId);
     await assertStaffingDepartment(
       existing.vertical,
       data.defaultStaffingDepartmentId,

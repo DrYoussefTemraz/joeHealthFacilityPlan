@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "./db";
 import type {
   AssetTemplate,
+  BedClass,
   BuildingPreset,
   CapitalProject,
   ContactDetail,
@@ -50,6 +51,7 @@ type FacilityRecord = Prisma.FacilityGetPayload<{
 type ProjectRecord = FacilityRecord["projects"][number];
 type ZoneRecord = FacilityRecord["zones"][number];
 type AssetRecord = Prisma.AssetTemplateGetPayload<Record<string, never>>;
+type BedClassRecord = Prisma.BedClassGetPayload<Record<string, never>>;
 type RoomRecord = Prisma.RoomTemplateGetPayload<{
   include: { recommendedSetup: true };
 }>;
@@ -224,6 +226,7 @@ function toRoom(row: RoomRecord): RoomTemplate {
     areaConfidence:
       (row.areaConfidence as RoomTemplate["areaConfidence"]) ?? undefined,
     patientBeds: row.patientBeds,
+    defaultBedClassId: row.defaultBedClassId ?? undefined,
     utilities: row.utilities as RoomTemplate["utilities"],
     defaultServiceDepartmentCode:
       row.defaultServiceDepartmentCode ?? undefined,
@@ -233,6 +236,20 @@ function toRoom(row: RoomRecord): RoomTemplate {
       assetId: asset.assetId,
       quantity: asset.quantity,
     })),
+  };
+}
+
+function toBedClass(row: BedClassRecord): BedClass {
+  return {
+    id: row.id,
+    vertical: row.vertical as PlannerVertical,
+    name: row.name,
+    shortName: row.shortName,
+    group: row.group as BedClass["group"],
+    includeInBedCount: row.includeInBedCount,
+    unitLabel: row.unitLabel ?? undefined,
+    description: row.description ?? undefined,
+    sortOrder: row.sortOrder,
   };
 }
 
@@ -579,6 +596,7 @@ export async function getPlannerCatalog(
 
   const [
     assetRows,
+    bedClassRows,
     roomRows,
     presetRows,
     serviceRows,
@@ -594,6 +612,10 @@ export async function getPlannerCatalog(
     prisma.assetTemplate.findMany({
       where,
       orderBy: { sortOrder: "asc" },
+    }),
+    prisma.bedClass.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     }),
     prisma.roomTemplate.findMany({
       where,
@@ -674,6 +696,7 @@ export async function getPlannerCatalog(
   return {
     vertical,
     assetTemplates: assetRows.map(toAsset),
+    bedClasses: bedClassRows.map(toBedClass),
     roomTemplates: roomRows.map(toRoom),
     buildingPresets: presetRows.map(toPreset),
     serviceTemplates: serviceRows.map(toServiceTemplate),

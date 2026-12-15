@@ -7,6 +7,7 @@ import { hotelMachineAssets } from "./machines";
 import { hotelBuildingPresets } from "./presets";
 import { hotelPublicFurnitureAssets } from "./public-furniture";
 import { hotelRoomTemplates } from "./rooms";
+import { hospitalityBedClasses } from "../bed-classes";
 import { hospitalityStaffingCatalog } from "@/lib/staffing-data";
 
 export const hotelAssetTemplates: AssetTemplate[] = [
@@ -23,6 +24,7 @@ export const hotelPlannerCatalog: PlannerCatalog = {
   vertical: "hospitality",
   roomTemplates: hotelRoomTemplates,
   assetTemplates: hotelAssetTemplates,
+  bedClasses: hospitalityBedClasses,
   buildingPresets: hotelBuildingPresets,
   // Services are healthcare-only for now.
   serviceTemplates: [],

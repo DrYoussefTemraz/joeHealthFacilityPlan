@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/badge";
 import {
+  bedClassGroupLabels,
   roomAreaStatusLabels,
   roomAreaStatusVariants,
 } from "@/components/labels";
@@ -13,12 +14,16 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { formatArea } from "@/lib/format";
 import {
+  BED_CLASS_GROUPS,
+  formatBedCount,
   getOxygenStorageRule,
   OXYGEN_TANK_TEMPLATE_ID,
 } from "@/lib/planner";
 import type {
+  BedClass,
   FloorKind,
   PlacedRoom,
+  PlannerVertical,
   RoomAreaAssessment,
   RoomTemplate,
   StaffingDepartment,
@@ -27,9 +32,15 @@ import type {
 type RoomSettingsProps = {
   room: PlacedRoom;
   template: RoomTemplate;
+  vertical: PlannerVertical;
   floorKind: FloorKind;
   onChangeArea: (areaSqm: number) => void;
   onChangeOxygenTankVolume: (volumeL: number) => void;
+  bedClasses: BedClass[];
+  bedCount: number;
+  onChangeBedCount: (bedCount: number) => void;
+  onChangeBedClass: (bedClassId?: string) => void;
+  onResetBeds: () => void;
   /** Departments available to this vertical's staffing summary. */
   staffingDepartments: StaffingDepartment[];
   onChangeStaffingDepartment: (departmentId?: string) => void;
@@ -42,17 +53,53 @@ function toNonNegativeNumber(value: string): number {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
+function toNonNegativeInteger(value: string): number {
+  return Math.floor(toNonNegativeNumber(value));
+}
+
 export function RoomSettings({
   room,
   template,
+  vertical,
   floorKind,
   onChangeArea,
   onChangeOxygenTankVolume,
+  bedClasses,
+  bedCount,
+  onChangeBedCount,
+  onChangeBedClass,
+  onResetBeds,
   staffingDepartments,
   onChangeStaffingDepartment,
   areaAssessment,
 }: RoomSettingsProps) {
   const isOxygenTank = template.id === OXYGEN_TANK_TEMPLATE_ID;
+  const templateBedClass = bedClasses.find(
+    (bedClass) => bedClass.id === template.defaultBedClassId,
+  );
+  const selectedBedClass = bedClasses.find(
+    (bedClass) =>
+      bedClass.id === (room.bedClassId ?? template.defaultBedClassId),
+  );
+  const savedBedClassExists =
+    !room.bedClassId ||
+    bedClasses.some((bedClass) => bedClass.id === room.bedClassId);
+  const hasBedOverride =
+    room.bedCount !== undefined || room.bedClassId !== undefined;
+  const bedClassGroups = BED_CLASS_GROUPS.map((group) => ({
+    label: bedClassGroupLabels[group],
+    options: bedClasses
+      .filter((bedClass) => bedClass.group === group)
+      .map((bedClass) => ({
+        value: bedClass.id,
+        label: `${bedClass.name}${
+          bedClass.includeInBedCount ? "" : " (not in bed total)"
+        }`,
+      })),
+  })).filter((group) => group.options.length > 0);
+  const bedLabel =
+    vertical === "hospitality" ? "Guest beds" : "Patient beds";
+  const bedUnit = templateBedClass?.unitLabel ?? "bed";
   const oxygenRule = isOxygenTank
     ? getOxygenStorageRule(template.id, room.oxygenTankVolumeL)
     : null;
@@ -177,6 +224,80 @@ export function RoomSettings({
           <p className="mt-1 leading-5">{areaAssessment.message}</p>
         </div>
       ) : null}
+
+      <div className="mt-4 border-t border-border pt-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field
+            label={bedLabel}
+            hint={`Template default: ${formatBedCount(template.patientBeds, bedUnit)}. A count of 0 is valid.`}
+          >
+            <Input
+              type="number"
+              min={0}
+              step={1}
+              inputMode="numeric"
+              value={room.bedCount ?? bedCount}
+              onChange={(event) =>
+                onChangeBedCount(
+                  toNonNegativeInteger(event.currentTarget.value),
+                )
+              }
+              className="w-24"
+              aria-label={`${bedLabel} for ${room.name}`}
+            />
+          </Field>
+          <Field
+            label="Bed class"
+            hint={
+              templateBedClass
+                ? `Template default: ${templateBedClass.name}.`
+                : "This template has no default bed class; choose one."
+            }
+          >
+            <Select
+              value={savedBedClassExists ? (room.bedClassId ?? "") : ""}
+              groups={bedClassGroups}
+              placeholder={
+                templateBedClass
+                  ? `Use template default (${templateBedClass.name})`
+                  : "Use template default (none)"
+              }
+              onChange={(event) =>
+                onChangeBedClass(event.currentTarget.value || undefined)
+              }
+              aria-label={`Bed class for ${room.name}`}
+              className="max-w-sm"
+            />
+          </Field>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onResetBeds}
+            disabled={!hasBedOverride}
+          >
+            Reset to template
+          </Button>
+        </div>
+        {selectedBedClass && !selectedBedClass.includeInBedCount ? (
+          <p className="mt-2 text-xs font-medium text-muted-foreground">
+            {selectedBedClass.name} is shown separately and is not included in
+            the headline bed total.
+          </p>
+        ) : null}
+        {!savedBedClassExists ? (
+          <p className="mt-2 text-xs font-medium text-warn">
+            The saved bed class no longer exists in the catalogue. Choose a
+            class or reset the room to its template default.
+          </p>
+        ) : null}
+        {bedCount === 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            This room currently contributes no{" "}
+            {vertical === "hospitality" ? "guest beds" : "patient beds"} to the
+            plan.
+          </p>
+        ) : null}
+      </div>
 
       <div className="mt-4 border-t border-border pt-3">
         <Field

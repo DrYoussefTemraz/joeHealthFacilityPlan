@@ -695,6 +695,7 @@ export function BuildingPlanner({
             >
               <PlannerSummary
                 summary={summary}
+                vertical={catalog.vertical}
                 siteSummary={siteSummary}
                 serviceSummary={
                   catalog.vertical === "healthcare" ? serviceSummary : undefined

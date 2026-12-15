@@ -1,27 +1,41 @@
+import { plannerBedLabels } from "@/components/labels";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { AssetPrice } from "@/components/ui/price";
 import { formatArea } from "@/lib/format";
 import type { BuildingSummary } from "@/lib/planner";
+import type { PlannerVertical } from "@/lib/types";
 
 import { SummaryCard } from "./summary-card";
 import { SummaryStat } from "./summary-stat";
 
 type BuildingSummaryCardProps = {
   summary: BuildingSummary;
+  vertical: PlannerVertical;
 };
 
-export function BuildingSummaryCard({ summary }: BuildingSummaryCardProps) {
+export function BuildingSummaryCard({
+  summary,
+  vertical,
+}: BuildingSummaryCardProps) {
+  const bedLabels = plannerBedLabels[vertical];
+
   return (
     <SummaryCard title="Building summary">
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <SummaryStat label="Floors" value={summary.floorCount} />
         <SummaryStat label="Rooms" value={summary.roomCount} />
-        <SummaryStat label="Beds" value={summary.patientBeds} />
+        <SummaryStat label={bedLabels.included} value={summary.includedBeds} />
         <SummaryStat
           label={<GlossaryTerm term="netRoomArea">Net room area</GlossaryTerm>}
           value={formatArea(summary.areaSqm)}
         />
       </dl>
+      {summary.allBedSpaces !== summary.includedBeds ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {bedLabels.all}: {summary.allBedSpaces} ·{" "}
+          {summary.allBedSpaces - summary.includedBeds} shown separately
+        </p>
+      ) : null}
 
       <div className="mt-4 rounded-xl bg-brand-soft p-3">
         <p className="text-xs font-medium text-muted-foreground">

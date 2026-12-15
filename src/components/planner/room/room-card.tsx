@@ -1,7 +1,11 @@
 "use client";
 
 import type { PlannerLookups } from "@/lib/planner";
-import { getOxygenStorageRule } from "@/lib/planner";
+import {
+  getOxygenStorageRule,
+  getRoomBedClassId,
+  getRoomBedCount,
+} from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
   FloorKind,
@@ -47,6 +51,11 @@ export function RoomCard({
 }: RoomCardProps) {
   const view = useRoomViewModel({ room, template, catalog, lookups });
   const showServices = catalog.vertical === "healthcare";
+  const bedCount = getRoomBedCount(room, template);
+  const bedClassId = getRoomBedClassId(room, template);
+  const bedClass = bedClassId
+    ? lookups.bedClassMap.get(bedClassId)
+    : undefined;
   const oxygenRule = getOxygenStorageRule(
     template.id,
     room.oxygenTankVolumeL,
@@ -80,6 +89,9 @@ export function RoomCard({
 
       <RoomBadges
         template={template}
+        vertical={catalog.vertical}
+        bedCount={bedCount}
+        bedClass={bedClass}
         areaSqm={room.areaSqm}
         serviceCount={view.service.count}
         showServices={showServices}
@@ -93,11 +105,19 @@ export function RoomCard({
           <RoomSettings
             room={room}
             template={template}
+            vertical={catalog.vertical}
             floorKind={floorKind}
             onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
             onChangeOxygenTankVolume={(volumeL) =>
               actions.setOxygenTankVolume(room.id, volumeL)
             }
+            bedClasses={catalog.bedClasses}
+            bedCount={bedCount}
+            onChangeBedCount={(count) => actions.setRoomBedCount(room.id, count)}
+            onChangeBedClass={(classId) =>
+              actions.setRoomBedClass(room.id, classId)
+            }
+            onResetBeds={() => actions.resetRoomBeds(room.id)}
             staffingDepartments={catalog.staffingDepartments}
             onChangeStaffingDepartment={(departmentId) =>
               actions.setStaffingDepartment(room.id, departmentId)

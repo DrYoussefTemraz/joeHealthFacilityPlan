@@ -2,6 +2,7 @@ import type {
   AssetCategory,
   AssetInstallation,
   AssetPriority,
+  BedClassGroup,
   DesignRequirementAppliesTo,
   DesignRequirementConfidence,
   DesignRequirementLevel,
@@ -143,6 +144,39 @@ export const roomCategoryLabels: Record<RoomCategory, string> = {
   "parking-transport": "Parking & transport",
   "outdoor-leisure": "Outdoor & leisure",
   "engineering-plant": "Engineering & plant",
+};
+
+export const bedClassGroupLabels: Record<BedClassGroup, string> = {
+  inpatient: "Inpatient beds",
+  "critical-care": "Critical care",
+  maternal: "Maternity",
+  pediatric: "Pediatric",
+  nursery: "Nursery bassinets",
+  incubator: "Incubators & warmers",
+  emergency: "Emergency",
+  observation: "Observation / reception",
+  recovery: "Surgical recovery",
+  treatment: "Treatment spaces",
+  procedure: "Procedure spaces",
+  staff: "Staff beds",
+  guest: "Guest beds",
+  other: "Other",
+};
+
+export const plannerBedLabels: Record<
+  PlannerVertical,
+  { included: string; all: string; unit: string }
+> = {
+  healthcare: {
+    included: "Patient beds",
+    all: "All bed spaces",
+    unit: "bed",
+  },
+  hospitality: {
+    included: "Guest beds",
+    all: "All bed spaces",
+    unit: "guest bed",
+  },
 };
 
 export const assetCategoryLabels: Record<AssetCategory, string> = {

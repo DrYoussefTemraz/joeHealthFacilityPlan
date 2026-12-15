@@ -77,6 +77,9 @@ export type BuildingPlanActions = {
   renameRoom: (roomId: string, name: string) => void;
   updateRoomArea: (roomId: string, areaSqm: number) => void;
   setOxygenTankVolume: (roomId: string, volumeL: number) => void;
+  setRoomBedCount: (roomId: string, bedCount: number) => void;
+  setRoomBedClass: (roomId: string, bedClassId?: string) => void;
+  resetRoomBeds: (roomId: string) => void;
   removeRoom: (roomId: string) => void;
   addAsset: (roomId: string, assetId: string) => void;
   addRecommended: (
@@ -359,6 +362,14 @@ export function useBuildingPlan({
       dispatch({ type: "updateRoomArea", roomId, areaSqm }),
     setOxygenTankVolume: (roomId, volumeL) =>
       dispatch({ type: "setOxygenTankVolume", roomId, volumeL }),
+    setRoomBedCount: (roomId, bedCount) =>
+      dispatch({ type: "setRoomBedCount", roomId, bedCount }),
+    setRoomBedClass: (roomId, bedClassId) =>
+      dispatch({ type: "setRoomBedClass", roomId, bedClassId }),
+    resetRoomBeds: (roomId) => {
+      dispatch({ type: "resetRoomBeds", roomId });
+      setStatus("Room bed count and class reset to the template defaults.");
+    },
     removeRoom: (roomId) => {
       const room = building.rooms.find((candidate) => candidate.id === roomId);
       dispatch({ type: "removeRoom", roomId });

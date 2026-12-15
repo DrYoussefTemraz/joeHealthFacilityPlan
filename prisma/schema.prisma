@@ -96,6 +96,23 @@ model AssetTemplate {
   @@index([vertical])
 }
 
+model BedClass {
+  id                String   @id
+  vertical          String   @default("healthcare")
+  name              String
+  shortName         String
+  group             String
+  includeInBedCount Boolean  @default(true)
+  unitLabel         String?
+  description       String?
+  sortOrder         Int      @default(0)
+  roomTemplates     RoomTemplate[] @relation("DefaultBedClass")
+
+  @@unique([vertical, name])
+  @@index([vertical])
+  @@index([group])
+}
+
 model RoomTemplate {
   id                           String             @id
   vertical                     String             @default("healthcare")
@@ -113,6 +130,9 @@ model RoomTemplate {
   minimumAreaSqm               Int?
   areaConfidence               String?
   patientBeds                  Int
+  // Default clinical bed class; a placed room can override it.
+  defaultBedClassId            String?
+  defaultBedClass              BedClass?          @relation("DefaultBedClass", fields: [defaultBedClassId], references: [id], onDelete: SetNull)
   utilities                    String[]
   // Optional service profile used by the planner to narrow the service picker.
   // Kept as a plain code rather than a foreign key because it is reference data
@@ -128,6 +148,7 @@ model RoomTemplate {
 
   @@index([category])
   @@index([vertical])
+  @@index([defaultBedClassId])
 }
 
 // ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ and growing gradually to the large compliance tables.
 
 | Topic | Decision |
 | --- | --- |
-| First scope | Core content + planner catalog: facilities, zones, projects, review requests, assets, rooms |
+| First scope | Core content + planner catalog: facilities, zones, projects, review requests, assets, bed classes, rooms |
 | Authentication | No login for now. Single admin assumed. Production is closed unless `ADMIN_DASHBOARD_OPEN=true`. |
 | API style | Server Components + Server Actions only. No REST endpoints yet. |
 | `db:seed` | Catalog is still regenerated wholesale by `npm run db:seed`; the dashboard warns and the policy is revisited later. |
@@ -74,7 +74,10 @@ and growing gradually to the large compliance tables.
 - [x] Capital projects — full CRUD; USD budget stored as `BigInt` cents
 - [x] Assets — full CRUD; vertical/category filters; price provenance fields;
       `roomCategories` + `all` toggle
-- [x] Rooms — full CRUD; recommended setup repeater; iHFG fields (healthcare)
+- [x] Bed classes — full CRUD; vertical-scoped groups, inclusion flag and unit
+      labels; room templates expose a default bed class
+- [x] Rooms — full CRUD; recommended setup repeater; iHFG fields (healthcare);
+      default bed count and bed class
 - [x] Review requests — list, status update, delete (no create)
 
 ### Guardrails and polish

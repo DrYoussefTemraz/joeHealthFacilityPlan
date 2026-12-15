@@ -240,13 +240,51 @@ export interface RoomTemplate {
   ihfgMatchType?: "exact" | "nearest" | "unmapped";
   /** Confidence that the minimum area came from a defensible room-level match. */
   areaConfidence?: "high" | "medium" | "low";
+  /** Template default; a placed room can override it. */
   patientBeds: number;
+  /** Default bed class for placed rooms; a placed room can override it. */
+  defaultBedClassId?: string;
   utilities: MedicalUtility[];
   recommendedSetup: RecommendedAsset[];
   /** Optional service profile used to narrow the room's service picker. */
   defaultServiceDepartmentCode?: string;
   /** HR department used by the planner's staffing summary. */
   defaultStaffingDepartmentId?: string;
+}
+
+/**
+ * Bed classes separate the clinical bed type from the room category. A room
+ * can be an inpatient room but its beds can still be internal, critical-care,
+ * observation, procedure or another class. The inclusion flag is what makes a
+ * class part of the headline bed figure.
+ */
+export type BedClassGroup =
+  | "inpatient"
+  | "critical-care"
+  | "maternal"
+  | "pediatric"
+  | "nursery"
+  | "incubator"
+  | "emergency"
+  | "observation"
+  | "recovery"
+  | "treatment"
+  | "procedure"
+  | "staff"
+  | "guest"
+  | "other";
+
+export interface BedClass {
+  id: string;
+  vertical: PlannerVertical;
+  name: string;
+  shortName: string;
+  group: BedClassGroup;
+  includeInBedCount: boolean;
+  /** Singular unit used for badges and summaries, for example "bed". */
+  unitLabel?: string;
+  description?: string;
+  sortOrder: number;
 }
 
 /* HR staffing catalogue */
@@ -810,6 +848,8 @@ export interface PlannerCatalog {
   vertical: PlannerVertical;
   roomTemplates: RoomTemplate[];
   assetTemplates: AssetTemplate[];
+  /** Bed classes and inclusion rules for this vertical. */
+  bedClasses: BedClass[];
   buildingPresets: BuildingPreset[];
   serviceTemplates: ServiceTemplate[];
   serviceSpecialties: ServiceSpecialty[];
@@ -914,6 +954,10 @@ export interface PlacedRoom {
   serviceDepartmentCode?: string;
   /** Overrides the template's default HR department for staffing. */
   staffingDepartmentId?: string;
+  /** Overrides the template's default bed count; 0 is a valid override. */
+  bedCount?: number;
+  /** Overrides the template's default bed class. */
+  bedClassId?: string;
   /** Indoor liquid oxygen tank capacity in litres. */
   oxygenTankVolumeL?: number;
   /** Room-level defaults for setup priority, grouped by asset category. */

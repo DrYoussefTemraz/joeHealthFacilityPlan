@@ -8,6 +8,7 @@ import { medicalFurnitureAssets } from "./medical-furniture";
 import { nonMedicalFurnitureAssets } from "./non-medical-furniture";
 import { buildingPresets } from "./presets";
 import { roomTemplates } from "./rooms";
+import { healthcareBedClasses } from "./bed-classes";
 import { healthcareStaffingCatalog } from "@/lib/staffing-data";
 
 export const assetTemplates: AssetTemplate[] = [
@@ -24,6 +25,7 @@ export const plannerCatalog: PlannerCatalog = {
   vertical: "healthcare",
   roomTemplates,
   assetTemplates,
+  bedClasses: healthcareBedClasses,
   buildingPresets,
   // Service reference data is imported separately from the workbook.
   serviceTemplates: [],

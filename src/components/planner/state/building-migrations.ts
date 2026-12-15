@@ -16,9 +16,9 @@ import type {
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 14;
+export const STORAGE_VERSION = 15;
 export const SUPPORTED_STORAGE_VERSIONS = new Set([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
 ]);
 
 const ASSET_CATEGORIES = new Set<AssetCategory>([
@@ -384,6 +384,13 @@ export function migrateBuildingPlan(
       typeof room.staffingDepartmentId === "string" &&
       room.staffingDepartmentId.length > 0
         ? room.staffingDepartmentId
+        : undefined,
+    bedCount: isFiniteNumber(room.bedCount)
+      ? Math.max(0, Math.floor(room.bedCount))
+      : undefined,
+    bedClassId:
+      typeof room.bedClassId === "string" && room.bedClassId.length > 0
+        ? room.bedClassId
         : undefined,
     oxygenTankVolumeL: isFiniteNumber(room.oxygenTankVolumeL)
       ? Math.max(0, room.oxygenTankVolumeL)

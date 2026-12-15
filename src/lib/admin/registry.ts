@@ -1,4 +1,5 @@
 import { assetsEntity } from "./entities/assets";
+import { bedClassesEntity } from "./entities/bed-classes";
 import { facilitiesEntity } from "./entities/facilities";
 import { projectsEntity } from "./entities/projects";
 import { reviewRequestsEntity } from "./entities/review-requests";
@@ -15,6 +16,7 @@ export const adminEntities = {
   zones: zonesEntity,
   projects: projectsEntity,
   assets: assetsEntity,
+  "bed-classes": bedClassesEntity,
   rooms: roomsEntity,
   "staffing-departments": staffingDepartmentsEntity,
   "staff-roles": staffRolesEntity,

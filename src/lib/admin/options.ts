@@ -1,6 +1,7 @@
 import {
   assetCategoryLabels,
   assetInstallationLabels,
+  bedClassGroupLabels,
   facilityStatusLabels,
   facilityTypeLabels,
   medicalUtilityLabels,
@@ -26,6 +27,7 @@ import {
   STAFF_TYPES,
   STAFFING_DEPARTMENT_TYPES,
 } from "@/lib/staffing-data/constants";
+import { BED_CLASS_GROUPS } from "@/lib/planner/beds";
 import {
   getAssetCategoryOrder,
   getRoomCategoryOrder,
@@ -34,6 +36,7 @@ import {
 import type {
   AssetCategory,
   AssetInstallation,
+  BedClassGroup,
   FacilityStatus,
   FacilityType,
   MedicalUtility,
@@ -121,6 +124,11 @@ const allRoomCategories = Array.from(
 export const roomCategoryOptions = toOptions<RoomCategory>(
   allRoomCategories,
   roomCategoryLabels,
+);
+
+export const bedClassGroupOptions = toOptions<BedClassGroup>(
+  BED_CLASS_GROUPS,
+  bedClassGroupLabels,
 );
 
 export function getAssetCategoryOptionsForVertical(

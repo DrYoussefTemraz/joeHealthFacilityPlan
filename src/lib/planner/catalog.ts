@@ -2,6 +2,7 @@ import type {
   AssetCategory,
   AssetPriority,
   AssetTemplate,
+  BedClass,
   MedicalUtility,
   PlannerCatalog,
   PlannerVertical,
@@ -140,6 +141,7 @@ export const MEDICAL_UTILITY_ORDER: MedicalUtility[] = [
 export type PlannerLookups = {
   roomMap: Map<string, RoomTemplate>;
   assetMap: Map<string, AssetTemplate>;
+  bedClassMap: Map<string, BedClass>;
   serviceMap: Map<string, ServiceTemplate>;
   assetCategoryOrder: AssetCategory[];
   serviceCategoryOrder: string[];
@@ -155,6 +157,7 @@ export function createPlannerLookups(
   return {
     roomMap: createRoomMap(catalog),
     assetMap: createAssetMap(catalog),
+    bedClassMap: createBedClassMap(catalog),
     serviceMap: createServiceMap(catalog),
     assetCategoryOrder: getAssetCategoryOrder(catalog.vertical),
     serviceCategoryOrder: catalog.serviceCategories.map(
@@ -169,6 +172,12 @@ export function createAssetMap(catalog: PlannerCatalog): Map<string, AssetTempla
 
 export function createRoomMap(catalog: PlannerCatalog): Map<string, RoomTemplate> {
   return new Map(catalog.roomTemplates.map((room) => [room.id, room]));
+}
+
+export function createBedClassMap(
+  catalog: PlannerCatalog,
+): Map<string, BedClass> {
+  return new Map(catalog.bedClasses.map((bedClass) => [bedClass.id, bedClass]));
 }
 
 export function createServiceMap(

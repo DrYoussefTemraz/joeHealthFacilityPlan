@@ -123,6 +123,7 @@ src/
       non-medical-furniture.ts    Office, waiting, meeting and staff furniture
       machines.ts                 Plant, IT, laundry and back-of-house machinery
       presets.ts                  Example hospital buildings
+      bed-classes.ts              Bed classes, inclusion rules and template defaults
       hotel/
         index.ts                  Combines the hotel room, asset and preset data
         rooms.ts                  Guest room, suite and back-of-house templates
@@ -355,10 +356,18 @@ and servery, meeting and events, wellness and leisure, housekeeping and laundry,
 back of house, guest services, health and safety, parking and transport, outdoor
 and leisure, engineering and plant, plus shared administrative and staff areas.
 
-Each room template declares its default area, beds, utilities and a recommended
-setup. Asset compatibility is data-driven: every asset lists the room categories
-it belongs in, and `"all"` is reserved for genuinely universal items such as
-waste bins.
+Each room template declares its default area, bed count, default bed class,
+utilities and a recommended setup. Asset compatibility is data-driven: every
+asset lists the room categories it belongs in, and `"all"` is reserved for
+genuinely universal items such as waste bins.
+
+The planner distinguishes the headline bed figure from every bed or space in the
+plan. A room can override the template's bed count and class, and a count of `0`
+is valid. Classes marked as included make up the headline figure; nursery
+bassinets, surgical recovery, treatment/procedure spaces and staff beds stay
+visible in the bed-classification summary but are not counted. Emergency,
+observation/reception, PICU and the incubator types are included. The admin
+**Bed classes** entity owns the class catalogue and inclusion rules.
 
 Floor layout areas are checked against the Foot Print on ground and upper floors,
 and against the land area on parking and basement floors. Basement floors accept
@@ -387,10 +396,12 @@ each line's percentage of the floor layout area automatically, so changing the
 layout area does not rewrite the entered areas. The suggested layout area is the
 net room area plus the total defined non-room area.
 
-The summary panel totals beds, area, item quantities, estimated asset cost,
-category spend and the building services the plan requires. The bill of materials
-aggregates every placed item across rooms and the external oxygen compound, with
-quantities, unit costs and extended costs.
+The summary panel totals the headline bed figure, all bed spaces, area, item
+quantities, estimated asset cost, category spend and the building services the
+plan requires. Its bed-classification card groups included beds and shows the
+excluded spaces separately. The bill of materials aggregates every placed item
+across rooms and the external oxygen compound, with quantities, unit costs and
+extended costs.
 
 ### Infection control
 
@@ -482,15 +493,18 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
 2. Add or reuse a recommended setup in `setups.ts` using `q("asset-id", qty)`.
    Composite hotel setups use `mergeSetups()` so an asset never appears twice in
    one room.
-3. Add a `RoomTemplate` to `rooms.ts` with its category, default area, beds,
+3. Add a `RoomTemplate` to `rooms.ts` with its category, default area, bed count,
    utilities and `recommendedSetup`.
-4. Add a row for every new hospital room to `prisma/data/ihfg-room-map.csv`; use
+4. Map every bed-bearing room to a default bed class in
+   `src/lib/planner-data/bed-classes.ts`; the seed rejects a room with beds and
+   no class.
+5. Add a row for every new hospital room to `prisma/data/ihfg-room-map.csv`; use
    `unmapped` with the template area when no defensible iHFG RDS match exists.
-5. Update `presets.ts` only if the example building should include the new room.
-6. Add one row for the new `id` to both
+6. Update `presets.ts` only if the example building should include the new room.
+7. Add one row for the new `id` to both
    `prisma/data/catalog-assets-priced.csv` and
    `prisma/data/catalog-assets-sources.csv`.
-7. Verify every recommended asset ID and preset room ID resolves, then run
+8. Verify every recommended asset ID and preset room ID resolves, then run
    `npm run db:seed`, lint, type-check and build.
 
 ### Adding staffing data

@@ -7,6 +7,10 @@ import {
   hotelPlannerCatalog,
   plannerCatalog,
 } from "../src/lib/planner-data";
+import {
+  assertValidBedClassCatalog,
+  BED_CLASS_ROOM_MAP,
+} from "../src/lib/planner-data/bed-classes";
 import { ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT } from "../src/lib/planner-data/service-room-map";
 import {
   assertValidStaffingCatalog,
@@ -1885,6 +1889,11 @@ async function seedCatalog() {
       catalog.roomTemplates,
       ROOM_STAFFING_DEPARTMENT,
     );
+
+    assertValidBedClassCatalog(
+      catalog,
+      BED_CLASS_ROOM_MAP[catalog.vertical],
+    );
   }
 
   await prisma.$transaction(
@@ -1901,11 +1910,31 @@ async function seedCatalog() {
       await tx.buildingPreset.deleteMany();
       await tx.recommendedAsset.deleteMany();
       await tx.roomTemplate.deleteMany();
+      await tx.bedClass.deleteMany();
       await tx.assetTemplate.deleteMany();
 
       for (const catalog of catalogs) {
-        const { vertical, assetTemplates, roomTemplates, buildingPresets } =
-          catalog;
+        const {
+          vertical,
+          assetTemplates,
+          bedClasses,
+          roomTemplates,
+          buildingPresets,
+        } = catalog;
+
+        await tx.bedClass.createMany({
+          data: bedClasses.map((bedClass) => ({
+            id: bedClass.id,
+            vertical,
+            name: bedClass.name,
+            shortName: bedClass.shortName,
+            group: bedClass.group,
+            includeInBedCount: bedClass.includeInBedCount,
+            unitLabel: bedClass.unitLabel ?? null,
+            description: bedClass.description ?? null,
+            sortOrder: bedClass.sortOrder,
+          })),
+        });
 
         await tx.assetTemplate.createMany({
           data: assetTemplates.map((asset, index) => {
@@ -1938,6 +1967,8 @@ async function seedCatalog() {
           }),
         });
 
+        const roomBedClassMap = BED_CLASS_ROOM_MAP[vertical];
+
         await tx.roomTemplate.createMany({
           data: roomTemplates.map((room, index) => {
             const ihfgRoom =
@@ -1959,6 +1990,7 @@ async function seedCatalog() {
               minimumAreaSqm: ihfgRoom?.minimumAreaSqm ?? null,
               areaConfidence: ihfgRoom?.areaConfidence ?? null,
               patientBeds: room.patientBeds,
+              defaultBedClassId: roomBedClassMap[room.id] ?? null,
               utilities: room.utilities,
               defaultServiceDepartmentCode:
                 ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT[room.id] || null,
@@ -2155,6 +2187,7 @@ async function main() {
     projects,
     rooms,
     assets,
+    bedClasses,
     presets,
     priceGroups,
     infectionControlMeasures,
@@ -2170,6 +2203,7 @@ async function main() {
     prisma.capitalProject.count(),
     prisma.roomTemplate.count(),
     prisma.assetTemplate.count(),
+    prisma.bedClass.count(),
     prisma.buildingPreset.count(),
     prisma.assetTemplate.groupBy({
       by: ["priceConfidence"],
@@ -2190,6 +2224,7 @@ async function main() {
     projects,
     rooms,
     assets,
+    bedClasses,
     presets,
     infectionControlMeasures,
     infectionControlSources,

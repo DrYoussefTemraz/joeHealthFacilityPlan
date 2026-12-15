@@ -19,6 +19,7 @@ import {
   createRoomMap,
   getAssetCategoryOrder,
 } from "./catalog";
+import { summarizeBeds, type BedSummary } from "./beds";
 import {
   EXTERNAL_OXYGEN_TANK_LOCATION_ID,
   EXTERNAL_OXYGEN_TANK_SETUP,
@@ -39,7 +40,11 @@ export interface AssetPriorityBreakdown {
 export interface BuildingSummary {
   floorCount: number;
   roomCount: number;
-  patientBeds: number;
+  /** Headline figure: classes marked includeInBedCount. */
+  includedBeds: number;
+  /** Every bed/space with a count, including excluded and unclassified. */
+  allBedSpaces: number;
+  bedSummary: BedSummary;
   areaSqm: number;
   assetQuantity: number;
   assetCostCents: number;
@@ -166,7 +171,7 @@ export function calculateBuildingSummary(
     ]),
   );
   const utilities = new Set<MedicalUtility>();
-  let patientBeds = 0;
+  const bedSummary = summarizeBeds(building.rooms, catalog);
   let areaSqm = 0;
   let assetQuantity = 0;
   let assetCostCents = 0;
@@ -174,7 +179,6 @@ export function calculateBuildingSummary(
   for (const room of building.rooms) {
     const template = rooms.get(room.templateId);
     if (template) {
-      patientBeds += template.patientBeds;
       areaSqm += room.areaSqm;
       template.utilities.forEach((utility) => utilities.add(utility));
     }
@@ -239,7 +243,9 @@ export function calculateBuildingSummary(
   return {
     floorCount: building.floors.length,
     roomCount: building.rooms.length,
-    patientBeds,
+    includedBeds: bedSummary.includedBeds,
+    allBedSpaces: bedSummary.allBedSpaces,
+    bedSummary,
     areaSqm,
     assetQuantity,
     assetCostCents,
