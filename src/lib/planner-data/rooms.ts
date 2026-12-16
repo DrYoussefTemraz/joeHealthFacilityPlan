@@ -127,6 +127,17 @@ export const roomTemplates: RoomTemplate[] = [
     recommendedSetup: setups.icuSetup,
   },
   {
+    id: "icu-multi-bay",
+    name: "ICU multi-bed bay",
+    category: "critical-care",
+    description:
+      "Open critical-care bay with several beds, shared monitoring and one resuscitation point.",
+    defaultAreaSqm: 48,
+    patientBeds: 4,
+    utilities: ["oxygen", "vacuum", "medical-air", "emergency-power", "data"],
+    recommendedSetup: setups.icuMultiBaySetup,
+  },
+  {
     id: "ccu-bay",
     name: "Cardiac care unit bay",
     category: "critical-care",

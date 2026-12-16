@@ -425,11 +425,24 @@ and citation. The summary adds a **Design** tab with coverage, priority mixes,
 area exceptions and sources.
 
 Room areas stay editable. A mapped room below its iHFG minimum shows a critical
-hint and a **Use iHFG minimum** action. An unmapped room compares against the
+hint and a **Use minimum** action. An unmapped room compares against the
 template target and is labelled unverified. An area above the template target is
 informational only, never a compliance failure. Some iHFG minima are larger than
 the original template area; the seed raises the recommended area for new rooms
 to the minimum, while saved rooms are never rewritten.
+
+The minimum area also follows the room’s effective bed count. A multi-bed ICU,
+HDU or double room is compared with its per-bed rule instead of a single-bay
+minimum, and the neonatal bays scale their per-baby area. `icu-multi-bay` is the
+dedicated open-bay template (4 beds / 48 m² by default); `icu-bay` stays the
+single-bed template and scales when its bed count is overridden. The area basis,
+per-bed rate, source and confidence are editable in **Admin → Rooms → Bed area
+rules**, and those four fields survive `npm run db:seed`.
+
+Isolation rooms are single-patient: the negative-pressure isolation room, the
+protective isolation room and the isolation ICU room are capped at one bed.
+Entering a higher count in room settings keeps the plan at one bed and the room
+explains the limit; the admin refuses to save a template default above the cap.
 
 ### HR staffing
 

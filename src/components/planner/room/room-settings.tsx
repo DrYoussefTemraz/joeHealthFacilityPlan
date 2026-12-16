@@ -17,6 +17,7 @@ import {
   BED_CLASS_GROUPS,
   formatBedCount,
   getOxygenStorageRule,
+  getRoomMaxBedCount,
   OXYGEN_TANK_TEMPLATE_ID,
 } from "@/lib/planner";
 import type {
@@ -28,6 +29,8 @@ import type {
   RoomTemplate,
   StaffingDepartment,
 } from "@/lib/types";
+
+import { RoomStaffingField } from "./room-staffing-field";
 
 type RoomSettingsProps = {
   room: PlacedRoom;
@@ -44,6 +47,8 @@ type RoomSettingsProps = {
   /** Departments available to this vertical's staffing summary. */
   staffingDepartments: StaffingDepartment[];
   onChangeStaffingDepartment: (departmentId?: string) => void;
+  /** Open the disclosure by default in the focused Rooms step. */
+  openSettings?: boolean;
   /** Healthcare-only live area compliance hint. */
   areaAssessment?: RoomAreaAssessment;
 };
@@ -55,6 +60,10 @@ function toNonNegativeNumber(value: string): number {
 
 function toNonNegativeInteger(value: string): number {
   return Math.floor(toNonNegativeNumber(value));
+}
+
+function limitBedCount(value: number, max: number | undefined): number {
+  return max === undefined ? value : Math.min(value, max);
 }
 
 export function RoomSettings({
@@ -71,6 +80,7 @@ export function RoomSettings({
   onResetBeds,
   staffingDepartments,
   onChangeStaffingDepartment,
+  openSettings = false,
   areaAssessment,
 }: RoomSettingsProps) {
   const isOxygenTank = template.id === OXYGEN_TANK_TEMPLATE_ID;
@@ -100,25 +110,58 @@ export function RoomSettings({
   const bedLabel =
     vertical === "hospitality" ? "Guest beds" : "Patient beds";
   const bedUnit = templateBedClass?.unitLabel ?? "bed";
+  const maxBedCount = getRoomMaxBedCount(template.id);
+  const savedBedCount = room.bedCount ?? bedCount;
+  const editableBedCount =
+    maxBedCount === undefined
+      ? savedBedCount
+      : Math.min(savedBedCount, maxBedCount);
+  const bedHint = `Template default: ${formatBedCount(
+    template.patientBeds,
+    bedUnit,
+  )}. A count of 0 is valid.${
+    maxBedCount !== undefined
+      ? ` This is a single-patient room, so the count cannot exceed ${formatBedCount(
+          maxBedCount,
+          bedUnit,
+        )}.`
+      : ""
+  }`;
   const oxygenRule = isOxygenTank
     ? getOxygenStorageRule(template.id, room.oxygenTankVolumeL)
     : null;
   const isOxygenTankAllowedOnFloor =
     oxygenRule !== null && oxygenRule.allowedFloorKinds.includes(floorKind);
-  const defaultDepartment = staffingDepartments.find(
-    (department) => department.id === template.defaultStaffingDepartmentId,
-  );
   const hint = areaAssessment
-    ? areaAssessment.source === "ihfg"
-      ? `iHFG minimum: ${formatArea(areaAssessment.minimumAreaSqm)} · template target: ${formatArea(areaAssessment.recommendedAreaSqm)}`
-      : `Template target: ${formatArea(areaAssessment.recommendedAreaSqm)} · no verified room-level iHFG minimum`
+    ? areaAssessment.basis === "bed" &&
+      areaAssessment.perBedAreaSqm !== undefined
+      ? areaAssessment.minimumAreaSqm ===
+        areaAssessment.bedCount * areaAssessment.perBedAreaSqm
+        ? `Minimum for ${areaAssessment.bedCount} ${bedUnit}${
+            areaAssessment.bedCount === 1 ? "" : "s"
+          }: ${formatArea(areaAssessment.minimumAreaSqm)} · ${
+            areaAssessment.perBedAreaSqm
+          } m² per ${bedUnit}`
+        : `Minimum: ${formatArea(
+            areaAssessment.minimumAreaSqm,
+          )} · ${areaAssessment.perBedAreaSqm} m² per ${bedUnit} for ${
+            areaAssessment.bedCount
+          } ${bedUnit}${areaAssessment.bedCount === 1 ? "" : "s"}`
+      : areaAssessment.source === "ihfg"
+        ? `iHFG minimum: ${formatArea(areaAssessment.minimumAreaSqm)} · template target: ${formatArea(areaAssessment.recommendedAreaSqm)}`
+        : `Template target: ${formatArea(areaAssessment.recommendedAreaSqm)} · no verified room-level iHFG minimum`
     : `Template default: ${formatArea(template.defaultAreaSqm)}`;
-  const showIhfgMinimumAction =
-    areaAssessment?.source === "ihfg" &&
+  const showMinimumAction =
+    areaAssessment !== undefined &&
+    areaAssessment.minimumAreaSqm > 0 &&
     areaAssessment.minimumAreaSqm !== room.areaSqm;
 
   return (
-    <Disclosure summary="Room settings" className="mt-3">
+    <Disclosure
+      summary="Room settings"
+      className="mt-3"
+      open={openSettings ? true : undefined}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Room area (m²)" hint={hint}>
           <Input
@@ -137,17 +180,21 @@ export function RoomSettings({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => onChangeArea(template.defaultAreaSqm)}
+          onClick={() =>
+            onChangeArea(
+              areaAssessment?.recommendedAreaSqm ?? template.defaultAreaSqm,
+            )
+          }
         >
           Reset to template
         </Button>
-        {showIhfgMinimumAction && areaAssessment ? (
+        {showMinimumAction && areaAssessment ? (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onChangeArea(areaAssessment.minimumAreaSqm)}
           >
-            Use iHFG minimum
+            Use minimum
           </Button>
         ) : null}
       </div>
@@ -218,7 +265,9 @@ export function RoomSettings({
             <span>
               {areaAssessment.source === "ihfg"
                 ? `iHFG minimum ${formatArea(areaAssessment.minimumAreaSqm)}`
-                : `template target ${formatArea(areaAssessment.minimumAreaSqm)}`}
+                : areaAssessment.source === "local-rule"
+                  ? `local bed minimum ${formatArea(areaAssessment.minimumAreaSqm)}`
+                  : `template target ${formatArea(areaAssessment.minimumAreaSqm)}`}
             </span>
           </div>
           <p className="mt-1 leading-5">{areaAssessment.message}</p>
@@ -227,19 +276,20 @@ export function RoomSettings({
 
       <div className="mt-4 border-t border-border pt-3">
         <div className="flex flex-wrap items-end gap-3">
-          <Field
-            label={bedLabel}
-            hint={`Template default: ${formatBedCount(template.patientBeds, bedUnit)}. A count of 0 is valid.`}
-          >
+          <Field label={bedLabel} hint={bedHint}>
             <Input
               type="number"
               min={0}
+              max={maxBedCount}
               step={1}
               inputMode="numeric"
-              value={room.bedCount ?? bedCount}
+              value={editableBedCount}
               onChange={(event) =>
                 onChangeBedCount(
-                  toNonNegativeInteger(event.currentTarget.value),
+                  limitBedCount(
+                    toNonNegativeInteger(event.currentTarget.value),
+                    maxBedCount,
+                  ),
                 )
               }
               className="w-24"
@@ -290,6 +340,12 @@ export function RoomSettings({
             class or reset the room to its template default.
           </p>
         ) : null}
+        {maxBedCount !== undefined && savedBedCount > maxBedCount ? (
+          <p className="mt-2 text-xs font-medium text-warn">
+            This room is single-patient. The saved count was limited to{" "}
+            {formatBedCount(maxBedCount, bedUnit)}.
+          </p>
+        ) : null}
         {bedCount === 0 ? (
           <p className="mt-2 text-xs text-muted-foreground">
             This room currently contributes no{" "}
@@ -299,46 +355,12 @@ export function RoomSettings({
         ) : null}
       </div>
 
-      <div className="mt-4 border-t border-border pt-3">
-        <Field
-          label="Staffing department"
-          hint={
-            defaultDepartment
-              ? `Template default: ${defaultDepartment.name}. The HR tab groups this room under the selected department.`
-              : "This room template has no default staffing department."
-          }
-        >
-          <Select
-            value={room.staffingDepartmentId ?? ""}
-            options={staffingDepartments.map((department) => ({
-              value: department.id,
-              label: department.name,
-            }))}
-            placeholder={
-              defaultDepartment
-                ? `Use template default (${defaultDepartment.name})`
-                : "Use template default (none)"
-            }
-            onChange={(event) =>
-              onChangeStaffingDepartment(
-                event.currentTarget.value || undefined,
-              )
-            }
-            aria-label={`Staffing department for ${room.name}`}
-            className="max-w-md"
-          />
-        </Field>
-        {room.staffingDepartmentId ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2"
-            onClick={() => onChangeStaffingDepartment(undefined)}
-          >
-            Use template default
-          </Button>
-        ) : null}
-      </div>
+      <RoomStaffingField
+        room={room}
+        template={template}
+        staffingDepartments={staffingDepartments}
+        onChangeStaffingDepartment={onChangeStaffingDepartment}
+      />
     </Disclosure>
   );
 }

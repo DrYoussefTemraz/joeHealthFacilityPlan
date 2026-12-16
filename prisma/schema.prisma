@@ -129,6 +129,13 @@ model RoomTemplate {
   ihfgMatchType                String?
   minimumAreaSqm               Int?
   areaConfidence               String?
+  // Healthcare-only bed-aware area rule. A `bed` basis treats
+  // `minimumAreaSqm` as per bed; a multi-bed rate applies when a placed room
+  // holds more than one bed. Both are editable in the admin.
+  minimumAreaBasis             String?
+  multiBedMinimumAreaPerBedSqm Int?
+  bedAreaRuleSource            String?
+  bedAreaRuleConfidence        String?
   patientBeds                  Int
   // Default clinical bed class; a placed room can override it.
   defaultBedClassId            String?

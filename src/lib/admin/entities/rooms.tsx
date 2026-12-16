@@ -7,12 +7,14 @@ import {
 } from "@/components/labels";
 import { prisma } from "@/lib/db";
 import { formatArea } from "@/lib/format";
+import { getRoomMaxBedCount } from "@/lib/planner/bed-limits";
 import { getRoomCategoryOrder } from "@/lib/planner/catalog";
 import type { PlannerVertical, RoomCategory } from "@/lib/types";
 
 import { AdminInputError } from "../errors";
 import {
   areaConfidenceOptions,
+  areaMinimumBasisOptions,
   ihfgMatchTypeLabels,
   ihfgMatchTypeOptions,
   medicalUtilityOptions,
@@ -126,8 +128,12 @@ async function loadFields(): Promise<AdminField[]> {
     { name: "ihfgMatchType", label: "iHFG match", type: "select", healthcareOnly: true, options: ihfgMatchTypeOptions, group: "iHFG (healthcare only)", half: true },
     { name: "ihfgName", label: "iHFG name", type: "text", healthcareOnly: true, maxLength: 200, group: "iHFG (healthcare only)" },
     { name: "ihfgUrl", label: "iHFG URL", type: "text", healthcareOnly: true, maxLength: 500, group: "iHFG (healthcare only)" },
-    { name: "minimumAreaSqm", label: "iHFG minimum area", type: "integer", healthcareOnly: true, min: 0, unit: "m²", group: "iHFG (healthcare only)", half: true },
+    { name: "minimumAreaSqm", label: "iHFG minimum area", type: "integer", healthcareOnly: true, min: 0, unit: "m²", group: "iHFG (healthcare only)", half: true, help: "When the area basis below is per bed, enter the minimum for one bed or bassinet." },
     { name: "areaConfidence", label: "Area confidence", type: "select", healthcareOnly: true, options: areaConfidenceOptions, group: "iHFG (healthcare only)", half: true },
+    { name: "minimumAreaBasis", label: "Area minimum basis", type: "select", healthcareOnly: true, options: areaMinimumBasisOptions, group: "Bed area rules (healthcare only)", half: true, help: "Per bed scales the minimum area with the room's effective bed count. Use it for a bay briefed for one baby or bed." },
+    { name: "multiBedMinimumAreaPerBedSqm", label: "Multi-bed minimum per bed", type: "integer", healthcareOnly: true, min: 1, max: 500, unit: "m²/bed", group: "Bed area rules (healthcare only)", half: true, help: "Applied when a placed room holds more than one bed. Leave blank when the room minimum does not scale with bed count." },
+    { name: "bedAreaRuleSource", label: "Bed area rule source", type: "text", healthcareOnly: true, maxLength: 200, group: "Bed area rules (healthcare only)", help: "Provenance shown next to a local bed-area rule, for example a local critical-care planning standard." },
+    { name: "bedAreaRuleConfidence", label: "Bed area rule confidence", type: "select", healthcareOnly: true, options: areaConfidenceOptions, group: "Bed area rules (healthcare only)", half: true },
     { name: "sortOrder", label: "Sort order", type: "integer", required: true, min: 0, max: 100_000, group: "Ordering", half: true },
     {
       name: "recommendedSetup",
@@ -159,6 +165,13 @@ function toFormValues(row: RoomRecord): AdminFormValues {
     minimumAreaSqm:
       row.minimumAreaSqm === null ? "" : String(row.minimumAreaSqm),
     areaConfidence: row.areaConfidence ?? "",
+    minimumAreaBasis: row.minimumAreaBasis ?? "room",
+    multiBedMinimumAreaPerBedSqm:
+      row.multiBedMinimumAreaPerBedSqm === null
+        ? ""
+        : String(row.multiBedMinimumAreaPerBedSqm),
+    bedAreaRuleSource: row.bedAreaRuleSource ?? "",
+    bedAreaRuleConfidence: row.bedAreaRuleConfidence ?? "",
     sortOrder: String(row.sortOrder),
     recommendedSetup: [],
   };
@@ -198,6 +211,25 @@ function toData(values: AdminValues) {
           ? null
           : Number(values.minimumAreaSqm),
       areaConfidence: optionalText(values.areaConfidence),
+      minimumAreaBasis:
+        values.vertical === "healthcare"
+          ? optionalText(values.minimumAreaBasis) ?? "room"
+          : null,
+      multiBedMinimumAreaPerBedSqm:
+        values.vertical === "healthcare" &&
+        values.multiBedMinimumAreaPerBedSqm !== null &&
+        values.multiBedMinimumAreaPerBedSqm !== undefined &&
+        String(values.multiBedMinimumAreaPerBedSqm).trim() !== ""
+          ? Number(values.multiBedMinimumAreaPerBedSqm)
+          : null,
+      bedAreaRuleSource:
+        values.vertical === "healthcare"
+          ? optionalText(values.bedAreaRuleSource)
+          : null,
+      bedAreaRuleConfidence:
+        values.vertical === "healthcare"
+          ? optionalText(values.bedAreaRuleConfidence)
+          : null,
       sortOrder: Number(values.sortOrder),
     },
     setup,
@@ -251,6 +283,10 @@ export const roomsEntity: AdminEntity = {
     patientBeds: "0",
     defaultBedClassId: "",
     defaultAreaSqm: "0",
+    minimumAreaBasis: "room",
+    multiBedMinimumAreaPerBedSqm: "",
+    bedAreaRuleSource: "",
+    bedAreaRuleConfidence: "",
     sortOrder: "0",
     utilities: [],
     recommendedSetup: [],
@@ -259,24 +295,82 @@ export const roomsEntity: AdminEntity = {
   validate: (values) => {
     const errors: Record<string, string> = {};
     const defaultArea = Number(values.defaultAreaSqm);
-    const minimumArea = values.minimumAreaSqm;
     const vertical = String(values.vertical ?? "healthcare") as PlannerVertical;
     const category = String(values.category ?? "");
+    const patientBeds = Number(values.patientBeds);
+    const basis = String(values.minimumAreaBasis ?? "room");
+    const minimumValue = values.minimumAreaSqm;
+    const hasMinimum =
+      minimumValue !== null &&
+      minimumValue !== undefined &&
+      String(minimumValue).trim() !== "";
+    const minimumArea = hasMinimum ? Number(minimumValue) : undefined;
+    const multiBedValue = values.multiBedMinimumAreaPerBedSqm;
+    const hasMultiBed =
+      multiBedValue !== null &&
+      multiBedValue !== undefined &&
+      String(multiBedValue).trim() !== "";
+    const multiBed = hasMultiBed ? Number(multiBedValue) : undefined;
 
     if (!getRoomCategoryOrder(vertical).includes(category as RoomCategory)) {
       errors.category =
         "Choose a room category that belongs to this planner.";
     }
 
-    if (
-      minimumArea !== null &&
-      minimumArea !== undefined &&
-      Number.isFinite(defaultArea) &&
-      Number.isFinite(Number(minimumArea)) &&
-      defaultArea < Number(minimumArea)
-    ) {
-      errors.defaultAreaSqm =
-        "Default area cannot be below the iHFG minimum area.";
+    if (vertical === "healthcare") {
+      const maxBedCount = getRoomMaxBedCount(String(values.id ?? ""));
+
+      if (
+        maxBedCount !== undefined &&
+        Number.isFinite(patientBeds) &&
+        patientBeds > maxBedCount
+      ) {
+        errors.patientBeds = `This isolation room is single-patient; the count cannot exceed ${maxBedCount} bed.`;
+      }
+      if (
+        basis === "bed" &&
+        (!Number.isFinite(patientBeds) || patientBeds <= 0)
+      ) {
+        errors.minimumAreaBasis =
+          "A per-bed minimum needs at least one bed.";
+      }
+      if (
+        hasMultiBed &&
+        (!Number.isFinite(patientBeds) || patientBeds <= 0)
+      ) {
+        errors.multiBedMinimumAreaPerBedSqm =
+          "A multi-bed rate needs at least one bed.";
+      }
+      if (
+        hasMultiBed &&
+        (!Number.isFinite(multiBed) || (multiBed ?? 0) <= 0)
+      ) {
+        errors.multiBedMinimumAreaPerBedSqm =
+          "Enter a positive per-bed minimum.";
+      }
+      if (basis === "bed" && hasMultiBed) {
+        errors.minimumAreaBasis =
+          "Choose either a per-bed basis or a multi-bed rate, not both.";
+      }
+
+      const scaledMinimum =
+        Number.isFinite(patientBeds) && patientBeds > 0
+          ? basis === "bed" && minimumArea !== undefined
+            ? minimumArea * patientBeds
+            : Math.max(
+                minimumArea ?? 0,
+                hasMultiBed &&
+                  patientBeds > 1 &&
+                  multiBed !== undefined &&
+                  Number.isFinite(multiBed)
+                  ? multiBed * patientBeds
+                  : 0,
+              )
+          : 0;
+
+      if (Number.isFinite(defaultArea) && defaultArea < scaledMinimum) {
+        errors.defaultAreaSqm = `Default area must be at least ${scaledMinimum} m² for ${patientBeds} beds.`;
+      }
     }
 
     return errors;
@@ -339,6 +433,20 @@ export const roomsEntity: AdminEntity = {
         return room.ihfgCode
           ? `${room.ihfgCode} · ${ihfgMatchTypeLabels[room.ihfgMatchType ?? ""] ?? "Mapped"}`
           : "—";
+      },
+    },
+    {
+      key: "bedAreaRule",
+      label: "Bed area rule",
+      cell: (row) => {
+        const room = row as unknown as RoomRow;
+        if (room.multiBedMinimumAreaPerBedSqm) {
+          return `${room.multiBedMinimumAreaPerBedSqm} m²/bed`;
+        }
+        if (room.minimumAreaBasis === "bed") {
+          return "Per bed";
+        }
+        return "—";
       },
     },
   ],

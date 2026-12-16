@@ -16,6 +16,7 @@ export const ROOM_STAFFING_DEPARTMENT: Record<string, string> = {
 
   // Hospital: critical care
   "icu-bay": "dept-icu",
+  "icu-multi-bay": "dept-icu",
   "ccu-bay": "dept-cardiology",
   "nicu-bay": "dept-pediatrics",
   "picu-room": "dept-pediatrics",

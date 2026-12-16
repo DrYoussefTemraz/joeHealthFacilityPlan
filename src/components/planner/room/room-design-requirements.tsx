@@ -261,9 +261,22 @@ export function RoomDesignRequirements({
               </Badge>
               <span className="font-medium">{formatArea(area.areaSqm)}</span>
               <span>
-                {area.source === "ihfg" ? "iHFG minimum" : "template target"}{" "}
+                {area.source === "ihfg"
+                  ? "iHFG minimum"
+                  : area.source === "local-rule"
+                    ? "local bed minimum"
+                    : "template target"}{" "}
                 {formatArea(area.minimumAreaSqm)}
               </span>
+              {area.basis === "bed" && area.perBedAreaSqm !== undefined ? (
+                <span>
+                  · {area.perBedAreaSqm} m² per {area.bedUnit}
+                  {area.minimumAreaSqm ===
+                  area.bedCount * area.perBedAreaSqm
+                    ? ` × ${area.bedCount}`
+                    : ` (${area.bedCount} ${area.bedUnit}s)`}
+                </span>
+              ) : null}
               {area.recommendedAreaSqm !== area.minimumAreaSqm ? (
                 <span>
                   · recommended {formatArea(area.recommendedAreaSqm)}

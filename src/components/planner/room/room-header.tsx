@@ -7,6 +7,7 @@ type RoomHeaderProps = {
   room: PlacedRoom;
   template: RoomTemplate;
   expanded: boolean;
+  showToggle?: boolean;
   onRename: (name: string) => void;
   onToggleExpanded: () => void;
   onRemove: () => void;
@@ -16,6 +17,7 @@ export function RoomHeader({
   room,
   template,
   expanded,
+  showToggle = true,
   onRename,
   onToggleExpanded,
   onRemove,
@@ -36,14 +38,16 @@ export function RoomHeader({
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          onClick={onToggleExpanded}
-          aria-expanded={expanded}
-          className="rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          {expanded ? "Collapse" : "Expand"}
-        </button>
+        {showToggle ? (
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-expanded={expanded}
+            className="rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {expanded ? "Collapse" : "Expand"}
+          </button>
+        ) : null}
         <IconButton
           label={`Remove ${room.name}`}
           onClick={onRemove}

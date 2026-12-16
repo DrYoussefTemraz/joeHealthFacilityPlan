@@ -100,6 +100,26 @@ export const icuSetup: RecommendedAsset[] = [
   q("waste-bin"),
 ];
 
+export const icuMultiBaySetup: RecommendedAsset[] = [
+  q("icu-bed", 4),
+  q("patient-monitor", 4),
+  q("icu-ventilator", 4),
+  q("infusion-pump", 8),
+  q("syringe-pump", 8),
+  q("iv-pole", 8),
+  q("overbed-table", 4),
+  q("bedside-cabinet", 4),
+  q("patient-locker", 4),
+  q("privacy-curtain", 4),
+  q("monitor-mount", 4),
+  q("suction-regulator", 4),
+  q("oxygen-flowmeter", 4),
+  q("sharps-container-holder", 4),
+  q("waste-bin", 4),
+  q("airway-cart"),
+  q("crash-cart"),
+];
+
 export const ccuSetup: RecommendedAsset[] = [
   ...icuSetup,
   q("echocardiography-machine"),

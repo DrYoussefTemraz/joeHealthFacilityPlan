@@ -17,9 +17,9 @@ type PlannerLocationCardProps = {
 };
 
 /**
- * Sticky "you are here" control for the Floors section. It makes long floor
- * lists navigable without duplicating the floor links, and scroll-margin on the
- * floor/room targets keeps the selected card below this bar.
+ * Sticky "you are here" control for the room and fit-out steps. It makes the
+ * selected floor and room navigable, and scroll-margin on the room targets
+ * keeps the selected card below this bar.
  */
 export function PlannerLocationCard({
   floors,
@@ -72,7 +72,7 @@ export function PlannerLocationCard({
     <section
       id="planner-location-card"
       aria-label="Current planner location"
-      className="sticky top-[calc(var(--site-header-height)_+_3.25rem)] z-20 rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur"
+      className="sticky top-[calc(var(--site-header-height)_+_4.5rem)] z-20 rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur lg:top-[calc(var(--site-header-height)_+_1rem)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -128,7 +128,7 @@ export function PlannerLocationCard({
           </Button>
           <a
             href="#floors"
-            aria-label="Back to the top of the Floors section"
+            aria-label="Back to the top of this step"
             className="rounded-full px-2 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             Top

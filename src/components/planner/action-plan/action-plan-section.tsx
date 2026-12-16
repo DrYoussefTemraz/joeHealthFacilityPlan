@@ -228,7 +228,7 @@ export function ActionPlanSection({
         </Button>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+      <div className="mt-4 space-y-4">
         <div>
           <div className="overflow-x-auto rounded-2xl border border-border bg-muted/40 p-3">
             <FlowCanvas
@@ -254,11 +254,11 @@ export function ActionPlanSection({
           <p className="mt-2 text-xs text-muted-foreground">
             {connectMode
               ? "Click the shape the arrow starts from, then the shape it points to. Press Escape to stop."
-              : "Drag the handle above a shape to move it. Select a shape to edit its text and type."}
+              : "Drag the handle above a shape to move it. Select a shape to edit its text and type. On small screens, scroll the canvas sideways."}
           </p>
         </div>
 
-        <aside className="space-y-3">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
           <ActionHints
             hints={hints}
             onInsert={(hint) => actions.insertActionHint(hint)}
@@ -281,7 +281,7 @@ export function ActionPlanSection({
               setSelection(null);
             }}
           />
-        </aside>
+        </div>
       </div>
     </section>
   );

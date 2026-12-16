@@ -1,0 +1,113 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+
+type ReviewTab = "summary" | "bom" | "services" | "action-plan";
+
+type ReviewStepProps = {
+  summaryPanel: ReactNode;
+  billOfMaterialsPanel: ReactNode;
+  serviceSchedulePanel?: ReactNode;
+  actionPlanPanel: ReactNode;
+};
+
+export function ReviewStep({
+  summaryPanel,
+  billOfMaterialsPanel,
+  serviceSchedulePanel,
+  actionPlanPanel,
+}: ReviewStepProps) {
+  const tabs: Array<{ id: ReviewTab; label: string }> = [
+    { id: "summary", label: "Summary" },
+    { id: "bom", label: "Bill of materials" },
+    ...(serviceSchedulePanel
+      ? [{ id: "services" as const, label: "Service schedule" }]
+      : []),
+    { id: "action-plan", label: "Action plan" },
+  ];
+  const [activeTab, setActiveTab] = useState<ReviewTab>("summary");
+  const selectedTab = tabs.some((tab) => tab.id === activeTab)
+    ? activeTab
+    : "summary";
+
+  return (
+    <div>
+      <div
+        role="tablist"
+        aria-label="Plan review sections"
+        className="flex flex-wrap gap-1 rounded-full border border-border bg-card p-1 text-xs font-semibold"
+      >
+        {tabs.map((tab) => {
+          const selected = tab.id === selectedTab;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls="review-panel"
+              id={`review-tab-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => {
+                const items = Array.from(
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                    '[role="tab"]',
+                  ) ?? [],
+                );
+                const index = items.indexOf(event.currentTarget);
+                let next = index;
+
+                if (event.key === "ArrowRight") {
+                  next = (index + 1) % items.length;
+                } else if (event.key === "ArrowLeft") {
+                  next = (index - 1 + items.length) % items.length;
+                } else if (event.key === "Home") {
+                  next = 0;
+                } else if (event.key === "End") {
+                  next = items.length - 1;
+                } else {
+                  return;
+                }
+
+                event.preventDefault();
+                items[next]?.focus();
+                items[next]?.click();
+              }}
+              className={
+                selected
+                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              }
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id="review-panel"
+        aria-labelledby={`review-tab-${selectedTab}`}
+        tabIndex={0}
+        className="mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        {selectedTab === "summary" ? (
+          <div id="summary" className="scroll-mt-48">
+            {summaryPanel}
+          </div>
+        ) : null}
+        {selectedTab === "bom" ? (
+          <div className="[&>section]:mt-0">{billOfMaterialsPanel}</div>
+        ) : null}
+        {selectedTab === "services" ? (
+          <div className="[&>section]:mt-0">{serviceSchedulePanel}</div>
+        ) : null}
+        {selectedTab === "action-plan" ? (
+          <div className="[&>section]:mt-0">{actionPlanPanel}</div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

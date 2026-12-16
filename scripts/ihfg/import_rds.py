@@ -175,6 +175,13 @@ ROOM_MAP: dict[str, str | None] = {
     "pneumatic-tube-room": "BPTS-I",
 }
 
+# The iHFG neonatal RDS area is briefed for one baby. Keep the generated
+# requirement wording aligned with the planner's per-bed area rule.
+PER_UNIT_AREA_LABELS = {
+    "nicu-bay": "per infant",
+    "well-baby-nursery": "per bassinet",
+}
+
 # Room types whose app name maps directly to the published component name.
 # Everything else with a code is a nearest match and carries medium area
 # confidence in the generated room map.
@@ -929,6 +936,13 @@ def main() -> int:
 
         for index, row in enumerate(result["rows"], start=1):
             requirement_id = f"dr-{room['id']}-{index:03d}-{slug(row['title'])}"[:120]
+            requirement_text = row["requirement"]
+            per_unit = PER_UNIT_AREA_LABELS.get(room["id"])
+            if per_unit and row["title"] == "Minimum net room area":
+                requirement_text = requirement_text.replace(
+                    "net room area for this room type",
+                    f"net room area {per_unit}",
+                )
             requirement_rows.append(
                 {
                     "requirement_id": requirement_id,
@@ -940,7 +954,7 @@ def main() -> int:
                     "room_name": room["name"],
                     "section": row["section"],
                     "title": row["title"][:180],
-                    "requirement": row["requirement"],
+                    "requirement": requirement_text,
                     "level": row["level"],
                     "priority": row["priority"],
                     "stage": row["stage"],

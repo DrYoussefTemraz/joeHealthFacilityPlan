@@ -11,6 +11,8 @@ import {
   getPlacedAssetPriority,
   getRecommendedAssets,
   getRoomAreaAssessment,
+  getRoomBedClassId,
+  getRoomBedCount,
   groupRoomDesignRequirements,
   groupRoomInfectionControl,
   isHighRiskRoom,
@@ -292,10 +294,15 @@ export function useRoomViewModel({
     [designRequirements],
   );
 
+  const bedCount = getRoomBedCount(room, template);
+  const bedUnit = lookups.bedClassMap.get(
+    getRoomBedClassId(room, template) ?? "",
+  )?.unitLabel;
+
   const design: RoomDesignRequirementView = {
     requirements: designRequirements,
     groups: designGroups,
-    area: getRoomAreaAssessment(room.areaSqm, template),
+    area: getRoomAreaAssessment(room.areaSqm, template, bedCount, bedUnit),
     count: designRequirements.length,
     criticalCount: designRequirements.filter(
       (requirement) => requirement.priority === "critical",

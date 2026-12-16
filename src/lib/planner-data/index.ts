@@ -20,6 +20,11 @@ export const assetTemplates: AssetTemplate[] = [
 ];
 
 export { buildingPresets, hotelPlannerCatalog, roomTemplates };
+export {
+  BED_AREA_RULES,
+  assertValidBedAreaRules,
+  type BedAreaRule,
+} from "./bed-area-rules";
 
 export const plannerCatalog: PlannerCatalog = {
   vertical: "healthcare",

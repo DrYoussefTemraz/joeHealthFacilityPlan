@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -50,6 +51,9 @@ type FlowCanvasProps = {
   onConnect: (from: string, to: string) => void;
 };
 
+/** Keep the editor readable when the workspace is narrower than the canvas. */
+const MIN_CANVAS_SCALE = 0.6;
+
 function arrowPoints(to: { x: number; y: number }, from: { x: number; y: number }) {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
   const length = 10;
@@ -76,13 +80,41 @@ export function FlowCanvas({
   onRemoveNode,
   onConnect,
 }: FlowCanvasProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const scaleRef = useRef(1);
   const dragRef = useRef<DragState | null>(null);
+  const [scale, setScale] = useState(1);
   const [preview, setPreview] = useState<{
     nodeId: string;
     x: number;
     y: number;
   } | null>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const width =
+        entries[0]?.contentRect.width ?? frame.getBoundingClientRect().width;
+      if (width <= 0) {
+        return;
+      }
+
+      const nextScale = Math.min(
+        1,
+        Math.max(MIN_CANVAS_SCALE, width / ACTION_CANVAS_WIDTH),
+      );
+      scaleRef.current = nextScale;
+      setScale(nextScale);
+    });
+
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
 
   const displayNodes = flow.nodes.map((node) =>
     preview && preview.nodeId === node.id
@@ -152,10 +184,11 @@ export function FlowCanvas({
       return;
     }
 
+    const scaleFactor = scaleRef.current || 1;
     const position = clampActionNodePosition(
       node.kind,
-      snapToGrid(drag.originX + (event.clientX - drag.startX)),
-      snapToGrid(drag.originY + (event.clientY - drag.startY)),
+      snapToGrid(drag.originX + (event.clientX - drag.startX) / scaleFactor),
+      snapToGrid(drag.originY + (event.clientY - drag.startY) / scaleFactor),
     );
     drag.x = position.x;
     drag.y = position.y;
@@ -226,136 +259,147 @@ export function FlowCanvas({
 
   return (
     <div
-      ref={canvasRef}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && connectMode) {
-          onConnectSourceChange(null);
-          onSelect(null);
-        }
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onSelect(null);
-        }
-      }}
-      className={cn(
-        "relative shrink-0 touch-pan-y overflow-hidden rounded-2xl border border-border bg-card",
-        connectMode && "cursor-crosshair",
-      )}
+      ref={frameRef}
+      className="relative mx-auto w-full"
       style={{
-        width: ACTION_CANVAS_WIDTH,
-        height: ACTION_CANVAS_HEIGHT,
-        backgroundImage:
-          "radial-gradient(circle, var(--border) 1px, transparent 1px)",
-        backgroundSize: `${ACTION_GRID_SIZE}px ${ACTION_GRID_SIZE}px`,
+        maxWidth: ACTION_CANVAS_WIDTH,
+        height: ACTION_CANVAS_HEIGHT * scale,
       }}
     >
-      <svg
-        aria-hidden="true"
-        width={ACTION_CANVAS_WIDTH}
-        height={ACTION_CANVAS_HEIGHT}
-        className="pointer-events-none absolute inset-0"
-      >
-        {flow.edges.map((edge) => {
-          const geometry = getActionEdgeGeometry(displayFlow, edge);
-          if (!geometry) {
-            return null;
+      <div
+        ref={canvasRef}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && connectMode) {
+            onConnectSourceChange(null);
+            onSelect(null);
           }
-          const edgeSelected =
-            selection?.type === "edge" && selection.id === edge.id;
-          return (
-            <g key={edge.id}>
-              <line
-                x1={geometry.from.x}
-                y1={geometry.from.y}
-                x2={geometry.to.x}
-                y2={geometry.to.y}
-                stroke="transparent"
-                strokeWidth={16}
-                style={{ pointerEvents: "stroke" }}
-                className="cursor-pointer"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect({ type: "edge", id: edge.id });
-                }}
-              />
-              <line
-                x1={geometry.from.x}
-                y1={geometry.from.y}
-                x2={geometry.to.x}
-                y2={geometry.to.y}
-                strokeWidth={edgeSelected ? 2.4 : 1.6}
-                className={cn(
-                  edgeSelected
-                    ? "stroke-brand"
-                    : "stroke-muted-foreground",
-                )}
-              />
-              <polygon
-                points={arrowPoints(geometry.to, geometry.from)}
-                className={
-                  edgeSelected ? "fill-brand" : "fill-muted-foreground"
-                }
-              />
-              {edge.label ? (
-                <text
-                  x={geometry.mid.x}
-                  y={geometry.mid.y - 6}
-                  textAnchor="middle"
-                  fontSize={11}
-                  fontWeight={600}
-                  paintOrder="stroke"
-                  strokeWidth={4}
-                  className="cursor-pointer fill-foreground stroke-background"
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            onSelect(null);
+          }
+        }}
+        className={cn(
+          "absolute left-0 top-0 touch-pan-y overflow-hidden rounded-2xl border border-border bg-card",
+          connectMode && "cursor-crosshair",
+        )}
+        style={{
+          width: ACTION_CANVAS_WIDTH,
+          height: ACTION_CANVAS_HEIGHT,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+          backgroundImage:
+            "radial-gradient(circle, var(--border) 1px, transparent 1px)",
+          backgroundSize: `${ACTION_GRID_SIZE}px ${ACTION_GRID_SIZE}px`,
+        }}
+      >
+        <svg
+          aria-hidden="true"
+          width={ACTION_CANVAS_WIDTH}
+          height={ACTION_CANVAS_HEIGHT}
+          className="pointer-events-none absolute inset-0"
+        >
+          {flow.edges.map((edge) => {
+            const geometry = getActionEdgeGeometry(displayFlow, edge);
+            if (!geometry) {
+              return null;
+            }
+            const edgeSelected =
+              selection?.type === "edge" && selection.id === edge.id;
+            return (
+              <g key={edge.id}>
+                <line
+                  x1={geometry.from.x}
+                  y1={geometry.from.y}
+                  x2={geometry.to.x}
+                  y2={geometry.to.y}
+                  stroke="transparent"
+                  strokeWidth={16}
+                  style={{ pointerEvents: "stroke" }}
+                  className="cursor-pointer"
                   onClick={(event) => {
                     event.stopPropagation();
                     onSelect({ type: "edge", id: edge.id });
                   }}
-                >
-                  {edge.label}
-                </text>
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
+                />
+                <line
+                  x1={geometry.from.x}
+                  y1={geometry.from.y}
+                  x2={geometry.to.x}
+                  y2={geometry.to.y}
+                  strokeWidth={edgeSelected ? 2.4 : 1.6}
+                  className={cn(
+                    edgeSelected
+                      ? "stroke-brand"
+                      : "stroke-muted-foreground",
+                  )}
+                />
+                <polygon
+                  points={arrowPoints(geometry.to, geometry.from)}
+                  className={
+                    edgeSelected ? "fill-brand" : "fill-muted-foreground"
+                  }
+                />
+                {edge.label ? (
+                  <text
+                    x={geometry.mid.x}
+                    y={geometry.mid.y - 6}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fontWeight={600}
+                    paintOrder="stroke"
+                    strokeWidth={4}
+                    className="cursor-pointer fill-foreground stroke-background"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelect({ type: "edge", id: edge.id });
+                    }}
+                  >
+                    {edge.label}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
 
-      {displayNodes.map((node) => (
-        <FlowNode
-          key={node.id}
-          node={node}
-          x={node.x}
-          y={node.y}
-          selected={selection?.type === "node" && selection.id === node.id}
-          isConnectSource={connectSourceId === node.id}
-          connectMode={connectMode}
-          onGripPointerDown={(event) => handleGripPointerDown(node, event)}
-          onSelect={() => handleSelectNode(node.id)}
-          onTextChange={(text) => onTextChange(node.id, text)}
-          onKeyDown={(event) => handleNodeKeyDown(node, event)}
-        />
-      ))}
+        {displayNodes.map((node) => (
+          <FlowNode
+            key={node.id}
+            node={node}
+            x={node.x}
+            y={node.y}
+            selected={selection?.type === "node" && selection.id === node.id}
+            isConnectSource={connectSourceId === node.id}
+            connectMode={connectMode}
+            onGripPointerDown={(event) => handleGripPointerDown(node, event)}
+            onSelect={() => handleSelectNode(node.id)}
+            onTextChange={(text) => onTextChange(node.id, text)}
+            onKeyDown={(event) => handleNodeKeyDown(node, event)}
+          />
+        ))}
 
-      {displayNodes.length === 0 ? (
-        <div className="absolute inset-0 grid place-items-center p-6 text-center">
-          <div>
-            <p className="text-sm font-semibold">The canvas is empty</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add a shape to start drafting the plan.
-            </p>
-            <button
-              type="button"
-              onClick={() => onAddNode("process")}
-              className="mt-3 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-brand-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              Add a process step
-            </button>
+        {displayNodes.length === 0 ? (
+          <div className="absolute inset-0 grid place-items-center p-6 text-center">
+            <div>
+              <p className="text-sm font-semibold">The canvas is empty</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Add a shape to start drafting the plan.
+              </p>
+              <button
+                type="button"
+                onClick={() => onAddNode("process")}
+                className="mt-3 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-brand-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                Add a process step
+              </button>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

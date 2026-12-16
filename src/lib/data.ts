@@ -225,6 +225,14 @@ function toRoom(row: RoomRecord): RoomTemplate {
       (row.ihfgMatchType as RoomTemplate["ihfgMatchType"]) ?? undefined,
     areaConfidence:
       (row.areaConfidence as RoomTemplate["areaConfidence"]) ?? undefined,
+    minimumAreaBasis:
+      (row.minimumAreaBasis as RoomTemplate["minimumAreaBasis"]) ?? undefined,
+    multiBedMinimumAreaPerBedSqm:
+      row.multiBedMinimumAreaPerBedSqm ?? undefined,
+    bedAreaRuleSource: row.bedAreaRuleSource ?? undefined,
+    bedAreaRuleConfidence:
+      (row.bedAreaRuleConfidence as RoomTemplate["bedAreaRuleConfidence"]) ??
+      undefined,
     patientBeds: row.patientBeds,
     defaultBedClassId: row.defaultBedClassId ?? undefined,
     utilities: row.utilities as RoomTemplate["utilities"],

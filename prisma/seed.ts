@@ -8,6 +8,11 @@ import {
   plannerCatalog,
 } from "../src/lib/planner-data";
 import {
+  BED_AREA_RULES,
+  assertValidBedAreaRules,
+} from "../src/lib/planner-data/bed-area-rules";
+import { assertValidRoomBedLimits } from "../src/lib/planner/bed-limits";
+import {
   assertValidBedClassCatalog,
   BED_CLASS_ROOM_MAP,
 } from "../src/lib/planner-data/bed-classes";
@@ -1894,10 +1899,33 @@ async function seedCatalog() {
       catalog,
       BED_CLASS_ROOM_MAP[catalog.vertical],
     );
+
+    assertValidBedAreaRules(
+      catalog,
+      catalog.vertical === "healthcare" ? BED_AREA_RULES : {},
+    );
+
+    assertValidRoomBedLimits(catalog);
   }
 
   await prisma.$transaction(
     async (tx) => {
+      // Bed-area rules are admin-owned. Snapshot them before the catalog is
+      // replaced so dashboard edits survive a re-seed, like staffing data.
+      const existingBedAreaRules = new Map(
+        (
+          await tx.roomTemplate.findMany({
+            select: {
+              id: true,
+              minimumAreaBasis: true,
+              multiBedMinimumAreaPerBedSqm: true,
+              bedAreaRuleSource: true,
+              bedAreaRuleConfidence: true,
+            },
+          })
+        ).map((row) => [row.id, row]),
+      );
+
       // The catalog is reference data. Replace it wholesale; saved plans will
       // move to upserts once user plans reference these rows.
       await tx.infectionControlSource.deleteMany();
@@ -1976,6 +2004,23 @@ async function seedCatalog() {
             const defaultAreaSqm = ihfgRoom
               ? Math.max(room.defaultAreaSqm, ihfgRoom.minimumAreaSqm)
               : room.defaultAreaSqm;
+            const authoredRule =
+              vertical === "healthcare" ? BED_AREA_RULES[room.id] : undefined;
+            const existingRule =
+              vertical === "healthcare"
+                ? existingBedAreaRules.get(room.id)
+                : undefined;
+            // Only treat a row as admin-owned when at least one rule column
+            // was saved. Rows created before the rule columns existed are all
+            // null and should receive the authored default on the first run.
+            const savedRule =
+              existingRule &&
+              (existingRule.minimumAreaBasis !== null ||
+                existingRule.multiBedMinimumAreaPerBedSqm !== null ||
+                existingRule.bedAreaRuleSource !== null ||
+                existingRule.bedAreaRuleConfidence !== null)
+                ? existingRule
+                : undefined;
             return {
               id: room.id,
               vertical,
@@ -1989,6 +2034,19 @@ async function seedCatalog() {
               ihfgMatchType: ihfgRoom?.matchType ?? null,
               minimumAreaSqm: ihfgRoom?.minimumAreaSqm ?? null,
               areaConfidence: ihfgRoom?.areaConfidence ?? null,
+              minimumAreaBasis: savedRule
+                ? savedRule.minimumAreaBasis
+                : (authoredRule?.basis ??
+                  (vertical === "healthcare" ? "room" : null)),
+              multiBedMinimumAreaPerBedSqm: savedRule
+                ? savedRule.multiBedMinimumAreaPerBedSqm
+                : (authoredRule?.perBedSqm ?? null),
+              bedAreaRuleSource: savedRule
+                ? savedRule.bedAreaRuleSource
+                : (authoredRule?.source ?? null),
+              bedAreaRuleConfidence: savedRule
+                ? savedRule.bedAreaRuleConfidence
+                : (authoredRule?.confidence ?? null),
               patientBeds: room.patientBeds,
               defaultBedClassId: roomBedClassMap[room.id] ?? null,
               utilities: room.utilities,
@@ -2166,7 +2224,7 @@ async function seedCatalog() {
         ),
       });
     },
-    { maxWait: 30_000, timeout: 300_000 },
+    { maxWait: 30_000, timeout: 900_000 },
   );
 
   writeInfectionControlCoverage(infectionControl.measures, plannerCatalog);

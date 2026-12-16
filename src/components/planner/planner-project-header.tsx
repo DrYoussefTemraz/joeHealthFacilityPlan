@@ -1,0 +1,74 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import type { BuildingPreset } from "@/lib/types";
+
+type PlannerProjectHeaderProps = {
+  name: string;
+  hydrated: boolean;
+  disclaimer: string;
+  presets: BuildingPreset[];
+  onRename: (name: string) => void;
+  onLoadExample: (presetId: string) => void;
+  onReset: () => void;
+};
+
+/** Building name, example loader and reset control above the workspace. */
+export function PlannerProjectHeader({
+  name,
+  hydrated,
+  disclaimer,
+  presets,
+  onRename,
+  onLoadExample,
+  onReset,
+}: PlannerProjectHeaderProps) {
+  return (
+    <div className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <label className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-muted-foreground">
+            Building name
+          </span>
+          <input
+            value={name}
+            onChange={(event) => onRename(event.currentTarget.value)}
+            className="mt-1 w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-2xl font-semibold tracking-tight outline-none transition-colors hover:border-border focus:border-border focus-visible:ring-2 focus-visible:ring-brand"
+          />
+        </label>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value=""
+            onChange={(event) => {
+              const presetId = event.currentTarget.value;
+              if (presetId) {
+                onLoadExample(presetId);
+              }
+            }}
+            placeholder="Load example…"
+            options={presets.map((preset) => ({
+              value: preset.id,
+              label: preset.name,
+            }))}
+            fullWidth={false}
+            className="rounded-full py-2 font-semibold"
+            aria-label="Load an example building"
+          />
+
+          <Button variant="danger" onClick={onReset}>
+            Reset
+          </Button>
+        </div>
+      </div>
+
+      <p className="mt-2 text-xs text-muted-foreground">
+        {hydrated
+          ? "Autosaved to this browser."
+          : "Loading any saved building…"}{" "}
+        {disclaimer}
+      </p>
+    </div>
+  );
+}

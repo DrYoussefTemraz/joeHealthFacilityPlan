@@ -1,6 +1,7 @@
 export * from "./action-flow";
 export * from "./action-hints";
 export * from "./assets";
+export * from "./bed-limits";
 export * from "./beds";
 export * from "./catalog";
 export * from "./design-requirements";

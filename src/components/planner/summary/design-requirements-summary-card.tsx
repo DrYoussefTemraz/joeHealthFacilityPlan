@@ -186,14 +186,24 @@ export function DesignRequirementSummaryCard({
                   </p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {formatArea(room.areaSqm)} · minimum{" "}
-                    {formatArea(room.minimumAreaSqm)} · typical{" "}
-                    {formatArea(room.recommendedAreaSqm)}
+                    {formatArea(room.minimumAreaSqm)}
+                    {room.minimumAreaBasis === "bed" &&
+                    room.minimumAreaPerBedSqm !== undefined
+                      ? room.minimumAreaSqm ===
+                        room.bedCount * room.minimumAreaPerBedSqm
+                        ? ` (${room.bedCount} × ${room.minimumAreaPerBedSqm} m²)`
+                        : ` (${room.minimumAreaPerBedSqm} m² per bed)`
+                      : ""}{" "}
+                    · typical {formatArea(room.recommendedAreaSqm)}
                     {room.ihfgCode ? ` · ${room.ihfgCode}` : ""}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     <Badge variant={room.isMapped ? "brand" : "neutral"}>
                       {room.isMapped ? "iHFG RDS" : "General only"}
                     </Badge>
+                    {room.areaSource === "local-rule" ? (
+                      <Badge variant="brand">Local bed rule</Badge>
+                    ) : null}
                     {room.areaSource === "template" ? (
                       <Badge variant="warn">Template area</Badge>
                     ) : null}

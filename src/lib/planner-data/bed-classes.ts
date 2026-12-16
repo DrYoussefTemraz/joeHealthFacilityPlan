@@ -296,6 +296,7 @@ export const HEALTHCARE_ROOM_BED_CLASS: Record<string, string> = {
   "long-term-care-room": "internal-medicine",
 
   "icu-bay": "icu",
+  "icu-multi-bay": "icu",
   "ccu-bay": "ccu",
   "nicu-bay": "incubator-conventional",
   "picu-room": "picu",

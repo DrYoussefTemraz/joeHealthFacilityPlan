@@ -24,7 +24,10 @@ import { RoomHeader } from "./room-header";
 import { RoomInfectionControl } from "./room-infection-control";
 import { RoomServiceSection } from "./room-service-section";
 import { RoomSettings } from "./room-settings";
+import { RoomStaffingField } from "./room-staffing-field";
 import { RoomUtilities } from "./room-utilities";
+
+type RoomCardSection = "full" | "program" | "fitout";
 
 type RoomCardProps = {
   room: PlacedRoom;
@@ -34,6 +37,8 @@ type RoomCardProps = {
   lookups: PlannerLookups;
   actions: BuildingPlanActions;
   expanded: boolean;
+  showToggle?: boolean;
+  section?: RoomCardSection;
   onToggleExpanded: () => void;
   onRemove: () => void;
 };
@@ -46,6 +51,8 @@ export function RoomCard({
   lookups,
   actions,
   expanded,
+  showToggle = true,
+  section = "full",
   onToggleExpanded,
   onRemove,
 }: RoomCardProps) {
@@ -82,6 +89,7 @@ export function RoomCard({
         room={room}
         template={template}
         expanded={expanded}
+        showToggle={showToggle}
         onRename={(name) => actions.renameRoom(room.id, name)}
         onToggleExpanded={onToggleExpanded}
         onRemove={onRemove}
@@ -102,110 +110,142 @@ export function RoomCard({
       />
       {expanded ? (
         <>
-          <RoomSettings
-            room={room}
-            template={template}
-            vertical={catalog.vertical}
-            floorKind={floorKind}
-            onChangeArea={(areaSqm) => actions.updateRoomArea(room.id, areaSqm)}
-            onChangeOxygenTankVolume={(volumeL) =>
-              actions.setOxygenTankVolume(room.id, volumeL)
-            }
-            bedClasses={catalog.bedClasses}
-            bedCount={bedCount}
-            onChangeBedCount={(count) => actions.setRoomBedCount(room.id, count)}
-            onChangeBedClass={(classId) =>
-              actions.setRoomBedClass(room.id, classId)
-            }
-            onResetBeds={() => actions.resetRoomBeds(room.id)}
-            staffingDepartments={catalog.staffingDepartments}
-            onChangeStaffingDepartment={(departmentId) =>
-              actions.setStaffingDepartment(room.id, departmentId)
-            }
-            areaAssessment={
-              catalog.vertical === "healthcare" ? view.design.area : undefined
-            }
-          />
-          <RoomUtilities utilities={template.utilities} />
-
-          {catalog.vertical === "healthcare" ? (
-            <>
-              <RoomDesignRequirements
-                roomName={room.name}
-                view={view.design}
-                disclaimer={
-                  plannerVerticals[catalog.vertical]
-                    .designRequirementDisclaimer
-                }
-              />
-              <RoomInfectionControl
-                roomName={room.name}
-                view={view.infectionControl}
-                disclaimer={
-                  plannerVerticals[catalog.vertical].infectionControlDisclaimer
-                }
-              />
-            </>
-          ) : null}
-
-          <RoomAssetSection
-            roomName={room.name}
-            view={view.asset}
-            assetCategoryOrder={lookups.assetCategoryOrder}
-            onAddAsset={(assetId) => actions.addAsset(room.id, assetId)}
-            onChangeQuantity={(placedAssetId, delta) =>
-              actions.changeAssetQuantity(room.id, placedAssetId, delta)
-            }
-            onRemoveAsset={(placedAssetId) =>
-              actions.removeAsset(room.id, placedAssetId)
-            }
-            onSetAssetPriority={(placedAssetId, priority) =>
-              actions.setAssetPriority(room.id, placedAssetId, priority)
-            }
-            onResetAssetPriority={(placedAssetId) =>
-              actions.resetAssetPriority(room.id, placedAssetId)
-            }
-            onSetCategoryPriority={(category, priority) =>
-              actions.setCategoryPriority(room.id, category, priority)
-            }
-            onApplyCategoryPriorityToAll={(
-              category,
-              priority,
-              placedAssetIds,
-            ) =>
-              actions.applyCategoryPriorityToAll(
-                room.id,
-                category,
-                priority,
-                placedAssetIds,
-              )
-            }
-            onAddRecommended={() =>
-              actions.addRecommended(room.id, view.asset.recommended)
-            }
-            onAddRecommendedItem={(assetId, quantity) =>
-              actions.addRecommendedItem(room.id, assetId, quantity)
-            }
-          />
-
-          {showServices ? (
-            <RoomServiceSection
-              roomName={room.name}
-              departmentCode={room.serviceDepartmentCode}
-              view={view.service}
-              serviceDepartments={catalog.serviceDepartments}
-              serviceCategories={catalog.serviceCategories}
-              serviceSpecialties={catalog.serviceSpecialties}
-              onDepartmentChange={(departmentCode) =>
-                actions.setServiceDepartment(room.id, departmentCode)
+          {section !== "fitout" ? (
+            <RoomSettings
+              room={room}
+              template={template}
+              vertical={catalog.vertical}
+              floorKind={floorKind}
+              onChangeArea={(areaSqm) =>
+                actions.updateRoomArea(room.id, areaSqm)
               }
-              onAddService={(serviceId) =>
-                actions.addService(room.id, serviceId)
+              onChangeOxygenTankVolume={(volumeL) =>
+                actions.setOxygenTankVolume(room.id, volumeL)
               }
-              onRemoveService={(placedServiceId) =>
-                actions.removeService(room.id, placedServiceId)
+              bedClasses={catalog.bedClasses}
+              bedCount={bedCount}
+              onChangeBedCount={(count) =>
+                actions.setRoomBedCount(room.id, count)
+              }
+              onChangeBedClass={(classId) =>
+                actions.setRoomBedClass(room.id, classId)
+              }
+              onResetBeds={() => actions.resetRoomBeds(room.id)}
+              staffingDepartments={catalog.staffingDepartments}
+              onChangeStaffingDepartment={(departmentId) =>
+                actions.setStaffingDepartment(room.id, departmentId)
+              }
+              openSettings={section === "program"}
+              areaAssessment={
+                catalog.vertical === "healthcare" ? view.design.area : undefined
               }
             />
+          ) : null}
+
+          {section === "program" ? (
+            <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
+              {catalog.vertical === "healthcare"
+                ? "Equipment, services, utilities, design requirements and infection-control prompts are in Fit-out & staffing."
+                : "Equipment, services and utilities are in Fit-out & staffing."}
+            </p>
+          ) : null}
+
+          {section !== "program" ? (
+            <>
+              <RoomUtilities utilities={template.utilities} />
+
+              {section === "fitout" ? (
+                <RoomStaffingField
+                  room={room}
+                  template={template}
+                  staffingDepartments={catalog.staffingDepartments}
+                  onChangeStaffingDepartment={(departmentId) =>
+                    actions.setStaffingDepartment(room.id, departmentId)
+                  }
+                />
+              ) : null}
+
+              {catalog.vertical === "healthcare" ? (
+                <>
+                  <RoomDesignRequirements
+                    roomName={room.name}
+                    view={view.design}
+                    disclaimer={
+                      plannerVerticals[catalog.vertical]
+                        .designRequirementDisclaimer
+                    }
+                  />
+                  <RoomInfectionControl
+                    roomName={room.name}
+                    view={view.infectionControl}
+                    disclaimer={
+                      plannerVerticals[catalog.vertical]
+                        .infectionControlDisclaimer
+                    }
+                  />
+                </>
+              ) : null}
+
+              <RoomAssetSection
+                roomName={room.name}
+                view={view.asset}
+                assetCategoryOrder={lookups.assetCategoryOrder}
+                onAddAsset={(assetId) => actions.addAsset(room.id, assetId)}
+                onChangeQuantity={(placedAssetId, delta) =>
+                  actions.changeAssetQuantity(room.id, placedAssetId, delta)
+                }
+                onRemoveAsset={(placedAssetId) =>
+                  actions.removeAsset(room.id, placedAssetId)
+                }
+                onSetAssetPriority={(placedAssetId, priority) =>
+                  actions.setAssetPriority(room.id, placedAssetId, priority)
+                }
+                onResetAssetPriority={(placedAssetId) =>
+                  actions.resetAssetPriority(room.id, placedAssetId)
+                }
+                onSetCategoryPriority={(category, priority) =>
+                  actions.setCategoryPriority(room.id, category, priority)
+                }
+                onApplyCategoryPriorityToAll={(
+                  category,
+                  priority,
+                  placedAssetIds,
+                ) =>
+                  actions.applyCategoryPriorityToAll(
+                    room.id,
+                    category,
+                    priority,
+                    placedAssetIds,
+                  )
+                }
+                onAddRecommended={() =>
+                  actions.addRecommended(room.id, view.asset.recommended)
+                }
+                onAddRecommendedItem={(assetId, quantity) =>
+                  actions.addRecommendedItem(room.id, assetId, quantity)
+                }
+              />
+
+              {showServices ? (
+                <RoomServiceSection
+                  roomName={room.name}
+                  departmentCode={room.serviceDepartmentCode}
+                  view={view.service}
+                  serviceDepartments={catalog.serviceDepartments}
+                  serviceCategories={catalog.serviceCategories}
+                  serviceSpecialties={catalog.serviceSpecialties}
+                  onDepartmentChange={(departmentCode) =>
+                    actions.setServiceDepartment(room.id, departmentCode)
+                  }
+                  onAddService={(serviceId) =>
+                    actions.addService(room.id, serviceId)
+                  }
+                  onRemoveService={(placedServiceId) =>
+                    actions.removeService(room.id, placedServiceId)
+                  }
+                />
+              ) : null}
+            </>
           ) : null}
         </>
       ) : null}

@@ -9,9 +9,12 @@ import type {
   DesignRequirementSummary,
   PlannerCatalog,
   RoomAreaAssessment,
+  RoomAreaBasis,
+  RoomAreaSource,
   RoomAreaStatus,
   RoomTemplate,
 } from "../types";
+import { getRoomBedClassId, getRoomBedCount } from "./beds";
 
 /** Presentation order for the five iHFG RDS groups. */
 export const DESIGN_SECTION_ORDER: DesignRequirementSection[] = [
@@ -114,39 +117,107 @@ export function groupRoomDesignRequirements(
 }
 
 /**
- * Compare the placed room area with the matched iHFG minimum and the template's
+ * Resolve the effective minimum area for a placed room. A room-level minimum is
+ * fixed; a per-bed basis or a multi-bed rate scales with the effective bed
+ * count. The template default is never treated as the minimum by itself.
+ */
+export interface RoomMinimumArea {
+  minimumAreaSqm: number;
+  basis: RoomAreaBasis;
+  perBedAreaSqm?: number;
+  source: RoomAreaSource;
+}
+
+type AreaRuleTemplate = Pick<
+  RoomTemplate,
+  | "defaultAreaSqm"
+  | "minimumAreaSqm"
+  | "ihfgMatchType"
+  | "minimumAreaBasis"
+  | "multiBedMinimumAreaPerBedSqm"
+>;
+
+export function getRoomMinimumArea(
+  template: AreaRuleTemplate,
+  bedCount: number,
+): RoomMinimumArea {
+  const base = template.minimumAreaSqm ?? template.defaultAreaSqm;
+  const beds = Number.isFinite(bedCount)
+    ? Math.max(0, Math.floor(bedCount))
+    : 0;
+  const mapped =
+    template.minimumAreaSqm !== undefined &&
+    template.ihfgMatchType !== undefined &&
+    template.ihfgMatchType !== "unmapped";
+  const mappedSource: RoomAreaSource = mapped ? "ihfg" : "template";
+  const perBed = template.multiBedMinimumAreaPerBedSqm;
+
+  if (beds > 1 && perBed !== undefined && perBed > 0) {
+    const scaled = beds * perBed;
+    return {
+      minimumAreaSqm: Math.max(base, scaled),
+      basis: "bed",
+      perBedAreaSqm: perBed,
+      // An unmapped template has no iHFG claim, so the local rule is the
+      // authority. A mapped template keeps its iHFG source unless the local
+      // rule raises the minimum above the briefed room area.
+      source: !mapped || scaled > base ? "local-rule" : mappedSource,
+    };
+  }
+
+  if (template.minimumAreaBasis === "bed") {
+    return {
+      minimumAreaSqm: Math.max(base, beds * base),
+      basis: "bed",
+      perBedAreaSqm: base,
+      source: mappedSource,
+    };
+  }
+
+  return {
+    minimumAreaSqm: base,
+    basis: "room",
+    source: mappedSource,
+  };
+}
+
+/**
+ * Compare the placed room area with the resolved minimum and the template's
  * recommended area. Areas above the recommendation are informational only.
  */
 export function getRoomAreaAssessment(
   areaSqm: number,
-  template: Pick<
-    RoomTemplate,
-    "defaultAreaSqm" | "minimumAreaSqm" | "ihfgMatchType"
-  >,
+  template: AreaRuleTemplate,
+  bedCount: number,
+  bedUnit = "bed",
 ): RoomAreaAssessment {
-  const recommendedAreaSqm = template.defaultAreaSqm;
-  const minimumAreaSqm = template.minimumAreaSqm ?? recommendedAreaSqm;
-  const source: RoomAreaAssessment["source"] =
-    template.minimumAreaSqm !== undefined &&
-    template.ihfgMatchType !== undefined &&
-    template.ihfgMatchType !== "unmapped"
-      ? "ihfg"
-      : "template";
+  const minimum = getRoomMinimumArea(template, bedCount);
+  const minimumAreaSqm = minimum.minimumAreaSqm;
+  const recommendedAreaSqm = Math.max(template.defaultAreaSqm, minimumAreaSqm);
+  const beds = Math.max(0, Math.floor(bedCount));
+  const unitLabel = `${beds} ${bedUnit}${beds === 1 ? "" : "s"}`;
+  const perBed = minimum.perBedAreaSqm;
 
   let status: RoomAreaStatus;
   let message: string;
 
   if (areaSqm < minimumAreaSqm) {
     status = "below-minimum";
-    message =
-      source === "ihfg"
-        ? `Below the ${minimumAreaSqm} m² iHFG minimum. Add ${(
-            minimumAreaSqm - areaSqm
-          ).toFixed(1)} m² or confirm a local variation.`
-        : `Below the ${minimumAreaSqm} m² template target. No verified iHFG room-level minimum is mapped; treat this as a planning prompt.`;
+    const shortfall = (minimumAreaSqm - areaSqm).toFixed(1);
+
+    if (minimum.basis === "bed" && perBed !== undefined) {
+      message =
+        minimumAreaSqm === beds * perBed
+          ? `Below the ${minimumAreaSqm} m² minimum for ${unitLabel} (${perBed} m² per ${bedUnit}). Add ${shortfall} m² or confirm a local variation.`
+          : `Below the ${minimumAreaSqm} m² minimum; the rule is ${perBed} m² per ${bedUnit} for ${unitLabel}. Add ${shortfall} m² or confirm a local variation.`;
+    } else if (minimum.source === "ihfg") {
+      message = `Below the ${minimumAreaSqm} m² iHFG minimum. Add ${shortfall} m² or confirm a local variation.`;
+    } else {
+      message = `Below the ${minimumAreaSqm} m² template target. No verified iHFG room-level minimum is mapped; treat this as a planning prompt.`;
+    }
   } else if (areaSqm > recommendedAreaSqm) {
     status = "above-recommended";
-    message = `Above the ${recommendedAreaSqm} m² template target by ${(
+    message = `Above the ${recommendedAreaSqm} m² recommended area by ${(
       areaSqm - recommendedAreaSqm
     ).toFixed(1)} m². This is informational, not a compliance failure.`;
   } else {
@@ -154,7 +225,7 @@ export function getRoomAreaAssessment(
     message =
       minimumAreaSqm === recommendedAreaSqm
         ? `Meets the ${minimumAreaSqm} m² target.`
-        : `Meets the ${minimumAreaSqm} m² minimum and sits within the ${recommendedAreaSqm} m² template target.`;
+        : `Meets the ${minimumAreaSqm} m² minimum and sits within the ${recommendedAreaSqm} m² recommended area.`;
   }
 
   return {
@@ -162,7 +233,11 @@ export function getRoomAreaAssessment(
     areaSqm,
     minimumAreaSqm,
     recommendedAreaSqm,
-    source,
+    basis: minimum.basis,
+    bedCount: beds,
+    bedUnit,
+    perBedAreaSqm: perBed,
+    source: minimum.source,
     message,
   };
 }
@@ -212,6 +287,9 @@ export function summarizeDesignRequirements(
   const templates = new Map(
     catalog.roomTemplates.map((room) => [room.id, room]),
   );
+  const bedClasses = new Map(
+    catalog.bedClasses.map((bedClass) => [bedClass.id, bedClass]),
+  );
   const sections = new Map(
     DESIGN_SECTION_ORDER.map((section) => [
       section,
@@ -241,7 +319,15 @@ export function summarizeDesignRequirements(
     }
 
     const requirements = resolveRoomDesignRequirements(catalog, template);
-    const area = getRoomAreaAssessment(room.areaSqm, template);
+    const bedCount = getRoomBedCount(room, template);
+    const bedUnit = bedClasses.get(getRoomBedClassId(room, template) ?? "")
+      ?.unitLabel;
+    const area = getRoomAreaAssessment(
+      room.areaSqm,
+      template,
+      bedCount,
+      bedUnit,
+    );
     const isMapped =
       template.ihfgMatchType !== undefined &&
       template.ihfgMatchType !== "unmapped" &&
@@ -267,6 +353,9 @@ export function summarizeDesignRequirements(
       recommendedAreaSqm: area.recommendedAreaSqm,
       areaStatus: area.status,
       areaSource: area.source,
+      minimumAreaBasis: area.basis,
+      minimumAreaPerBedSqm: area.perBedAreaSqm,
+      bedCount: area.bedCount,
       ihfgCode: template.ihfgCode,
       isMapped,
     });

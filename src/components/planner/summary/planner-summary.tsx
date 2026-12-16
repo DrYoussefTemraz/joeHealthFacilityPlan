@@ -46,6 +46,8 @@ type PlannerSummaryProps = {
   infectionControlDisclaimer?: string;
   designRequirementSummary?: DesignRequirementSummary;
   designRequirementDisclaimer?: string;
+  /** Prefix for tab and panel ids when the summary appears more than once. */
+  idPrefix?: string;
 };
 
 type SummaryTab =
@@ -67,6 +69,7 @@ export function PlannerSummary({
   infectionControlDisclaimer = "",
   designRequirementSummary,
   designRequirementDisclaimer = "",
+  idPrefix = "summary",
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
   const tabs: Array<{ id: SummaryTab; label: string }> = [
@@ -103,8 +106,8 @@ export function PlannerSummary({
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-controls={`summary-panel-${tab.id}`}
-              id={`summary-tab-${tab.id}`}
+              aria-controls={`${idPrefix}-panel-${tab.id}`}
+              id={`${idPrefix}-tab-${tab.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(event) => {
@@ -146,8 +149,8 @@ export function PlannerSummary({
 
       <div
         role="tabpanel"
-        id={`summary-panel-${selectedTab}`}
-        aria-labelledby={`summary-tab-${selectedTab}`}
+        id={`${idPrefix}-panel-${selectedTab}`}
+        aria-labelledby={`${idPrefix}-tab-${selectedTab}`}
         tabIndex={0}
         className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >

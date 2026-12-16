@@ -181,6 +181,15 @@ export const areaConfidenceOptions: AdminOption[] = Object.entries(
   areaConfidenceLabels,
 ).map(([value, label]) => ({ value, label }));
 
+export const areaMinimumBasisLabels: Record<string, string> = {
+  room: "Per room",
+  bed: "Per bed or bassinet",
+};
+
+export const areaMinimumBasisOptions: AdminOption[] = Object.entries(
+  areaMinimumBasisLabels,
+).map(([value, label]) => ({ value, label }));
+
 /* HR staffing */
 
 export const staffTypeOptions = toOptions<StaffType>(

@@ -105,6 +105,17 @@ Run lint, type-check and build before considering a change finished.
   RDS `Net Room Area Briefed` value as `minimumAreaSqm`; the seeded
   `defaultAreaSqm` is raised to the minimum when the original template was
   smaller, but saved room areas are never rewritten.
+- Bed-aware area rules are healthcare-only and stored on `RoomTemplate` as
+  `minimumAreaBasis` (`"room"` or `"bed"`), `multiBedMinimumAreaPerBedSqm`,
+  `bedAreaRuleSource` and `bedAreaRuleConfidence`. Authored defaults live in
+  `src/lib/planner-data/bed-area-rules.ts`; the database columns are the runtime
+  source of truth so the admin can edit them. A `"bed"` basis scales the mapped
+  minimum with the effective bed count (used by the neonatal bays); a multi-bed
+  rate applies when a placed room holds more than one bed and raises the
+  minimum above the room base. `getRoomMinimumArea()` and
+  `getRoomAreaAssessment()` in `src/lib/planner/design-requirements.ts` are the
+  only resolvers. `npm run db:seed` snapshots and re-applies the four rule
+  columns, so admin edits survive a re-seed.
 - HR staffing is separate from services. Curated departments, roles and
   illustrative starter lines live in `src/lib/staffing-data/`
   (`healthcare-*.ts`, `hospitality-*.ts`, `constants.ts`, `room-map.ts`,
@@ -146,6 +157,13 @@ Run lint, type-check and build before considering a change finished.
   valid override and must not fall back to the template. Use
   `getRoomBedCount()`, `getRoomBedClassId()`, `summarizeBeds()` and
   `formatBedClassCount()` instead of summing `patientBeds` in components.
+- Isolation rooms are single-patient. `src/lib/planner/bed-limits.ts` caps
+  `isolation-negative-pressure`, `protective-isolation-room` and
+  `isolation-icu-room` at one bed, and `getRoomBedCount()` applies the cap so a
+  saved or admin-entered count of 2 is still planned as one bed. The room
+  settings input is capped and explains any saved count that was limited; the
+  admin rejects a template default above the cap. Do not raise these limits
+  without a clinical brief that allows multi-patient isolation.
 - Bed classes are vertical-scoped reference data in `bed-classes.ts`, with a
   group, an `includeInBedCount` flag and a singular `unitLabel`. The headline
   total includes internal, ICU, CCU, PICU, trauma ICU, burn, step-down/HDU,
@@ -159,6 +177,12 @@ Run lint, type-check and build before considering a change finished.
   `bed-classes.ts`; the seed fails a bed-bearing room without a class. The
   admin `Bed classes` entity is seed-owned, so `npm run db:seed` replaces
   catalogue edits.
+- Room area is resolved from the effective bed count, not from the template
+  default. Use `getRoomMinimumArea()` and `getRoomAreaAssessment()` with
+  `getRoomBedCount(room, template)`. A multi-bed ICU bay, HDU bay or double room
+  must never be compared with a single-bay minimum. `icu-multi-bay` is the
+  dedicated open-bay template (4 beds / 48 m² default); `icu-bay` stays the
+  single-bed template and scales when its bed count is overridden.
 - Recommended setups live on room templates and reference asset IDs. Add new
   entries through `setups.ts` so recommendations stay reusable. Composite hotel
   setups use `mergeSetups()` so an asset appears once per room with a summed
@@ -261,7 +285,10 @@ Run lint, type-check and build before considering a change finished.
 3. Add the room template to `rooms.ts` with the correct category, area, beds,
    utilities and `recommendedSetup`, then map it to one HR department in
    `src/lib/staffing-data/room-map.ts` and one default bed class in
-   `src/lib/planner-data/bed-classes.ts` when `patientBeds > 0`.
+   `src/lib/planner-data/bed-classes.ts` when `patientBeds > 0`. Add a
+   `BED_AREA_RULES` entry when the room has more than one default bed or its
+   minimum should scale with bed count; the seed fails a multi-bed room without
+   a rule.
 4. Add one row for every new hospital room to
    `prisma/data/ihfg-room-map.csv`; use `unmapped` with the template area when no
    defensible RDS match exists.
@@ -338,6 +365,17 @@ Run lint, type-check and build before considering a change finished.
 - A room’s bed count and bed class can be overridden in room settings; `0` is a
   valid count; reset restores the template default; reload preserves overrides.
   The room badge, floor line, building summary and bed-classification card agree.
+- Isolation rooms never hold more than one bed: entering a higher count keeps
+  the plan at one bed, the room explains the cap, and the admin rejects a
+  template default above the limit.
+- A room’s minimum area follows its effective bed count. `icu-bay` at 4 beds
+  requires 48 m² (12 m²/bed), `high-dependency-unit` at 3 beds requires 27 m²,
+  the nursery at 4 bassinets requires 20 m², and `icu-multi-bay` defaults to
+  4 beds / 48 m². **Use minimum** sets the effective value, and a below-minimum
+  room counts in the **Rooms & beds** step until it is resolved.
+- Admin **Rooms** exposes the area basis, multi-bed rate, rule source and
+  confidence. Saving a rule updates the planner immediately, and the values
+  survive `npm run db:seed`.
 - The headline bed figure includes emergency, observation/reception, PICU and
   incubator classes. Nursery bassinets, surgical recovery, treatment, procedure
   and staff spaces are shown separately and do not change the headline figure.

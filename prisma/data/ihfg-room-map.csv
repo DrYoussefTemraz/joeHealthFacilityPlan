@@ -9,6 +9,7 @@ palliative-care-room,1BR-LG-30-I,"1 Bed Room - Large, 30m2",https://www.healthfa
 step-down-room,1BR-HDU-20-I,"1 Bed Room - High Dependency, 20m2",https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/1-Bed-Room-High-Dependency-20m2-,nearest,20,medium,
 long-term-care-room,1BR-ST-18-I,"1 Bed Room - Standard, 18m2",https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/1-Bed-Room-Standard-18m2-,exact,18,high,
 icu-bay,PBC-24-I,"Patient Bay - Intensive Care, 24m2",https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/Patient-Bay-Intensive-Care-24m2-,nearest,24,medium,
+icu-multi-bay,,,,unmapped,48,low,Open multi-bed ICU bay; no single-bay iHFG RDS applies. Local rule: 12 m² per bed.
 ccu-bay,1BR-CCU-30-I,"1 Bed Room - Special, CCU, 30m2",https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/1-Bed-Room-Special-CCU-30m2-,nearest,30,medium,
 nicu-bay,NBICU-I,Neonatal Bay - Intensive Care,https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/Neonatal-Bay-Intensive-Care,nearest,16,medium,
 picu-room,PBC-20-I,"Patient Bay - Intensive Care, 20m2",https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/Patient-Bay-Intensive-Care-20m2-,nearest,20,medium,

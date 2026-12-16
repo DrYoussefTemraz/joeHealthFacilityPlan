@@ -1,0 +1,214 @@
+"use client";
+
+import { Badge } from "@/components/badge";
+import { floorKindLabels, roomCategoryLabels } from "@/components/labels";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { formatArea } from "@/lib/format";
+import {
+  getAllowedRoomCategoriesForFloor,
+  getRoomServiceCount,
+  isAllowanceExcludedFloor,
+  isRoomTemplateAllowedOnFloor,
+  summarizeBeds,
+  type PlannerLookups,
+} from "@/lib/planner";
+import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
+
+import type { BuildingPlanActions } from "../hooks/use-building-plan";
+import { RoomWorkspace } from "../room/room-workspace";
+import { FloorRoomPicker } from "./floor-room-picker";
+
+type FloorWorkspaceProps = {
+  floor: Floor;
+  rooms: PlacedRoom[];
+  catalog: PlannerCatalog;
+  lookups: PlannerLookups;
+  actions: BuildingPlanActions;
+  mode: "rooms" | "fitout";
+  selectedRoomId: string | null;
+  onSelectRoom: (roomId: string | null) => void;
+  onRemoveRoom: (roomId: string) => void;
+  onAddRoom: (templateId: string, oxygenTankVolumeL?: number) => void;
+  onAddExternalOxygen: (tank: { volumeL: number; areaSqm: number }) => void;
+  onOpenLayout: () => void;
+  onOpenRooms: () => void;
+};
+
+export function FloorWorkspace({
+  floor,
+  rooms,
+  catalog,
+  lookups,
+  actions,
+  mode,
+  selectedRoomId,
+  onSelectRoom,
+  onRemoveRoom,
+  onAddRoom,
+  onAddExternalOxygen,
+  onOpenLayout,
+  onOpenRooms,
+}: FloorWorkspaceProps) {
+  const incompatibleRooms = rooms.filter((room) => {
+    const template = lookups.roomMap.get(room.templateId);
+    return (
+      template !== undefined &&
+      !isRoomTemplateAllowedOnFloor(
+        template,
+        floor.kind,
+        catalog.vertical,
+        room.oxygenTankVolumeL,
+      )
+    );
+  });
+  const netRoomArea = rooms.reduce(
+    (total, room) => total + room.areaSqm,
+    0,
+  );
+  const bedSummary = summarizeBeds(rooms, catalog);
+  const floorServices = rooms.reduce(
+    (total, room) => total + getRoomServiceCount(room),
+    0,
+  );
+  const allowedCategories = getAllowedRoomCategoriesForFloor(
+    floor.kind,
+    catalog.vertical,
+  );
+  const allowedCategoryText =
+    allowedCategories
+      ?.map((category) => roomCategoryLabels[category])
+      .join(", ") ?? "";
+
+  return (
+    <section
+      id="floors"
+      data-planner-floor={floor.id}
+      className="scroll-mt-48"
+    >
+      <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold tracking-tight">
+                {floor.name}
+              </h2>
+              <Badge variant="neutral">{floorKindLabels[floor.kind]}</Badge>
+              {isAllowanceExcludedFloor(floor) ? (
+                <Badge variant="neutral">Not deducted</Badge>
+              ) : null}
+              {floor.grossAreaSqm <= 0 ? (
+                <Badge variant="warn">Layout area not set</Badge>
+              ) : null}
+              {incompatibleRooms.length > 0 ? (
+                <Badge variant="warn">
+                  {incompatibleRooms.length} incompatible{" "}
+                  {incompatibleRooms.length === 1 ? "room" : "rooms"}
+                </Badge>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {rooms.length} {rooms.length === 1 ? "room" : "rooms"} · net{" "}
+              {formatArea(netRoomArea)} · layout{" "}
+              {floor.grossAreaSqm <= 0
+                ? "not set"
+                : formatArea(floor.grossAreaSqm)}{" "}
+              · {bedSummary.includedBeds}{" "}
+              {catalog.vertical === "hospitality"
+                ? bedSummary.includedBeds === 1
+                  ? "guest bed"
+                  : "guest beds"
+                : bedSummary.includedBeds === 1
+                  ? "patient bed"
+                  : "patient beds"}
+              {catalog.vertical === "healthcare" ? (
+                <>
+                  {" "}
+                  · {floorServices}{" "}
+                  {floorServices === 1 ? "service" : "services"}
+                </>
+              ) : null}
+              {floor.kind === "parking" ? (
+                <>
+                  {" "}
+                  · {floor.parkingSpaces ?? 0}{" "}
+                  {floor.parkingSpaces === 1 ? "space" : "spaces"}
+                </>
+              ) : null}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onOpenLayout}>
+              Edit layout
+            </Button>
+            {mode === "rooms" && floor.kind !== "parking" ? (
+              <FloorRoomPicker
+                floor={floor}
+                catalog={catalog}
+                onAddRoom={onAddRoom}
+                onAddExternalOxygen={onAddExternalOxygen}
+                announce={actions.announce}
+              />
+            ) : null}
+            {mode === "fitout" ? (
+              <Button variant="secondary" size="sm" onClick={onOpenRooms}>
+                Add or remove rooms
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {floor.kind === "basement" ? (
+          <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
+            Basement rooms are limited to {allowedCategoryText}, plus non-room
+            areas. Oxygen tanks under 5,000 L are allowed here.
+          </p>
+        ) : null}
+
+        {incompatibleRooms.length > 0 ? (
+          <p className="mt-3 rounded-xl border border-warn/40 bg-warn-soft p-3 text-xs text-warn">
+            {incompatibleRooms.length}{" "}
+            {incompatibleRooms.length === 1 ? "room is" : "rooms are"} not
+            allowed on a {floorKindLabels[floor.kind].toLowerCase()} floor.
+            Remove {incompatibleRooms.length === 1 ? "it" : "them"} or change
+            the floor type in Floors &amp; layout.
+          </p>
+        ) : null}
+
+        {floor.kind === "parking" ? (
+          <EmptyState className="mt-4 p-6 text-sm">
+            Parking floor. Set the gross area and parking spaces in Floors &amp;
+            layout. Room planning is not used on parking floors.
+          </EmptyState>
+        ) : rooms.length === 0 ? (
+          <EmptyState className="mt-4 p-6 text-sm">
+            {mode === "rooms" ? (
+              <>
+                This floor is empty. Use <span className="font-semibold">Add room</span>{" "}
+                above to place a room from {allowedCategoryText || "the permitted categories"}.
+              </>
+            ) : (
+              <>
+                Add rooms first in <span className="font-semibold">Rooms &amp; beds</span>,
+                then return here to equip and staff them.
+              </>
+            )}
+          </EmptyState>
+        ) : (
+          <RoomWorkspace
+            floor={floor}
+            rooms={rooms}
+            catalog={catalog}
+            lookups={lookups}
+            actions={actions}
+            mode={mode}
+            selectedRoomId={selectedRoomId}
+            onSelectRoom={onSelectRoom}
+            onRemoveRoom={onRemoveRoom}
+          />
+        )}
+      </div>
+    </section>
+  );
+}

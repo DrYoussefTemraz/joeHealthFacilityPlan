@@ -11,7 +11,7 @@ type PlannerShellProps = {
 
 /**
  * Shared page frame for the hospital and hotel planners: intro copy, the
- * three-step explainer, the vertical switcher and the interactive planner.
+ * vertical switcher and the interactive step workspace.
  */
 export function PlannerShell({ vertical, catalog }: PlannerShellProps) {
   const content = plannerVerticals[vertical];
@@ -33,28 +33,6 @@ export function PlannerShell({ vertical, catalog }: PlannerShellProps) {
 
         <PlannerSwitcher current={vertical} />
       </div>
-
-      <dl className="mt-8 grid gap-4 sm:grid-cols-3">
-        {content.steps.map((step, index) => (
-          <div
-            key={step.title}
-            className="rounded-2xl border border-border bg-card p-5"
-          >
-            <dt className="flex items-center gap-2 text-sm font-semibold">
-              <span
-                aria-hidden="true"
-                className="grid size-6 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand"
-              >
-                {index + 1}
-              </span>
-              {step.title}
-            </dt>
-            <dd className="mt-2 text-sm leading-6 text-muted-foreground">
-              {step.description}
-            </dd>
-          </div>
-        ))}
-      </dl>
 
       <BuildingPlanner
         key={content.storageKey}

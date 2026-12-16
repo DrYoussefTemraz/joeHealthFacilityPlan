@@ -200,6 +200,7 @@ export const PLANNING_UNIT_ROOM_TEMPLATE_IDS: Record<string, string[]> = {
   "Ward Bedside": [
     "med-surg-patient-room",
     "icu-bay",
+    "icu-multi-bay",
     "nicu-bay",
     "picu-room",
   ],
@@ -223,6 +224,7 @@ export const PLANNING_UNIT_ROOM_TEMPLATE_IDS: Record<string, string[]> = {
 export const SERVICE_DEPARTMENT_ROOM_TEMPLATE_IDS: Record<string, string[]> = {
   ICU: [
     "icu-bay",
+    "icu-multi-bay",
     "ccu-bay",
     "trauma-icu-bay",
     "burn-unit-room",
@@ -329,6 +331,7 @@ export const ROOM_TEMPLATE_DEFAULT_SERVICE_DEPARTMENT: Record<string, string> = 
   "security-office": "SUP-SEC",
   "education-room": "SUP-EDU",
   "icu-bay": "ICU",
+  "icu-multi-bay": "ICU",
   // The workbook has no CCU-specific service rows, so CCU uses the ICU profile.
   "ccu-bay": "ICU",
   "nicu-bay": "NICU",
@@ -532,6 +535,7 @@ export const ROOM_TEMPLATE_SERVICE_CODES: Record<string, string[]> = {
 
   // Critical care also hosts the services labelled for ICU rooms.
   "icu-bay": ADULT_INPATIENT_CORE,
+  "icu-multi-bay": ADULT_INPATIENT_CORE,
   "ccu-bay": ADULT_INPATIENT_CORE,
   "trauma-icu-bay": ADULT_INPATIENT_CORE,
   "burn-unit-room": ADULT_INPATIENT_CORE,

@@ -6,6 +6,7 @@ import type {
   RoomTemplate,
 } from "../types";
 
+import { clampRoomBedCount } from "./bed-limits";
 import { createBedClassMap, createRoomMap } from "./catalog";
 
 export const BED_CLASS_GROUPS: BedClassGroup[] = [
@@ -58,10 +59,10 @@ export interface BedSummary {
 /** Effective count. A saved 0 must not fall back to the template. */
 export function getRoomBedCount(
   room: Pick<PlacedRoom, "bedCount">,
-  template: Pick<RoomTemplate, "patientBeds">,
+  template: Pick<RoomTemplate, "id" | "patientBeds">,
 ): number {
   const value = room.bedCount ?? template.patientBeds;
-  return Math.max(0, Math.floor(value));
+  return clampRoomBedCount(template.id, value);
 }
 
 /** Effective class id, with the room override taking priority. */

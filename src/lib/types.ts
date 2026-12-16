@@ -240,6 +240,19 @@ export interface RoomTemplate {
   ihfgMatchType?: "exact" | "nearest" | "unmapped";
   /** Confidence that the minimum area came from a defensible room-level match. */
   areaConfidence?: "high" | "medium" | "low";
+  /**
+   * Whether `minimumAreaSqm` is briefed for the whole room or for each bed.
+   * A per-bed basis scales the minimum with the room's effective bed count.
+   */
+  minimumAreaBasis?: "room" | "bed";
+  /**
+   * Minimum area per bed when a placed room holds more than one bed. This is a
+   * local planning rule, not an iHFG room-level minimum.
+   */
+  multiBedMinimumAreaPerBedSqm?: number;
+  /** Provenance for a local bed-area rule. */
+  bedAreaRuleSource?: string;
+  bedAreaRuleConfidence?: "high" | "medium" | "low";
   /** Template default; a placed room can override it. */
   patientBeds: number;
   /** Default bed class for placed rooms; a placed room can override it. */
@@ -777,13 +790,27 @@ export type RoomAreaStatus =
   | "within-range"
   | "above-recommended";
 
+/** Whether the resolved minimum is for the whole room or for each bed. */
+export type RoomAreaBasis = "room" | "bed";
+
+/** Where the resolved minimum came from. */
+export type RoomAreaSource = "ihfg" | "template" | "local-rule";
+
 export interface RoomAreaAssessment {
   status: RoomAreaStatus;
   areaSqm: number;
   minimumAreaSqm: number;
   recommendedAreaSqm: number;
-  /** `"ihfg"` when the minimum came from a room-level RDS match. */
-  source: "ihfg" | "template";
+  /** `"bed"` when the minimum scales with the effective bed count. */
+  basis: RoomAreaBasis;
+  /** Effective bed count used to resolve the minimum. */
+  bedCount: number;
+  /** Singular unit label for the beds, for example "bed" or "bassinet". */
+  bedUnit: string;
+  /** Per-bed minimum when `basis` is `"bed"`. */
+  perBedAreaSqm?: number;
+  /** `"ihfg"` for a room-level RDS match, `"local-rule"` for a bed-area rule. */
+  source: RoomAreaSource;
   /** Short, user-facing explanation; above-recommended is informational. */
   message: string;
 }
@@ -802,7 +829,10 @@ export interface DesignRequirementRoomSummary {
   minimumAreaSqm: number;
   recommendedAreaSqm: number;
   areaStatus: RoomAreaStatus;
-  areaSource: "ihfg" | "template";
+  areaSource: RoomAreaSource;
+  minimumAreaBasis: RoomAreaBasis;
+  minimumAreaPerBedSqm?: number;
+  bedCount: number;
   ihfgCode?: string;
   isMapped: boolean;
 }
