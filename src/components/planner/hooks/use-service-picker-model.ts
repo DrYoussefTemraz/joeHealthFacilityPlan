@@ -11,6 +11,11 @@ import type {
 
 import type { PlannerOption } from "../room/types";
 
+/** The placeholder option and an unset filter both mean "no filter". */
+function isAllFilter(value: string | undefined): boolean {
+  return !value || value === "all";
+}
+
 type UseServicePickerModelOptions = {
   compatibleServices: ServiceTemplate[];
   serviceDepartments: ServiceDepartment[];
@@ -83,23 +88,22 @@ export function useServicePickerModel({
 
   const filteredServices = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    const department = isAllFilter(departmentFilter) ? "" : departmentFilter;
+    const category = isAllFilter(categoryFilter) ? "" : categoryFilter;
+    const specialty = isAllFilter(specialtyFilter) ? "" : specialtyFilter;
+    const price = isAllFilter(priceFilter) ? "" : priceFilter;
+
     return compatibleServices.filter((service) => {
-      if (
-        departmentFilter !== "all" &&
-        service.departmentCode !== departmentFilter
-      ) {
+      if (department && service.departmentCode !== department) {
         return false;
       }
-      if (categoryFilter !== "all" && service.category !== categoryFilter) {
+      if (category && service.category !== category) {
         return false;
       }
-      if (
-        specialtyFilter !== "all" &&
-        service.specialtyCode !== specialtyFilter
-      ) {
+      if (specialty && service.specialtyCode !== specialty) {
         return false;
       }
-      if (priceFilter !== "all" && service.priceStatus !== priceFilter) {
+      if (price && service.priceStatus !== price) {
         return false;
       }
       if (!needle) {

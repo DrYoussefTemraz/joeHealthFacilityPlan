@@ -38,8 +38,13 @@ export function ServicePicker({
   onAddService,
 }: ServicePickerProps) {
   const [query, setQuery] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState(
-    departmentCode || "all",
+  const [departmentFilter, setDepartmentFilter] = useState(() =>
+    departmentCode &&
+    compatibleServices.some(
+      (service) => service.departmentCode === departmentCode,
+    )
+      ? departmentCode
+      : "all",
   );
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [specialtyFilter, setSpecialtyFilter] = useState("all");

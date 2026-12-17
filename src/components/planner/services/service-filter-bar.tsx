@@ -57,6 +57,7 @@ export function ServiceFilterBar({
             }
             options={departmentOptions}
             placeholder="All compatible departments"
+            placeholderValue="all"
             className="text-xs"
           />
         </Field>
@@ -67,6 +68,7 @@ export function ServiceFilterBar({
             onChange={(event) => onCategoryChange(event.currentTarget.value)}
             options={categoryOptions}
             placeholder="All categories"
+            placeholderValue="all"
             className="text-xs"
           />
         </Field>
@@ -77,6 +79,7 @@ export function ServiceFilterBar({
             onChange={(event) => onSpecialtyChange(event.currentTarget.value)}
             options={specialtyOptions}
             placeholder="All specialties"
+            placeholderValue="all"
             className="text-xs"
           />
         </Field>
@@ -91,6 +94,7 @@ export function ServiceFilterBar({
               { value: "Not Billable", label: "Not billable" },
             ]}
             placeholder="All price statuses"
+            placeholderValue="all"
             className="text-xs"
           />
         </Field>
