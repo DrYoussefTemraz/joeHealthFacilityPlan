@@ -12,6 +12,7 @@ const WORKBOOK = resolve(
 );
 const REPORT = resolve(process.cwd(), "prisma/data/service-import-report.json");
 const DRY_RUN = process.argv.includes("--dry-run");
+const OVERWRITE = process.argv.includes("--overwrite");
 
 const ALLOWED = {
   serviceFamily: new Set([
@@ -175,6 +176,34 @@ function requireHeaders(worksheet: ExcelJS.Worksheet, required: string[]) {
 
 function addError(errors: string[], row: number, message: string) {
   errors.push(`Row ${row}: ${message}`);
+}
+
+async function loadAdminEditedRows() {
+  const [services, specialties, departments, categories] = await Promise.all([
+    prisma.serviceTemplate.findMany({
+      where: { adminEdited: true },
+      select: { id: true },
+    }),
+    prisma.serviceSpecialty.findMany({
+      where: { adminEdited: true },
+      select: { code: true },
+    }),
+    prisma.serviceDepartment.findMany({
+      where: { adminEdited: true },
+      select: { code: true },
+    }),
+    prisma.serviceCategoryDef.findMany({
+      where: { adminEdited: true },
+      select: { name: true },
+    }),
+  ]);
+
+  return {
+    services: new Set(services.map((row) => row.id)),
+    specialties: new Set(specialties.map((row) => row.code)),
+    departments: new Set(departments.map((row) => row.code)),
+    categories: new Set(categories.map((row) => row.name)),
+  };
 }
 
 async function main() {
@@ -520,9 +549,19 @@ async function main() {
     return;
   }
 
+  const adminEdited = OVERWRITE
+    ? {
+        services: new Set<string>(),
+        specialties: new Set<string>(),
+        departments: new Set<string>(),
+        categories: new Set<string>(),
+      }
+    : await loadAdminEditedRows();
+
   const report = {
     workbook: WORKBOOK,
     generatedAt: new Date().toISOString(),
+    overwrite: OVERWRITE,
     counts: {
       specialties: specialties.size,
       departments: departments.size,
@@ -532,6 +571,12 @@ async function main() {
       nonRoomBased: preparedServices.filter((row) => !row.data.isRoomBased)
         .length,
       unmappedRoomServices: unmapped.length,
+    },
+    preservedAdminEdited: {
+      services: adminEdited.services.size,
+      specialties: adminEdited.specialties.size,
+      departments: adminEdited.departments.size,
+      categories: adminEdited.categories.size,
     },
     unmappedRoomServices: unmapped.slice(0, 200),
   };
@@ -544,6 +589,9 @@ async function main() {
   }
 
   for (const category of categories.values()) {
+    if (adminEdited.categories.has(category.name)) {
+      continue;
+    }
     await prisma.serviceCategoryDef.upsert({
       where: { name: category.name },
       create: category.data,
@@ -552,6 +600,9 @@ async function main() {
   }
 
   for (const department of departments.values()) {
+    if (adminEdited.departments.has(department.code)) {
+      continue;
+    }
     await prisma.serviceDepartment.upsert({
       where: { code: department.code },
       create: department.data,
@@ -560,6 +611,9 @@ async function main() {
   }
 
   for (const specialty of specialties.values()) {
+    if (adminEdited.specialties.has(specialty.code)) {
+      continue;
+    }
     await prisma.serviceSpecialty.upsert({
       where: { code: specialty.code },
       create: specialty.data,
@@ -568,6 +622,9 @@ async function main() {
   }
 
   for (const service of preparedServices) {
+    if (adminEdited.services.has(service.code)) {
+      continue;
+    }
     await prisma.serviceTemplate.upsert({
       where: { id: service.code },
       create: service.data,
@@ -575,9 +632,33 @@ async function main() {
     });
   }
 
+  if (OVERWRITE) {
+    await prisma.$transaction([
+      prisma.serviceCategoryDef.updateMany({
+        where: { name: { in: [...categories.keys()] } },
+        data: { adminEdited: false },
+      }),
+      prisma.serviceDepartment.updateMany({
+        where: { code: { in: [...departments.keys()] } },
+        data: { adminEdited: false },
+      }),
+      prisma.serviceSpecialty.updateMany({
+        where: { code: { in: [...specialties.keys()] } },
+        data: { adminEdited: false },
+      }),
+      prisma.serviceTemplate.updateMany({
+        where: { id: { in: preparedServices.map((service) => service.code) } },
+        data: { adminEdited: false },
+      }),
+    ]);
+  }
+
+  // Admin-created or admin-edited services stay active even when they are not
+  // in the workbook. Deleting them is an explicit dashboard decision.
   await prisma.serviceTemplate.updateMany({
     where: {
       vertical: "healthcare",
+      adminEdited: false,
       id: { notIn: preparedServices.map((service) => service.code) },
     },
     data: { isActive: false },

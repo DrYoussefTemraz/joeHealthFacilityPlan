@@ -15,6 +15,8 @@ export type DashboardStats = {
   hospitalityStaffingDepartments: number;
   staffRoles: number;
   staffingLines: number;
+  services: number;
+  activeServices: number;
   reviewRequests: number;
   openReviewRequests: number;
 };
@@ -48,6 +50,8 @@ export async function getDashboardStats(): Promise<{
     hospitalityStaffingDepartments,
     staffRoles,
     staffingLines,
+    services,
+    activeServices,
     reviewRequests,
     openReviewRequests,
     recent,
@@ -66,6 +70,10 @@ export async function getDashboardStats(): Promise<{
     prisma.staffingDepartment.count({ where: { vertical: "hospitality" } }),
     prisma.staffRole.count(),
     prisma.staffingLine.count(),
+    prisma.serviceTemplate.count({ where: { vertical: "healthcare" } }),
+    prisma.serviceTemplate.count({
+      where: { vertical: "healthcare", isActive: true },
+    }),
     prisma.reviewRequest.count(),
     prisma.reviewRequest.count({ where: { status: "new" } }),
     prisma.reviewRequest.findMany({
@@ -99,6 +107,8 @@ export async function getDashboardStats(): Promise<{
       hospitalityStaffingDepartments,
       staffRoles,
       staffingLines,
+      services,
+      activeServices,
       reviewRequests,
       openReviewRequests,
     },

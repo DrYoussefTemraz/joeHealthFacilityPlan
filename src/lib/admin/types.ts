@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 export type AdminGroup =
   | "Portfolio"
   | "Planner catalog"
+  | "Services"
   | "Staffing"
   | "Inbox";
 

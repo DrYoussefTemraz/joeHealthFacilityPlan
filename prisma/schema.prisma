@@ -233,6 +233,8 @@ model ServiceSpecialty {
   description           String?
   commonServices        String?
   planningNotes         String?
+  // Set by the admin. The service importer leaves these rows alone.
+  adminEdited           Boolean           @default(false)
   sortOrder             Int               @default(0)
   services              ServiceTemplate[]
 
@@ -248,6 +250,8 @@ model ServiceDepartment {
   typicalServices String?
   adjacencies     String?
   notes           String?
+  // Set by the admin. The service importer leaves these rows alone.
+  adminEdited     Boolean           @default(false)
   sortOrder       Int               @default(0)
   services        ServiceTemplate[]
 
@@ -261,6 +265,8 @@ model ServiceCategoryDef {
   examples    String?
   defaultUnit String?
   notes       String?
+  // Set by the admin. The service importer leaves these rows alone.
+  adminEdited Boolean           @default(false)
   sortOrder   Int               @default(0)
   services    ServiceTemplate[]
 }
@@ -295,6 +301,10 @@ model ServiceTemplate {
   arabicName       String?
   synonyms         String?
   dataQuality      String
+
+  // Set by the admin. The service importer leaves this row, including its
+  // room mapping and active flag, alone unless it runs with --overwrite.
+  adminEdited Boolean @default(false)
 
   // Planner relevance
   roomCategories  String[] // RoomCategory values.

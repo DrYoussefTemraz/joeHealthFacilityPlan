@@ -331,6 +331,16 @@ enabled in development and closed in production unless
 gain a **Default staffing department** field. Edits invalidate the matching
 `planner-catalog-<vertical>` tag.
 
+The **Services** group manages the healthcare service catalogue: **Services**
+(create, edit, deactivate; no delete so saved plans keep resolving), **Service
+specialties**, **Service departments** and **Service categories** (create, edit,
+delete when unreferenced). A service's department decides its service family and
+department type, and its room categories and exact room template ids decide
+which room pickers offer it. Admin edits set `adminEdited` on the row, and
+`npm run db:import-services` skips those rows, including admin-created services,
+until it is run with `--overwrite`. Service cache tags are `planner-catalog`
+and `planner-catalog-healthcare`.
+
 ## Virtual building planners
 
 `/planner` assembles a hospital floor by floor; `/planner/hotels` does the same

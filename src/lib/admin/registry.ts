@@ -4,6 +4,10 @@ import { facilitiesEntity } from "./entities/facilities";
 import { projectsEntity } from "./entities/projects";
 import { reviewRequestsEntity } from "./entities/review-requests";
 import { roomsEntity } from "./entities/rooms";
+import { serviceCategoriesEntity } from "./entities/service-categories";
+import { serviceDepartmentsEntity } from "./entities/service-departments";
+import { serviceSpecialtiesEntity } from "./entities/service-specialties";
+import { servicesEntity } from "./entities/services";
 import { staffingDepartmentsEntity } from "./entities/staffing-departments";
 import { staffingLinesEntity } from "./entities/staffing-lines";
 import { staffRolesEntity } from "./entities/staff-roles";
@@ -18,6 +22,10 @@ export const adminEntities = {
   assets: assetsEntity,
   "bed-classes": bedClassesEntity,
   rooms: roomsEntity,
+  services: servicesEntity,
+  "service-specialties": serviceSpecialtiesEntity,
+  "service-departments": serviceDepartmentsEntity,
+  "service-categories": serviceCategoriesEntity,
   "staffing-departments": staffingDepartmentsEntity,
   "staff-roles": staffRolesEntity,
   "staffing-lines": staffingLinesEntity,
@@ -35,6 +43,7 @@ export function getAdminEntity(key: string): AdminEntity | null {
 const groupOrder: AdminGroup[] = [
   "Portfolio",
   "Planner catalog",
+  "Services",
   "Staffing",
   "Inbox",
 ];

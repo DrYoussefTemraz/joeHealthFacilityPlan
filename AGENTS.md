@@ -84,6 +84,12 @@ Run lint, type-check and build before considering a change finished.
   `ROOM_TEMPLATE_SERVICE_CODES`; non-patient rooms are intentionally left
   without services. Run the importer after changing the map and check
   `prisma/data/service-import-report.json` for unmapped room services.
+  The admin **Services** group edits `ServiceTemplate`, `ServiceSpecialty`,
+  `ServiceDepartment` and `ServiceCategoryDef`; each admin write sets
+  `adminEdited = true`. The importer skips admin-edited rows (and keeps
+  admin-created services active) unless run with `--overwrite`, which restores
+  workbook rows and clears their flag. Services are deactivated, not deleted,
+  from the admin dashboard.
 - Infection-control reference data is healthcare-only and authored in
   `prisma/data/catalog-infection-control.csv` and
   `catalog-infection-control-sources.csv`. The seed validates category/room

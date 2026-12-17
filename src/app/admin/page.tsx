@@ -67,6 +67,12 @@ async function OverviewContent() {
       detail: `${stats.staffingDepartments} departments (${stats.healthcareStaffingDepartments} hospital · ${stats.hospitalityStaffingDepartments} hotel) · ${stats.staffRoles} roles`,
     },
     {
+      label: "Services",
+      value: stats.services,
+      href: "/admin/services",
+      detail: `${new Intl.NumberFormat("en-US").format(stats.activeServices)} active in the hospital planner`,
+    },
+    {
       label: "Review requests",
       value: stats.reviewRequests,
       href: "/admin/review-requests",
