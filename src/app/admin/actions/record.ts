@@ -10,6 +10,8 @@ import { getAdminEntity } from "@/lib/admin/registry";
 import type { AdminFormState, AdminValues } from "@/lib/admin/types";
 import { parseFields } from "@/lib/admin/validation";
 
+const ADMIN_DELETE_PASSWORD = process.env.ADMIN_DELETE_PASSWORD ?? "Joesam";
+
 function text(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
@@ -168,6 +170,15 @@ export async function deleteRecordAction(formData: FormData): Promise<void> {
 
   if (!isAdminDashboardEnabled() || !entity.allowRemove || !entity.remove) {
     redirect(`/admin/${entity.key}?error=${encodeURIComponent("This record cannot be deleted here.")}`);
+  }
+
+  if (
+    entity.removeRequiresPassword &&
+    text(formData, "__password") !== ADMIN_DELETE_PASSWORD
+  ) {
+    redirect(
+      `/admin/${entity.key}?error=${encodeURIComponent("Incorrect delete password. Nothing was deleted.")}`,
+    );
   }
 
   let tags: string[] = [];

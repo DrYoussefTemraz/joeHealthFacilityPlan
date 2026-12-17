@@ -112,6 +112,7 @@ async function EntityListContent({
               entityKey={entity.key}
               id={id}
               label={`${entity.singular} "${label}"`}
+              requiresPassword={entity.removeRequiresPassword}
               compact
             />
           ) : null}

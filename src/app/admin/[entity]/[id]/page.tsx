@@ -85,6 +85,7 @@ async function EditEntityContent({
         id={id}
         listHref={`/admin/${entity.key}`}
         allowRemove={entity.allowRemove}
+        removeRequiresPassword={entity.removeRequiresPassword}
         setupAssets={setupAssets}
         recordLabel={String(values.name ?? id)}
       />
