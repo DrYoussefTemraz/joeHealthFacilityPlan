@@ -90,9 +90,11 @@ Run lint, type-check and build before considering a change finished.
   admin-created services active) unless run with `--overwrite`, which restores
   workbook rows and clears their flag. Admin-created service codes are generated
   from the specialty code plus the next four-digit sequence (never typed) and
-  cannot change. Service deletion is gated by the admin delete password
-  (`ADMIN_DELETE_PASSWORD`, default `Joesam`); deactivating is preferred so
-  saved plans keep resolving.
+  cannot change. Charge codes are read-only too: `serviceChargeCode()` in
+  `src/lib/service-codes.ts` makes `CHG-<serviceCode>` for new and blank rows,
+  while imported source tariff codes are kept. Service deletion is gated by the
+  admin delete password (`ADMIN_DELETE_PASSWORD`, default `Joesam`); deactivating
+  is preferred so saved plans keep resolving.
 - Infection-control reference data is healthcare-only and authored in
   `prisma/data/catalog-infection-control.csv` and
   `catalog-infection-control-sources.csv`. The seed validates category/room

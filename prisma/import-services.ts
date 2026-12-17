@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { writeFileSync } from "node:fs";
 
 import { getServiceRoomMapping } from "../src/lib/planner-data/service-room-map";
+import { serviceChargeCode } from "../src/lib/service-codes";
 
 const prisma = new PrismaClient();
 const WORKBOOK = resolve(
@@ -523,7 +524,7 @@ async function main() {
         isClinical,
         isBillable,
         priceStatus,
-        chargeCode: asNullableText(row.charge_code),
+        chargeCode: asNullableText(row.charge_code) ?? serviceChargeCode(code),
         chargeAmountEgp: priceAmount,
         chargeCurrency: "EGP",
         isActive,
