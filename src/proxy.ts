@@ -23,6 +23,20 @@ export function proxy(request: NextRequest) {
 
   // The matcher limits this to /admin paths, so segments[0] is "admin".
   if (segments.length > 1) {
+    if (segments[1] === "plans") {
+      // /admin/plans, /admin/plans/[id] and /admin/plans/[id]/edit.
+      if (segments.length > 4) {
+        return notFound();
+      }
+      if (segments[2] === "new") {
+        return notFound();
+      }
+      if (segments.length === 4 && segments[3] !== "edit") {
+        return notFound();
+      }
+      return NextResponse.next();
+    }
+
     const entityKey = segments[1];
 
     if (!isAdminEntityKey(entityKey)) {

@@ -137,6 +137,12 @@ model RoomTemplate {
   bedAreaRuleSource            String?
   bedAreaRuleConfidence        String?
   patientBeds                  Int
+  // University planner capacity figure; 0 for hospital and hotel rooms.
+  defaultStudentSeats          Int                @default(0)
+  // Bathroom and accessibility provision (all verticals).
+  bathroomType                 String             @default("none")
+  accessibleBathroom           Boolean            @default(false)
+  accessible                   Boolean            @default(false)
   // Default clinical bed class; a placed room can override it.
   defaultBedClassId            String?
   defaultBedClass              BedClass?          @relation("DefaultBedClass", fields: [defaultBedClassId], references: [id], onDelete: SetNull)
@@ -382,6 +388,34 @@ model PresetRoomAsset {
 }
 
 // ---------------------------------------------------------------------------
+// University fields and programmes (seed-owned first pass)
+// ---------------------------------------------------------------------------
+
+model UniversityField {
+  id          String              @id
+  name        String
+  description String
+  sortOrder   Int                 @default(0)
+  adminEdited Boolean             @default(false)
+  programs    UniversityProgram[]
+}
+
+model UniversityProgram {
+  id               String          @id
+  fieldId          String
+  field            UniversityField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  name             String
+  description      String
+  // Array of { templateId, quantity }.
+  requiredRooms    Json
+  recommendedRooms Json
+  sortOrder        Int             @default(0)
+  adminEdited      Boolean         @default(false)
+
+  @@index([fieldId])
+}
+
+// ---------------------------------------------------------------------------
 // Infection prevention and control (IPC) reference measures
 // ---------------------------------------------------------------------------
 
@@ -523,4 +557,36 @@ model ReviewRequest {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Saved planner plans (anonymous browser ownership until the users layer)
+// ---------------------------------------------------------------------------
+
+model PlannerPlan {
+  id            String    @id @default(cuid())
+  vertical      String
+  name          String
+  // "draft" | "completed"
+  status        String    @default("draft")
+  ownerName     String?
+  ownerEmail    String?
+  // Full normalized BuildingPlan JSON.
+  data          Json
+  // Server-computed KPI snapshot for admin lists and PDF headers.
+  summary       Json?
+  revision      Int       @default(1)
+  // "planner" | "admin"
+  lastEditedBy  String    @default("planner")
+  // SHA-256 hash of the anonymous HttpOnly browser token.
+  editTokenHash String?
+  adminNotes    String?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([editTokenHash])
+  @@index([vertical])
+  @@index([status])
+  @@index([updatedAt])
 }

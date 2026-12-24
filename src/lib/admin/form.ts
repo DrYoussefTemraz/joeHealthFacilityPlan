@@ -1,9 +1,30 @@
+import type { PlannerVertical } from "@/lib/types";
+
 import type {
   AdminField,
   AdminFieldType,
   AdminFormValue,
   AdminFormValues,
 } from "./types";
+
+export function isFieldVisibleForVertical(
+  field: AdminField,
+  vertical: string,
+): boolean {
+  if (field.healthcareOnly && vertical !== "healthcare") {
+    return false;
+  }
+
+  if (
+    field.verticals &&
+    vertical &&
+    !field.verticals.includes(vertical as PlannerVertical)
+  ) {
+    return false;
+  }
+
+  return true;
+}
 
 export function emptyValueForField(type: AdminFieldType): AdminFormValue {
   if (type === "boolean") {

@@ -7,6 +7,7 @@ export const q = (assetId: string, quantity = 1): RecommendedAsset => ({
 });
 
 export const patientRoomSetup: RecommendedAsset[] = [
+  q("bathroom-fixture-set"),
   q("hospital-bed-electric"),
   q("overbed-table"),
   q("bedside-cabinet"),
@@ -22,6 +23,7 @@ export const patientRoomSetup: RecommendedAsset[] = [
 ];
 
 export const doublePatientRoomSetup: RecommendedAsset[] = [
+  q("bathroom-fixture-set"),
   q("hospital-bed-electric", 2),
   q("overbed-table", 2),
   q("bedside-cabinet", 2),
@@ -44,6 +46,7 @@ export const isolationSetup: RecommendedAsset[] = [
 ];
 
 export const bariatricSetup: RecommendedAsset[] = [
+  q("accessible-bathroom-kit"),
   q("bariatric-bed"),
   q("patient-lift"),
   q("ceiling-lift"),
@@ -81,6 +84,7 @@ export const palliativeSetup: RecommendedAsset[] = [
 ];
 
 export const icuSetup: RecommendedAsset[] = [
+  q("bathroom-fixture-set"),
   q("icu-bed"),
   q("patient-monitor"),
   q("icu-ventilator"),
@@ -1247,4 +1251,12 @@ export const airPlantSetup: RecommendedAsset[] = [
 export const tubeRoomSetup: RecommendedAsset[] = [
   q("pneumatic-tube-station", 2),
   q("storage-cabinet"),
+];
+
+/** Accessible shared restroom block used where rooms have no ensuite. */
+export const accessibleRestroomSetup: RecommendedAsset[] = [
+  q("bathroom-fixture-set", 2),
+  q("accessible-bathroom-kit"),
+  q("accessible-platform-lift"),
+  q("waste-bin", 2),
 ];

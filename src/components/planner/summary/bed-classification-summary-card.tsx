@@ -38,7 +38,7 @@ export function BedClassificationSummaryCard({
   })).filter((entry) => entry.rows.length > 0);
 
   return (
-    <SummaryCard title="Bed classification">
+    <SummaryCard title="Bed classification" icon="bed">
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <SummaryStat label={bedLabels.included} value={summary.includedBeds} />
         <SummaryStat label={bedLabels.all} value={summary.allBedSpaces} />

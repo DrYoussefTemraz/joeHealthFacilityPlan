@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -6,7 +7,10 @@ import { facilityFixtures } from "../src/lib/fixtures/facilities";
 import {
   hotelPlannerCatalog,
   plannerCatalog,
+  universityPlannerCatalog,
 } from "../src/lib/planner-data";
+import { assertValidAccessibilityCatalog } from "../src/lib/planner/accessibility";
+import { assertValidUniversityCatalog } from "../src/lib/planner/university";
 import {
   BED_AREA_RULES,
   assertValidBedAreaRules,
@@ -1867,7 +1871,11 @@ function writeDesignRequirementCoverage(
 }
 
 async function seedCatalog() {
-  const catalogs = [plannerCatalog, hotelPlannerCatalog];
+  const catalogs = [
+    plannerCatalog,
+    hotelPlannerCatalog,
+    universityPlannerCatalog,
+  ];
   const allAssets = catalogs.flatMap((catalog) => catalog.assetTemplates);
   const priceOverlay = loadPriceOverlay(allAssets);
   const infectionControl = loadInfectionControl(plannerCatalog);
@@ -1906,6 +1914,8 @@ async function seedCatalog() {
     );
 
     assertValidRoomBedLimits(catalog);
+    assertValidAccessibilityCatalog(catalog);
+    assertValidUniversityCatalog(catalog);
   }
 
   await prisma.$transaction(
@@ -2048,6 +2058,10 @@ async function seedCatalog() {
                 ? savedRule.bedAreaRuleConfidence
                 : (authoredRule?.confidence ?? null),
               patientBeds: room.patientBeds,
+              defaultStudentSeats: room.defaultStudentSeats ?? 0,
+              bathroomType: room.bathroomType ?? "none",
+              accessibleBathroom: room.accessibleBathroom ?? false,
+              accessible: room.accessible ?? false,
               defaultBedClassId: roomBedClassMap[room.id] ?? null,
               utilities: room.utilities,
               defaultServiceDepartmentCode:
@@ -2102,6 +2116,113 @@ async function seedCatalog() {
             },
           });
         }
+      }
+
+      // University fields and programmes are seed-owned reference data, but
+      // admin edits survive a re-seed. Authored rows are upserted unless the
+      // row is admin-edited; non-edited rows removed from the source are
+      // deleted. Admin-created rows are kept.
+      const authoredFields = universityPlannerCatalog.universityFields;
+      const authoredPrograms = universityPlannerCatalog.universityPrograms;
+      const [existingFields, existingPrograms] = await Promise.all([
+        tx.universityField.findMany({
+          select: { id: true, adminEdited: true },
+        }),
+        tx.universityProgram.findMany({
+          select: { id: true, adminEdited: true },
+        }),
+      ]);
+      const adminFieldIds = new Set(
+        existingFields
+          .filter((field) => field.adminEdited)
+          .map((field) => field.id),
+      );
+      const adminProgramIds = new Set(
+        existingPrograms
+          .filter((program) => program.adminEdited)
+          .map((program) => program.id),
+      );
+      const authoredFieldIds = new Set(authoredFields.map((field) => field.id));
+      const authoredProgramIds = new Set(
+        authoredPrograms.map((program) => program.id),
+      );
+
+      await tx.universityProgram.deleteMany({
+        where: {
+          adminEdited: false,
+          id: {
+            notIn: existingPrograms
+              .filter(
+                (program) =>
+                  program.adminEdited || authoredProgramIds.has(program.id),
+              )
+              .map((program) => program.id),
+          },
+        },
+      });
+      await tx.universityField.deleteMany({
+        where: {
+          adminEdited: false,
+          id: {
+            notIn: existingFields
+              .filter(
+                (field) =>
+                  field.adminEdited || authoredFieldIds.has(field.id),
+              )
+              .map((field) => field.id),
+          },
+        },
+      });
+
+      for (const field of authoredFields) {
+        if (adminFieldIds.has(field.id)) {
+          continue;
+        }
+        await tx.universityField.upsert({
+          where: { id: field.id },
+          update: {
+            name: field.name,
+            description: field.description,
+            sortOrder: field.sortOrder,
+            adminEdited: false,
+          },
+          create: {
+            id: field.id,
+            name: field.name,
+            description: field.description,
+            sortOrder: field.sortOrder,
+          },
+        });
+      }
+      for (const program of authoredPrograms) {
+        if (adminProgramIds.has(program.id)) {
+          continue;
+        }
+        await tx.universityProgram.upsert({
+          where: { id: program.id },
+          update: {
+            fieldId: program.fieldId,
+            name: program.name,
+            description: program.description,
+            requiredRooms:
+              program.requiredRooms as unknown as Prisma.InputJsonValue,
+            recommendedRooms:
+              program.recommendedRooms as unknown as Prisma.InputJsonValue,
+            sortOrder: program.sortOrder,
+            adminEdited: false,
+          },
+          create: {
+            id: program.id,
+            fieldId: program.fieldId,
+            name: program.name,
+            description: program.description,
+            requiredRooms:
+              program.requiredRooms as unknown as Prisma.InputJsonValue,
+            recommendedRooms:
+              program.recommendedRooms as unknown as Prisma.InputJsonValue,
+            sortOrder: program.sortOrder,
+          },
+        });
       }
 
       // Staffing is admin-owned baseline data. Authored departments and roles

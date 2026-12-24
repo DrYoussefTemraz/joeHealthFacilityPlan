@@ -2,6 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 
+import { Icon } from "@/components/icons";
+import type { IconName } from "@/lib/types";
+
 type ReviewTab = "summary" | "bom" | "services" | "action-plan";
 
 type ReviewStepProps = {
@@ -17,13 +20,13 @@ export function ReviewStep({
   serviceSchedulePanel,
   actionPlanPanel,
 }: ReviewStepProps) {
-  const tabs: Array<{ id: ReviewTab; label: string }> = [
-    { id: "summary", label: "Summary" },
-    { id: "bom", label: "Bill of materials" },
+  const tabs: Array<{ id: ReviewTab; label: string; icon: IconName }> = [
+    { id: "summary", label: "Summary", icon: "clipboard" },
+    { id: "bom", label: "Bill of materials", icon: "package" },
     ...(serviceSchedulePanel
-      ? [{ id: "services" as const, label: "Service schedule" }]
+      ? [{ id: "services" as const, label: "Service schedule", icon: "calendar" as const }]
       : []),
-    { id: "action-plan", label: "Action plan" },
+    { id: "action-plan", label: "Action plan", icon: "flow" },
   ];
   const [activeTab, setActiveTab] = useState<ReviewTab>("summary");
   const selectedTab = tabs.some((tab) => tab.id === activeTab)
@@ -76,10 +79,11 @@ export function ReviewStep({
               }}
               className={
                 selected
-                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  ? "inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  : "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               }
             >
+              <Icon name={tab.icon} className="size-3.5 shrink-0" />
               {tab.label}
             </button>
           );

@@ -85,6 +85,9 @@ export interface Facility {
 /** Icon keys are resolved to SVG components in `src/components/icons.tsx`. */
 export type IconName =
   | "building"
+  | "hospital"
+  | "hotel"
+  | "university"
   | "bed"
   | "blueprint"
   | "grid"
@@ -106,7 +109,49 @@ export type IconName =
   | "close"
   | "chevron-down"
   | "search"
-  | "arrow-right";
+  | "arrow-right"
+  | "heart"
+  | "heart-pulse"
+  | "stethoscope"
+  | "pill"
+  | "droplet"
+  | "scan"
+  | "scalpel"
+  | "siren"
+  | "sparkles"
+  | "microscope"
+  | "graduation-cap"
+  | "book-open"
+  | "code"
+  | "briefcase"
+  | "bell"
+  | "utensils"
+  | "chef-hat"
+  | "users"
+  | "leaf"
+  | "car"
+  | "tree"
+  | "package"
+  | "wrench"
+  | "chair"
+  | "sofa"
+  | "tablet"
+  | "box"
+  | "gear"
+  | "layers"
+  | "door"
+  | "accessibility"
+  | "bath"
+  | "list"
+  | "flow"
+  | "shield"
+  | "map"
+  | "presentation"
+  | "shirt"
+  | "chart"
+  | "download"
+  | "save"
+  | "file-text";
 
 export interface PlanningCapability {
   slug: string;
@@ -131,7 +176,7 @@ export interface ContactDetail {
  */
 
 /** Which building planner a catalog row belongs to. */
-export type PlannerVertical = "healthcare" | "hospitality";
+export type PlannerVertical = "healthcare" | "hospitality" | "universities";
 
 /** Functional grouping used by the "Add room" dropdown. */
 export type RoomCategory =
@@ -165,7 +210,16 @@ export type RoomCategory =
   | "health-safety"
   | "parking-transport"
   | "outdoor-leisure"
-  | "engineering-plant";
+  | "engineering-plant"
+  // Universities
+  | "teaching-spaces"
+  | "medical-labs"
+  | "clinical-skills"
+  | "computing-labs"
+  | "business-labs"
+  | "library-study"
+  | "faculty-offices"
+  | "student-services";
 
 /**
  * The five item groups exposed in each planner. The split keeps small devices
@@ -180,7 +234,16 @@ export type AssetCategory =
   | "non-medical-furniture"
   | "guest-furniture"
   | "public-furniture"
+  | "teaching-furniture"
+  | "campus-furniture"
   | "machine";
+
+/** How a room's bathroom is provided. */
+export type BathroomType =
+  | "none"
+  | "ensuite"
+  | "shared-block"
+  | "accessible-ensuite";
 
 /** Room setup order. Stored as an enum so the UI never exposes item numbers. */
 export type AssetPriority =
@@ -255,6 +318,14 @@ export interface RoomTemplate {
   bedAreaRuleConfidence?: "high" | "medium" | "low";
   /** Template default; a placed room can override it. */
   patientBeds: number;
+  /** Template default student seats; university planner capacity figure. */
+  defaultStudentSeats?: number;
+  /** Whether the room includes an ensuite, shared-block or accessible bathroom. */
+  bathroomType?: BathroomType;
+  /** Whether the room's bathroom is designed to be accessible. */
+  accessibleBathroom?: boolean;
+  /** Whether the room itself is step-free / wheelchair accessible. */
+  accessible?: boolean;
   /** Default bed class for placed rooms; a placed room can override it. */
   defaultBedClassId?: string;
   utilities: MedicalUtility[];
@@ -300,9 +371,83 @@ export interface BedClass {
   sortOrder: number;
 }
 
+/* University programmes and lab coverage */
+
+export interface UniversityField {
+  id: string;
+  name: string;
+  description: string;
+  sortOrder: number;
+}
+
+export interface UniversityProgramRoom {
+  templateId: string;
+  quantity: number;
+}
+
+/** A university programme and the teaching/lab spaces it requires. */
+export interface UniversityProgram {
+  id: string;
+  fieldId: string;
+  name: string;
+  description: string;
+  requiredRooms: UniversityProgramRoom[];
+  recommendedRooms: UniversityProgramRoom[];
+  sortOrder: number;
+}
+
+/** Per-program lab coverage for the currently selected programmes. */
+export interface UniversityProgramCoverage {
+  programId: string;
+  fieldId: string;
+  programName: string;
+  isSelected: boolean;
+  requiredRoomCount: number;
+  coveredRoomCount: number;
+  missingRooms: Array<{
+    templateId: string;
+    templateName: string;
+    requiredQuantity: number;
+    placedQuantity: number;
+  }>;
+}
+
+export interface UniversityCoverageSummary {
+  selectedProgramIds: string[];
+  selectedProgramCount: number;
+  programCount: number;
+  programs: UniversityProgramCoverage[];
+  missingRoomCount: number;
+}
+
+/* Accessibility and bathroom summary */
+
+export type AccessibilityCheckStatus = "ok" | "recommend" | "attention";
+
+export interface AccessibilityCheck {
+  id: string;
+  label: string;
+  detail: string;
+  status: AccessibilityCheckStatus;
+}
+
+export interface AccessibilitySummary {
+  roomCount: number;
+  ensuiteRoomCount: number;
+  roomsWithBathroomCount: number;
+  roomsWithoutBathroomCount: number;
+  accessibleRoomCount: number;
+  accessibleBathroomCount: number;
+  accessibleRestroomBlockCount: number;
+  parkingSpaces: number;
+  accessibleParkingSpaces: number;
+  recommendedAccessibleParkingSpaces: number;
+  checks: AccessibilityCheck[];
+}
+
 /* HR staffing catalogue */
 
-export type StaffType = "medical" | "non-medical";
+export type StaffType = "medical" | "non-medical" | "academic";
 
 export type StaffDiscipline =
   | "physician"
@@ -324,7 +469,11 @@ export type StaffDiscipline =
   | "finance"
   | "human-resources"
   | "information-technology"
-  | "purchasing";
+  | "purchasing"
+  | "academic"
+  | "lab-technician"
+  | "librarian"
+  | "student-support";
 
 export type StaffEmploymentType = "full-time" | "part-time";
 
@@ -337,7 +486,10 @@ export type StaffingDepartmentType =
   | "food-beverage"
   | "operations"
   | "wellness"
-  | "property";
+  | "property"
+  | "academic"
+  | "library"
+  | "student-services";
 
 /** A staffing org unit. Separate from the service-department catalogue. */
 export interface StaffingDepartment {
@@ -893,6 +1045,10 @@ export interface PlannerCatalog {
   infectionControlMeasures: InfectionControlMeasure[];
   /** Healthcare-only iHFG requirements; empty for hospitality. */
   designRequirements: DesignRequirement[];
+  /** University-only fields; empty for the other verticals. */
+  universityFields: UniversityField[];
+  /** University-only programmes and required rooms; empty otherwise. */
+  universityPrograms: UniversityProgram[];
 }
 
 export type FloorKind = "parking" | "basement" | "ground" | "upper";
@@ -917,6 +1073,8 @@ export interface SitePlan {
   allowedFloorCount: number;
   /** Additional future-extension allowance as a percentage of one floor's Foot Print area. */
   futureExtensionPercent: number;
+  /** Accessible parking spaces provided across parking floors. */
+  accessibleParkingSpaces?: number;
   /**
    * Bulk oxygen tank over 5,000 L, located on the land beside the building.
    * Its area is included in total building area but not deducted from the
@@ -988,6 +1146,14 @@ export interface PlacedRoom {
   bedCount?: number;
   /** Overrides the template's default bed class. */
   bedClassId?: string;
+  /** Overrides the template's default student seats; 0 is valid. */
+  studentSeats?: number;
+  /** Overrides the template's bathroom type. */
+  bathroomType?: BathroomType;
+  /** Overrides the template's accessible bathroom flag. */
+  accessibleBathroom?: boolean;
+  /** Overrides the template's accessible room flag. */
+  accessible?: boolean;
   /** Indoor liquid oxygen tank capacity in litres. */
   oxygenTankVolumeL?: number;
   /** Room-level defaults for setup priority, grouped by asset category. */
@@ -1033,6 +1199,11 @@ export interface ActionFlow {
 }
 
 /** The client-side building state. Designed to be POSTed to an API later. */
+export interface PlanUniversity {
+  /** University programmes ticked by the user. */
+  selectedProgramIds: string[];
+}
+
 export interface BuildingPlan {
   name: string;
   site: SitePlan;
@@ -1040,9 +1211,73 @@ export interface BuildingPlan {
   rooms: PlacedRoom[];
   /** Staffing inclusions and per-line overrides saved with the plan. */
   staffing: PlanStaffing;
+  /** University programme selections saved with the plan. */
+  university?: PlanUniversity;
   /** The customer-facing plan-of-action flowchart. */
   actionFlow: ActionFlow;
 }
+
+/* Saved database plans */
+
+export type PlannerPlanStatus = "draft" | "completed";
+
+export type PlannerPlanEditor = "planner" | "admin";
+
+/** KPI snapshot computed on the server whenever a plan is saved. */
+export interface PlannerPlanSummary {
+  floorCount: number;
+  roomCount: number;
+  includedBeds: number;
+  studentSeats: number;
+  areaSqm: number;
+  assetQuantity: number;
+  assetCostCents: number;
+  staffingHeadcount: number;
+  staffingFte: number;
+  serviceCount: number;
+  chargeEgp: number;
+  accessibleRoomCount: number;
+  accessibleBathroomCount: number;
+}
+
+/** Serializable metadata for a saved plan. */
+export interface PlannerPlanMeta {
+  id: string;
+  vertical: PlannerVertical;
+  name: string;
+  status: PlannerPlanStatus;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  adminNotes: string | null;
+  summary: PlannerPlanSummary | null;
+  revision: number;
+  lastEditedBy: PlannerPlanEditor;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A saved plan loaded from the database, including its building data. */
+export interface SavedPlannerPlan extends PlannerPlanMeta {
+  building: BuildingPlan;
+}
+
+export type PlannerPlanSaveResult =
+  | {
+      ok: true;
+      plan: PlannerPlanMeta;
+    }
+  | {
+      ok: false;
+      reason: "conflict";
+      latest: SavedPlannerPlan;
+      message: string;
+    }
+  | {
+      ok: false;
+      reason: "error";
+      message: string;
+    };
 
 /** Topics offered by the "Request a review" contact form. */
 export type ReviewRequestTopic =

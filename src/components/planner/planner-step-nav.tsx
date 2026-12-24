@@ -2,34 +2,48 @@
 
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import type { PlannerVertical } from "@/lib/types";
 
+import { getPlannerStepIcon } from "./planner-icons";
 import {
-  PLANNER_STEPS,
   describeStepStatus,
   getPlannerStepIndex,
+  getPlannerSteps,
   type PlannerStepId,
   type PlannerStepStatus,
 } from "./planner-steps";
 
 type PlannerStepNavProps = {
+  vertical: PlannerVertical;
   activeStep: PlannerStepId;
   statuses: Record<PlannerStepId, PlannerStepStatus>;
   onSelect: (step: PlannerStepId) => void;
 };
 
 export function PlannerStepNav({
+  vertical,
   activeStep,
   statuses,
   onSelect,
 }: PlannerStepNavProps) {
   const activeIndex = getPlannerStepIndex(activeStep);
+  const steps = getPlannerSteps(vertical);
 
   return (
     <nav aria-label="Planning steps" className="min-w-0">
       <div className="sticky top-[var(--site-header-height)] z-30 rounded-2xl border border-border bg-card/95 p-2.5 shadow-sm backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+          >
+            <Icon
+              name={getPlannerStepIcon(activeStep, vertical)}
+              className="size-4"
+            />
+          </span>
           <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-            Step {activeIndex + 1}/{PLANNER_STEPS.length}
+            Step {activeIndex + 1}/{steps.length}
           </span>
           <select
             value={activeStep}
@@ -39,7 +53,7 @@ export function PlannerStepNav({
             className="min-w-0 flex-1 cursor-pointer rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand"
             aria-label="Choose a planning step"
           >
-            {PLANNER_STEPS.map((step, index) => (
+            {steps.map((step, index) => (
               <option key={step.id} value={step.id}>
                 {index + 1}. {step.label} ·{" "}
                 {describeStepStatus(statuses[step.id])}
@@ -50,7 +64,7 @@ export function PlannerStepNav({
       </div>
 
       <ol className="hidden space-y-1 lg:sticky lg:top-[calc(var(--site-header-height)_+_1rem)] lg:block">
-        {PLANNER_STEPS.map((step, index) => {
+        {steps.map((step) => {
           const active = step.id === activeStep;
           const status = statuses[step.id];
 
@@ -70,7 +84,7 @@ export function PlannerStepNav({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
+                    "grid size-8 shrink-0 place-items-center rounded-xl transition-colors",
                     active
                       ? "bg-brand text-brand-foreground"
                       : status.complete
@@ -78,11 +92,10 @@ export function PlannerStepNav({
                         : "bg-muted text-muted-foreground",
                   )}
                 >
-                  {status.complete ? (
-                    <Icon name="check" className="size-3.5" />
-                  ) : (
-                    index + 1
-                  )}
+                  <Icon
+                    name={getPlannerStepIcon(step.id, vertical)}
+                    className="size-4"
+                  />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span

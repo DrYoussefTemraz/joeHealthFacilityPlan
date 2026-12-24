@@ -8,6 +8,9 @@ import {
   HOSPITALITY_DEPARTMENT_TYPES,
   HOSPITALITY_DISCIPLINES,
   STAFF_TYPES,
+  UNIVERSITY_ACADEMIC_DISCIPLINES,
+  UNIVERSITY_DEPARTMENT_TYPES,
+  UNIVERSITY_DISCIPLINES,
 } from "./constants";
 import type { StaffingCatalogData } from "./types";
 
@@ -64,12 +67,18 @@ export function validateStaffingCatalog(
 ): string[] {
   const errors: string[] = [];
   const isHealthcare = catalog.vertical === "healthcare";
+  const isHospitality = catalog.vertical === "hospitality";
+  const isUniversity = catalog.vertical === "universities";
   const allowedDepartmentTypes = isHealthcare
     ? HEALTHCARE_DEPARTMENT_TYPES
-    : HOSPITALITY_DEPARTMENT_TYPES;
+    : isHospitality
+      ? HOSPITALITY_DEPARTMENT_TYPES
+      : UNIVERSITY_DEPARTMENT_TYPES;
   const allowedDisciplines: StaffDiscipline[] = isHealthcare
     ? [...HEALTHCARE_MEDICAL_DISCIPLINES, ...HEALTHCARE_NON_MEDICAL_DISCIPLINES]
-    : HOSPITALITY_DISCIPLINES;
+    : isHospitality
+      ? HOSPITALITY_DISCIPLINES
+      : UNIVERSITY_DISCIPLINES;
 
   errors.push(...duplicateIds(catalog.departments, "Department"));
   errors.push(...duplicateIds(catalog.roles, "Role"));
@@ -118,8 +127,21 @@ export function validateStaffingCatalog(
       );
     }
 
-    if (!isHealthcare && role.staffType !== "non-medical") {
+    if (isHospitality && role.staffType !== "non-medical") {
       errors.push(`Hotel role "${role.id}" must be non-medical`);
+    }
+
+    if (isUniversity) {
+      const expectedStaffType = UNIVERSITY_ACADEMIC_DISCIPLINES.includes(
+        role.discipline,
+      )
+        ? "academic"
+        : "non-medical";
+      if (role.staffType !== expectedStaffType) {
+        errors.push(
+          `Role "${role.id}" discipline "${role.discipline}" should use staff type "${expectedStaffType}"`,
+        );
+      }
     }
 
     if (isHealthcare) {

@@ -24,7 +24,7 @@ export function GlossaryCard({
   );
 
   return (
-    <SummaryCard title="Planner glossary">
+    <SummaryCard title="Planner glossary" icon="book-open">
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Definitions for the labels used in the plan. They do not replace local
         policy or clinical guidance.

@@ -1,11 +1,15 @@
 "use client";
 
+import { Icon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
-import type { PlacedRoom, RoomTemplate } from "@/lib/types";
+import type { PlacedRoom, RoomCategory, RoomTemplate } from "@/lib/types";
+
+import { roomCategoryIcons } from "../planner-icons";
 
 type RoomHeaderProps = {
   room: PlacedRoom;
   template: RoomTemplate;
+  roomCategory: RoomCategory;
   expanded: boolean;
   showToggle?: boolean;
   onRename: (name: string) => void;
@@ -16,6 +20,7 @@ type RoomHeaderProps = {
 export function RoomHeader({
   room,
   template,
+  roomCategory,
   expanded,
   showToggle = true,
   onRename,
@@ -24,7 +29,17 @@ export function RoomHeader({
 }: RoomHeaderProps) {
   return (
     <div className="flex items-start justify-between gap-2">
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <span
+          aria-hidden="true"
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"
+        >
+          <Icon
+            name={roomCategoryIcons[roomCategory]}
+            className="size-4"
+          />
+        </span>
+        <div className="min-w-0 flex-1">
         <label className="block">
           <span className="sr-only">Room name</span>
           <input
@@ -36,6 +51,7 @@ export function RoomHeader({
         <p className="mt-1 line-clamp-2 px-1 text-xs leading-5 text-muted-foreground">
           {template.description}
         </p>
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {showToggle ? (

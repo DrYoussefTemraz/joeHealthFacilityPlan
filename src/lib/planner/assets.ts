@@ -19,7 +19,7 @@ import {
   createRoomMap,
   getAssetCategoryOrder,
 } from "./catalog";
-import { summarizeBeds, type BedSummary } from "./beds";
+import { getRoomStudentSeats, summarizeBeds, type BedSummary } from "./beds";
 import {
   EXTERNAL_OXYGEN_TANK_LOCATION_ID,
   EXTERNAL_OXYGEN_TANK_SETUP,
@@ -45,6 +45,9 @@ export interface BuildingSummary {
   /** Every bed/space with a count, including excluded and unclassified. */
   allBedSpaces: number;
   bedSummary: BedSummary;
+  /** University student seats across the plan. */
+  studentSeats: number;
+  roomsWithSeats: number;
   areaSqm: number;
   assetQuantity: number;
   assetCostCents: number;
@@ -175,12 +178,19 @@ export function calculateBuildingSummary(
   let areaSqm = 0;
   let assetQuantity = 0;
   let assetCostCents = 0;
+  let studentSeats = 0;
+  let roomsWithSeats = 0;
 
   for (const room of building.rooms) {
     const template = rooms.get(room.templateId);
     if (template) {
       areaSqm += room.areaSqm;
       template.utilities.forEach((utility) => utilities.add(utility));
+      const seats = getRoomStudentSeats(room, template);
+      if (seats > 0) {
+        roomsWithSeats += 1;
+        studentSeats += seats;
+      }
     }
 
     for (const placed of room.assets) {
@@ -246,6 +256,8 @@ export function calculateBuildingSummary(
     includedBeds: bedSummary.includedBeds,
     allBedSpaces: bedSummary.allBedSpaces,
     bedSummary,
+    studentSeats,
+    roomsWithSeats,
     areaSqm,
     assetQuantity,
     assetCostCents,

@@ -32,6 +32,14 @@ export function readStoredBuilding(storageKey: string): BuildingPlan | null {
   }
 }
 
+export function clearStoredBuilding(storageKey: string): void {
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    // Storage can be unavailable in private browsing; there is nothing to clear.
+  }
+}
+
 export function writeStoredBuilding(
   storageKey: string,
   building: BuildingPlan,

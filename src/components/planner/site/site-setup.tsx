@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/badge";
+import { Icon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
@@ -51,17 +52,25 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
   return (
     <section className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Site &amp; building limits</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Set the land, the Foot Print and the government-permitted number of
-            ground and upper floors.
-          </p>
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+          >
+            <Icon name="map" className="size-5" />
+          </span>
+          <div>
+            <h2 className="font-semibold">Site &amp; building limits</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Set the land, the Foot Print and the government-permitted number of
+              ground and upper floors.
+            </p>
+          </div>
         </div>
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Field
           label={
             <GlossaryTerm term="landArea">Land area (m²)</GlossaryTerm>
@@ -152,6 +161,27 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
                 futureExtensionPercent: Math.min(
                   100,
                   toNonNegativeNumber(event.currentTarget.value),
+                ),
+              })
+            }
+          />
+        </Field>
+
+        <Field
+          label="Accessible parking bays"
+          hint="Reserved step-free bays across parking floors. Guide: 1 per 50 parking spaces."
+        >
+          <Input
+            type="number"
+            min={0}
+            step={1}
+            inputMode="numeric"
+            value={site.accessibleParkingSpaces ?? 0}
+            onChange={(event) =>
+              onChange({
+                accessibleParkingSpaces: Math.max(
+                  0,
+                  Math.floor(toNonNegativeNumber(event.currentTarget.value)),
                 ),
               })
             }

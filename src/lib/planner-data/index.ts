@@ -8,6 +8,7 @@ import { medicalFurnitureAssets } from "./medical-furniture";
 import { nonMedicalFurnitureAssets } from "./non-medical-furniture";
 import { buildingPresets } from "./presets";
 import { roomTemplates } from "./rooms";
+import { universityPlannerCatalog } from "./university";
 import { healthcareBedClasses } from "./bed-classes";
 import { healthcareStaffingCatalog } from "@/lib/staffing-data";
 
@@ -19,7 +20,12 @@ export const assetTemplates: AssetTemplate[] = [
   ...machineAssets,
 ];
 
-export { buildingPresets, hotelPlannerCatalog, roomTemplates };
+export {
+  buildingPresets,
+  hotelPlannerCatalog,
+  roomTemplates,
+  universityPlannerCatalog,
+};
 export {
   BED_AREA_RULES,
   assertValidBedAreaRules,
@@ -45,4 +51,6 @@ export const plannerCatalog: PlannerCatalog = {
   infectionControlMeasures: [],
   // Seeded from `prisma/data/catalog-design-requirements*.csv`.
   designRequirements: [],
+  universityFields: [],
+  universityPrograms: [],
 };

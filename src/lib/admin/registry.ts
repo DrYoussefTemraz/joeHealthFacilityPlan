@@ -11,6 +11,8 @@ import { servicesEntity } from "./entities/services";
 import { staffingDepartmentsEntity } from "./entities/staffing-departments";
 import { staffingLinesEntity } from "./entities/staffing-lines";
 import { staffRolesEntity } from "./entities/staff-roles";
+import { universityFieldsEntity } from "./entities/university-fields";
+import { universityProgramsEntity } from "./entities/university-programs";
 import { zonesEntity } from "./entities/zones";
 import { isAdminEntityKey, type AdminEntityKey } from "./keys";
 import type { AdminEntity, AdminGroup } from "./types";
@@ -29,6 +31,8 @@ export const adminEntities = {
   "staffing-departments": staffingDepartmentsEntity,
   "staff-roles": staffRolesEntity,
   "staffing-lines": staffingLinesEntity,
+  "university-fields": universityFieldsEntity,
+  "university-programs": universityProgramsEntity,
   "review-requests": reviewRequestsEntity,
 } satisfies Record<AdminEntityKey, AdminEntity>;
 

@@ -25,7 +25,7 @@ export function InfectionControlSummaryCard({
   const missingRooms = summary.missingIpcRooms;
 
   return (
-    <SummaryCard title="Infection prevention and control">
+    <SummaryCard title="Infection prevention and control" icon="shield">
       <p className="mt-1 text-xs text-muted-foreground">{disclaimer}</p>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

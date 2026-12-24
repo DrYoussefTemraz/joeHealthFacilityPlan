@@ -33,6 +33,8 @@ export const DEFAULT_ASSET_PRIORITY_BY_CATEGORY: Record<
   "non-medical-furniture": "supporting",
   "guest-furniture": "supporting",
   "public-furniture": "supporting",
+  "teaching-furniture": "essential",
+  "campus-furniture": "supporting",
   machine: "critical",
 };
 
@@ -61,12 +63,25 @@ export const HOSPITALITY_ASSET_CATEGORY_ORDER: AssetCategory[] = [
   "machine",
 ];
 
+/** Presentation order for the five university asset groups. */
+export const UNIVERSITY_ASSET_CATEGORY_ORDER: AssetCategory[] = [
+  "device",
+  "equipment",
+  "teaching-furniture",
+  "campus-furniture",
+  "machine",
+];
+
 export function getAssetCategoryOrder(
   vertical: PlannerVertical,
 ): AssetCategory[] {
-  return vertical === "hospitality"
-    ? HOSPITALITY_ASSET_CATEGORY_ORDER
-    : ASSET_CATEGORY_ORDER;
+  if (vertical === "hospitality") {
+    return HOSPITALITY_ASSET_CATEGORY_ORDER;
+  }
+  if (vertical === "universities") {
+    return UNIVERSITY_ASSET_CATEGORY_ORDER;
+  }
+  return ASSET_CATEGORY_ORDER;
 }
 
 /** Presentation order for the healthcare room dropdown groups. */
@@ -107,12 +122,31 @@ export const HOSPITALITY_ROOM_CATEGORY_ORDER: RoomCategory[] = [
   "administrative-staff",
 ];
 
+/** Presentation order for the university room dropdown groups. */
+export const UNIVERSITY_ROOM_CATEGORY_ORDER: RoomCategory[] = [
+  "teaching-spaces",
+  "medical-labs",
+  "clinical-skills",
+  "computing-labs",
+  "business-labs",
+  "library-study",
+  "faculty-offices",
+  "student-services",
+  "support-logistics",
+  "administrative-staff",
+  "plant-engineering",
+];
+
 export function getRoomCategoryOrder(
   vertical: PlannerVertical,
 ): RoomCategory[] {
-  return vertical === "hospitality"
-    ? HOSPITALITY_ROOM_CATEGORY_ORDER
-    : ROOM_CATEGORY_ORDER;
+  if (vertical === "hospitality") {
+    return HOSPITALITY_ROOM_CATEGORY_ORDER;
+  }
+  if (vertical === "universities") {
+    return UNIVERSITY_ROOM_CATEGORY_ORDER;
+  }
+  return ROOM_CATEGORY_ORDER;
 }
 
 /** Presentation order for utility badges. */

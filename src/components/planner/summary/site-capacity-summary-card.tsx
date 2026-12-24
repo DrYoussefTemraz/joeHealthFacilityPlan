@@ -44,7 +44,7 @@ export function SiteCapacitySummaryCard({
       );
 
   return (
-    <SummaryCard title="Site capacity">
+    <SummaryCard title="Site capacity" icon="map">
       <div className="mt-3 flex items-center justify-between gap-2">
         <Badge variant={status.variant}>{status.label}</Badge>
         <span className="text-xs text-muted-foreground">

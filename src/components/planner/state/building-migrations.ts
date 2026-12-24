@@ -1,9 +1,11 @@
+import { isBathroomType } from "@/lib/planner/accessibility";
 import { isAssetPriority } from "@/lib/planner/catalog";
 import { normalizeActionFlow } from "@/lib/planner/action-flow";
 import { EMPTY_SITE_PLAN } from "@/lib/planner/site";
 import type {
   AssetCategory,
   AssetPriority,
+  BathroomType,
   BuildingPlan,
   ExternalOxygenTank,
   Floor,
@@ -13,12 +15,13 @@ import type {
   PlacedAsset,
   PlacedRoom,
   PlacedService,
+  PlanUniversity,
   SitePlan,
 } from "@/lib/types";
 
-export const STORAGE_VERSION = 15;
+export const STORAGE_VERSION = 16;
 export const SUPPORTED_STORAGE_VERSIONS = new Set([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 ]);
 
 const ASSET_CATEGORIES = new Set<AssetCategory>([
@@ -28,6 +31,8 @@ const ASSET_CATEGORIES = new Set<AssetCategory>([
   "non-medical-furniture",
   "guest-furniture",
   "public-furniture",
+  "teaching-furniture",
+  "campus-furniture",
   "machine",
 ]);
 
@@ -143,10 +148,37 @@ function normalizeSite(value: unknown): SitePlan {
       100,
       nonNegativeNumber(candidate.futureExtensionPercent),
     ),
+    accessibleParkingSpaces: Math.max(
+      0,
+      Math.floor(nonNegativeNumber(candidate.accessibleParkingSpaces)),
+    ),
     externalOxygenTank: normalizeExternalOxygenTank(
       candidate.externalOxygenTank,
     ),
   };
+}
+
+function normalizeUniversity(value: unknown): PlanUniversity {
+  const candidate =
+    value && typeof value === "object"
+      ? (value as Partial<PlanUniversity>)
+      : {};
+  const selectedProgramIds = Array.isArray(candidate.selectedProgramIds)
+    ? Array.from(
+        new Set(
+          candidate.selectedProgramIds.filter(
+            (programId): programId is string =>
+              typeof programId === "string" && programId.length > 0,
+          ),
+        ),
+      )
+    : [];
+
+  return { selectedProgramIds };
+}
+
+function normalizeBathroomType(value: unknown): BathroomType | undefined {
+  return isBathroomType(value) ? value : undefined;
 }
 
 function normalizeNonRoomAreas(
@@ -395,6 +427,16 @@ export function migrateBuildingPlan(
     oxygenTankVolumeL: isFiniteNumber(room.oxygenTankVolumeL)
       ? Math.max(0, room.oxygenTankVolumeL)
       : undefined,
+    studentSeats: isFiniteNumber(room.studentSeats)
+      ? Math.max(0, Math.floor(room.studentSeats))
+      : undefined,
+    bathroomType: normalizeBathroomType(room.bathroomType),
+    accessibleBathroom:
+      typeof room.accessibleBathroom === "boolean"
+        ? room.accessibleBathroom
+        : undefined,
+    accessible:
+      typeof room.accessible === "boolean" ? room.accessible : undefined,
     categoryPriorities: normalizeCategoryPriorities(room.categoryPriorities),
   }));
 
@@ -481,6 +523,9 @@ export function migrateBuildingPlan(
     floors,
     rooms,
     staffing: normalizeStaffing((value as Partial<BuildingPlan>).staffing),
+    university: normalizeUniversity(
+      (value as Partial<BuildingPlan>).university,
+    ),
     actionFlow: normalizeActionFlow(
       (value as Partial<BuildingPlan>).actionFlow,
     ),

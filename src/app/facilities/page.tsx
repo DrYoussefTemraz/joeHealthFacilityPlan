@@ -6,7 +6,7 @@ import { getFacilities } from "@/lib/data";
 export const metadata: Metadata = {
   title: "Facilities",
   description:
-    "The healthcare facilities in the portfolio, with capacity, condition and capital commitments side by side.",
+    "The healthcare facilities in the portfolio, with capacity, condition and capital commitments.",
 };
 
 export default async function FacilitiesPage() {
@@ -21,7 +21,7 @@ export default async function FacilitiesPage() {
         <p className="mt-4 text-lg leading-8 text-muted-foreground">
           The portfolio on one planning horizon. Each facility plan sets out
           capacity, the zones that carry it, and the capital projects in flight.
-          Filter the portfolio or compare sites side by side.
+          Filter the portfolio by type, status or location.
         </p>
       </header>
 

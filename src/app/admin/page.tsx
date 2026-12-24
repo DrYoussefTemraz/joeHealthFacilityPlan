@@ -2,12 +2,15 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { adminEntityIcons } from "@/components/admin/admin-icons";
 import { AdminBanner } from "@/components/admin/banner";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/badge";
+import { Icon } from "@/components/icons";
 import { getDashboardStats } from "@/lib/admin/stats";
 
 import { reviewRequestStatusLabels } from "@/lib/admin/options";
+import type { IconName } from "@/lib/types";
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -29,53 +32,74 @@ async function OverviewContent() {
   await connection();
   const { stats, recent } = await getDashboardStats();
 
-  const cards = [
+  const cards: Array<{
+    label: string;
+    value: number;
+    href: string;
+    icon: IconName;
+    detail: string;
+  }> = [
     {
       label: "Facilities",
       value: stats.facilities,
       href: "/admin/facilities",
+      icon: adminEntityIcons.facilities,
       detail: `${stats.zones} zones · ${stats.projects} projects`,
     },
     {
       label: "Zones",
       value: stats.zones,
       href: "/admin/zones",
+      icon: adminEntityIcons.zones,
       detail: "Functional areas by facility",
     },
     {
       label: "Capital projects",
       value: stats.projects,
       href: "/admin/projects",
+      icon: adminEntityIcons.projects,
       detail: "Budget and schedule records",
     },
     {
       label: "Assets",
       value: stats.assets,
       href: "/admin/assets",
-      detail: `${stats.healthcareAssets} hospital · ${stats.hospitalityAssets} hotel`,
+      icon: adminEntityIcons.assets,
+      detail: `${stats.healthcareAssets} hospital · ${stats.hospitalityAssets} hotel · ${stats.universityAssets} university`,
     },
     {
       label: "Rooms",
       value: stats.rooms,
       href: "/admin/rooms",
-      detail: `${stats.healthcareRooms} hospital · ${stats.hospitalityRooms} hotel`,
+      icon: adminEntityIcons.rooms,
+      detail: `${stats.healthcareRooms} hospital · ${stats.hospitalityRooms} hotel · ${stats.universityRooms} university`,
     },
     {
       label: "Staffing",
       value: stats.staffingLines,
       href: "/admin/staffing-lines",
+      icon: adminEntityIcons["staffing-lines"],
       detail: `${stats.staffingDepartments} departments (${stats.healthcareStaffingDepartments} hospital · ${stats.hospitalityStaffingDepartments} hotel) · ${stats.staffRoles} roles`,
     },
     {
       label: "Services",
       value: stats.services,
       href: "/admin/services",
+      icon: adminEntityIcons.services,
       detail: `${new Intl.NumberFormat("en-US").format(stats.activeServices)} active in the hospital planner`,
+    },
+    {
+      label: "Saved plans",
+      value: stats.plannerPlans,
+      href: "/admin/plans",
+      icon: "file-text",
+      detail: `${stats.completedPlans} completed · ${stats.draftPlans} drafts`,
     },
     {
       label: "Review requests",
       value: stats.reviewRequests,
       href: "/admin/review-requests",
+      icon: adminEntityIcons["review-requests"],
       detail: `${stats.openReviewRequests} awaiting triage`,
     },
   ];
@@ -85,7 +109,7 @@ async function OverviewContent() {
       <AdminPageHeader
         eyebrow="Data dashboard"
         title="Overview"
-        description="Create, edit and remove the reference data behind the public site and both planners."
+        description="Create, edit and remove the reference data behind the public site and planners."
         actions={
           <>
             <Link
@@ -119,9 +143,17 @@ async function OverviewContent() {
             href={card.href}
             className="group rounded-2xl border border-border bg-card p-4 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <p className="text-xs font-medium text-muted-foreground">
-              {card.label}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                {card.label}
+              </p>
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"
+              >
+                <Icon name={card.icon} className="size-4" />
+              </span>
+            </div>
             <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
               {new Intl.NumberFormat("en-US").format(card.value)}
             </p>

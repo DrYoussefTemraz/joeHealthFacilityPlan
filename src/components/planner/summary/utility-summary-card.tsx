@@ -10,7 +10,7 @@ type UtilitySummaryCardProps = {
 
 export function UtilitySummaryCard({ utilities }: UtilitySummaryCardProps) {
   return (
-    <SummaryCard title="Utility requirements">
+    <SummaryCard title="Utility requirements" icon="droplet">
       {utilities.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">
           Add rooms or items to see the building services this plan needs.

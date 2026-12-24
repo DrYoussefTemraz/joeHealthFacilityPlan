@@ -38,4 +38,6 @@ export const hotelPlannerCatalog: PlannerCatalog = {
   infectionControlMeasures: [],
   // iHFG room design requirements are healthcare-only for now.
   designRequirements: [],
+  universityFields: [],
+  universityPrograms: [],
 };

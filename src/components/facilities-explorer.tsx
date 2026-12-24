@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import { formatArea, formatCurrency, formatPercent } from "@/lib/format";
 import type {
   Facility,
   FacilityStatus,
@@ -22,12 +21,6 @@ import { Select } from "./ui/select";
 
 type SortKey = "name" | "beds" | "area" | "occupancy" | "capital";
 
-type ComparisonRow = {
-  label: string;
-  value: (facility: Facility) => string;
-  numeric?: boolean;
-};
-
 const sortOptions: { value: SortKey; label: string }[] = [
   { value: "name", label: "Name A–Z" },
   { value: "beds", label: "Licensed beds, high to low" },
@@ -44,61 +37,6 @@ const statusOptions = Object.entries(facilityStatusLabels) as [
   FacilityStatus,
   string,
 ][];
-
-const comparisonRows: ComparisonRow[] = [
-  { label: "Type", value: (facility) => facilityTypeLabels[facility.type] },
-  {
-    label: "Status",
-    value: (facility) => facilityStatusLabels[facility.status],
-  },
-  {
-    label: "Licensed beds",
-    value: (facility) =>
-      facility.licensedBeds === null
-        ? "Outpatient"
-        : facility.licensedBeds.toLocaleString("en-US"),
-    numeric: true,
-  },
-  {
-    label: "Gross floor area",
-    value: (facility) => formatArea(facility.grossFloorAreaSqm),
-    numeric: true,
-  },
-  {
-    label: "Site area",
-    value: (facility) => formatArea(facility.siteAreaSqm),
-    numeric: true,
-  },
-  {
-    label: "Occupancy",
-    value: (facility) => formatPercent(facility.occupancyPct),
-    numeric: true,
-  },
-  {
-    label: "Functional zones",
-    value: (facility) => String(facility.zones.length),
-    numeric: true,
-  },
-  {
-    label: "Active projects",
-    value: (facility) =>
-      String(
-        facility.projects.filter((project) => project.phase !== "complete")
-          .length,
-      ),
-    numeric: true,
-  },
-  {
-    label: "Committed capital",
-    value: (facility) =>
-      formatCurrency(
-        facility.projects
-          .filter((project) => project.phase !== "complete")
-          .reduce((total, project) => total + project.budgetCents, 0),
-      ),
-    numeric: true,
-  },
-];
 
 function committedCapital(facility: Facility) {
   return facility.projects
@@ -252,88 +190,11 @@ export function FacilitiesExplorer({ facilities }: { facilities: Facility[] }) {
           </Button>
         </div>
       ) : (
-        <>
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            {visibleFacilities.map((facility) => (
-              <FacilityCard key={facility.slug} facility={facility} />
-            ))}
-          </div>
-
-          <section className="mt-16">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-xl font-semibold tracking-tight">
-                Portfolio comparison
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Compare the facilities that match your filters.
-              </p>
-            </div>
-
-            <p className="mt-3 text-sm text-muted-foreground sm:hidden">
-              Scroll the table horizontally to see every facility.
-            </p>
-
-            <div
-              role="region"
-              aria-label="Facility comparison table"
-              tabIndex={0}
-              className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <table className="w-full min-w-[52rem] border-collapse text-sm">
-                <caption className="sr-only">
-                  Capacity, condition and capital comparison for{" "}
-                  {visibleFacilities.length} facilities
-                </caption>
-                <thead>
-                  <tr className="border-b border-border bg-card">
-                    <th
-                      scope="col"
-                      className="sticky left-0 z-10 border-r border-border bg-card p-4 text-left font-medium text-muted-foreground"
-                    >
-                      Measure
-                    </th>
-                    {visibleFacilities.map((facility) => (
-                      <th
-                        key={facility.slug}
-                        scope="col"
-                        className="p-4 text-left font-semibold"
-                      >
-                        {facility.name}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {comparisonRows.map((row) => (
-                    <tr
-                      key={row.label}
-                      className="border-b border-border last:border-0"
-                    >
-                      <th
-                        scope="row"
-                        className="sticky left-0 z-10 border-r border-border bg-card p-4 text-left font-normal text-muted-foreground"
-                      >
-                        {row.label}
-                      </th>
-                      {visibleFacilities.map((facility) => (
-                        <td
-                          key={facility.slug}
-                          className={
-                            row.numeric
-                              ? "p-4 text-right tabular-nums"
-                              : "p-4"
-                          }
-                        >
-                          {row.value(facility)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {visibleFacilities.map((facility) => (
+            <FacilityCard key={facility.slug} facility={facility} />
+          ))}
+        </div>
       )}
     </>
   );

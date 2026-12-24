@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { isFieldVisibleForVertical } from "@/lib/admin/form";
 import { AdminInputError } from "@/lib/admin/errors";
 import { isAdminDashboardEnabled } from "@/lib/admin/guard";
 import { getAdminEntity } from "@/lib/admin/registry";
@@ -92,7 +93,13 @@ export async function saveRecordAction(
     return { status: "error", message: "This record cannot be created here." };
   }
 
-  const fields = await entity.loadFields();
+  const allFields = await entity.loadFields();
+  const submittedVertical = text(formData, "vertical");
+  const fields = submittedVertical
+    ? allFields.filter((field) =>
+        isFieldVisibleForVertical(field, submittedVertical),
+      )
+    : allFields;
   const { values, errors } = parseFields(fields, formData);
 
   if (entity.validate) {

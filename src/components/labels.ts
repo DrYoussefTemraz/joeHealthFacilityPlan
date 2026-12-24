@@ -1,5 +1,6 @@
 import type {
   AssetCategory,
+  BathroomType,
   AssetInstallation,
   AssetPriority,
   BedClassGroup,
@@ -144,6 +145,14 @@ export const roomCategoryLabels: Record<RoomCategory, string> = {
   "parking-transport": "Parking & transport",
   "outdoor-leisure": "Outdoor & leisure",
   "engineering-plant": "Engineering & plant",
+  "teaching-spaces": "Teaching spaces",
+  "medical-labs": "Medical teaching labs",
+  "clinical-skills": "Clinical skills & simulation",
+  "computing-labs": "Computing & engineering labs",
+  "business-labs": "Business & finance labs",
+  "library-study": "Library & study",
+  "faculty-offices": "Faculty & offices",
+  "student-services": "Student services",
 };
 
 export const bedClassGroupLabels: Record<BedClassGroup, string> = {
@@ -177,6 +186,18 @@ export const plannerBedLabels: Record<
     all: "All bed spaces",
     unit: "guest bed",
   },
+  universities: {
+    included: "Student seats",
+    all: "All seats",
+    unit: "seat",
+  },
+};
+
+export const bathroomTypeLabels: Record<BathroomType, string> = {
+  none: "No bathroom",
+  "shared-block": "Shared block",
+  ensuite: "Ensuite",
+  "accessible-ensuite": "Accessible ensuite",
 };
 
 export const assetCategoryLabels: Record<AssetCategory, string> = {
@@ -186,6 +207,8 @@ export const assetCategoryLabels: Record<AssetCategory, string> = {
   "non-medical-furniture": "Non-medical furniture",
   "guest-furniture": "Guest room furniture",
   "public-furniture": "Public & staff furniture",
+  "teaching-furniture": "Teaching & lab furniture",
+  "campus-furniture": "Campus & student furniture",
   machine: "Machines",
 };
 
@@ -196,6 +219,8 @@ export const assetCategoryDescriptions: Record<AssetCategory, string> = {
   "non-medical-furniture": "Office, waiting, meeting and staff furniture.",
   "guest-furniture": "Beds, casegoods, seating, softgoods and in-room fit-out.",
   "public-furniture": "Lobby, restaurant, meeting, office and outdoor furniture.",
+  "teaching-furniture": "Lecture seating, lab benches, fume hoods, teaching walls and lab stools.",
+  "campus-furniture": "Library shelving, study desks, student lounge and office furniture.",
   machine: "Plant, HVAC, electrical, IT, laundry and back-of-house machinery.",
 };
 
@@ -223,6 +248,7 @@ export const assetPriorityVariants: Record<AssetPriority, BadgeVariant> = {
 export const plannerVerticalLabels: Record<PlannerVertical, string> = {
   healthcare: "Hospital planner",
   hospitality: "Hotel planner",
+  universities: "University planner",
 };
 
 /* HR staffing labels */
@@ -230,6 +256,7 @@ export const plannerVerticalLabels: Record<PlannerVertical, string> = {
 export const staffTypeLabels: Record<StaffType, string> = {
   medical: "Medical",
   "non-medical": "Non-medical",
+  academic: "Academic",
 };
 
 export const staffDisciplineLabels: Record<StaffDiscipline, string> = {
@@ -253,6 +280,10 @@ export const staffDisciplineLabels: Record<StaffDiscipline, string> = {
   "human-resources": "Human resources",
   "information-technology": "Information technology",
   purchasing: "Purchasing & stores",
+  academic: "Academic faculty",
+  "lab-technician": "Lab technicians",
+  librarian: "Library staff",
+  "student-support": "Student support",
 };
 
 export const staffingDepartmentTypeLabels: Record<
@@ -268,6 +299,9 @@ export const staffingDepartmentTypeLabels: Record<
   operations: "Operations",
   wellness: "Wellness",
   property: "Property",
+  academic: "Academic",
+  library: "Library",
+  "student-services": "Student services",
 };
 
 export const staffEmploymentTypeLabels: Record<

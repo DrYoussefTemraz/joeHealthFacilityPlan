@@ -16,6 +16,8 @@ export const ADMIN_ENTITY_KEYS = [
   "staffing-departments",
   "staff-roles",
   "staffing-lines",
+  "university-fields",
+  "university-programs",
   "review-requests",
 ] as const;
 

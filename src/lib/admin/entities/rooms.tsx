@@ -9,12 +9,14 @@ import { prisma } from "@/lib/db";
 import { formatArea } from "@/lib/format";
 import { getRoomMaxBedCount } from "@/lib/planner/bed-limits";
 import { getRoomCategoryOrder } from "@/lib/planner/catalog";
+import { isBathroomType } from "@/lib/planner/accessibility";
 import type { PlannerVertical, RoomCategory } from "@/lib/types";
 
 import { AdminInputError } from "../errors";
 import {
   areaConfidenceOptions,
   areaMinimumBasisOptions,
+  bathroomTypeOptions,
   ihfgMatchTypeLabels,
   ihfgMatchTypeOptions,
   medicalUtilityOptions,
@@ -88,17 +90,56 @@ async function loadFields(): Promise<AdminField[]> {
       required: true,
       min: 0,
       max: 100,
+      verticals: ["healthcare", "hospitality"],
       group: "Capacity",
       half: true,
       help: "Template default. Each placed room can override it, including a valid 0.",
     },
     {
+      name: "defaultStudentSeats",
+      label: "Default student seats",
+      type: "integer",
+      required: true,
+      min: 0,
+      max: 10_000,
+      verticals: ["universities"],
+      group: "Capacity",
+      half: true,
+      help: "University capacity figure. Each placed room can override it, including a valid 0.",
+    },
+    {
       name: "defaultBedClassId",
       label: "Default bed class",
       type: "select",
+      verticals: ["healthcare", "hospitality"],
       options: await bedClassOptions(),
       group: "Capacity",
       help: "Clinical bed class used by the planner until a room overrides it.",
+    },
+    {
+      name: "bathroomType",
+      label: "Bathroom",
+      type: "select",
+      required: true,
+      options: bathroomTypeOptions,
+      group: "Bathroom & accessibility",
+      half: true,
+      help: "Ensuite is inside the room; shared block is provided on the floor. Accessible ensuite also sets the accessible bathroom flag.",
+    },
+    {
+      name: "accessibleBathroom",
+      label: "Accessible bathroom",
+      type: "boolean",
+      group: "Bathroom & accessibility",
+      half: true,
+      help: "The room's bathroom or restroom block includes step-free, wheelchair-accessible provision.",
+    },
+    {
+      name: "accessible",
+      label: "Step-free / wheelchair accessible room",
+      type: "boolean",
+      group: "Bathroom & accessibility",
+      help: "Door widths, turning space and a step-free route to the room meet accessibility guidance.",
     },
     {
       name: "defaultServiceDepartmentCode",
@@ -154,6 +195,10 @@ function toFormValues(row: RoomRecord): AdminFormValues {
     description: row.description,
     defaultAreaSqm: String(row.defaultAreaSqm),
     patientBeds: String(row.patientBeds),
+    defaultStudentSeats: String(row.defaultStudentSeats),
+    bathroomType: row.bathroomType ?? "none",
+    accessibleBathroom: row.accessibleBathroom,
+    accessible: row.accessible,
     defaultBedClassId: row.defaultBedClassId ?? "",
     defaultServiceDepartmentCode: row.defaultServiceDepartmentCode ?? "",
     defaultStaffingDepartmentId: row.defaultStaffingDepartmentId ?? "",
@@ -184,17 +229,27 @@ function optionalText(value: unknown): string | null {
 
 function toData(values: AdminValues) {
   const setup = (values.recommendedSetup as SetupRow[]) ?? [];
+  const vertical = String(values.vertical ?? "healthcare");
+  const isUniversity = vertical === "universities";
 
   return {
     data: {
       id: String(values.id),
-      vertical: String(values.vertical),
+      vertical,
       name: String(values.name),
       category: String(values.category),
       description: String(values.description),
       defaultAreaSqm: Number(values.defaultAreaSqm),
-      patientBeds: Number(values.patientBeds),
-      defaultBedClassId: optionalText(values.defaultBedClassId),
+      patientBeds: isUniversity ? 0 : Number(values.patientBeds),
+      defaultStudentSeats: isUniversity
+        ? Number(values.defaultStudentSeats ?? 0)
+        : 0,
+      bathroomType: String(values.bathroomType ?? "none"),
+      accessibleBathroom: Boolean(values.accessibleBathroom),
+      accessible: Boolean(values.accessible),
+      defaultBedClassId: isUniversity
+        ? null
+        : optionalText(values.defaultBedClassId),
       defaultServiceDepartmentCode: optionalText(
         values.defaultServiceDepartmentCode,
       ),
@@ -281,6 +336,10 @@ export const roomsEntity: AdminEntity = {
   defaults: {
     vertical: "healthcare",
     patientBeds: "0",
+    defaultStudentSeats: "0",
+    bathroomType: "none",
+    accessibleBathroom: false,
+    accessible: false,
     defaultBedClassId: "",
     defaultAreaSqm: "0",
     minimumAreaBasis: "room",
@@ -298,6 +357,8 @@ export const roomsEntity: AdminEntity = {
     const vertical = String(values.vertical ?? "healthcare") as PlannerVertical;
     const category = String(values.category ?? "");
     const patientBeds = Number(values.patientBeds);
+    const bathroomType = String(values.bathroomType ?? "none");
+    const accessibleBathroom = Boolean(values.accessibleBathroom);
     const basis = String(values.minimumAreaBasis ?? "room");
     const minimumValue = values.minimumAreaSqm;
     const hasMinimum =
@@ -315,6 +376,15 @@ export const roomsEntity: AdminEntity = {
     if (!getRoomCategoryOrder(vertical).includes(category as RoomCategory)) {
       errors.category =
         "Choose a room category that belongs to this planner.";
+    }
+
+    if (!isBathroomType(bathroomType)) {
+      errors.bathroomType = "Choose a valid bathroom type.";
+    }
+
+    if (bathroomType === "accessible-ensuite" && !accessibleBathroom) {
+      errors.accessibleBathroom =
+        "An accessible ensuite must also be marked as an accessible bathroom.";
     }
 
     if (vertical === "healthcare") {
@@ -415,9 +485,30 @@ export const roomsEntity: AdminEntity = {
     },
     {
       key: "beds",
-      label: "Default beds",
+      label: "Capacity",
       align: "right",
-      cell: (row) => (row as unknown as RoomRow).patientBeds,
+      cell: (row) => {
+        const room = row as unknown as RoomRow;
+        return room.vertical === "universities"
+          ? `${room.defaultStudentSeats} seats`
+          : room.patientBeds;
+      },
+    },
+    {
+      key: "bathroom",
+      label: "Bathroom",
+      cell: (row) => {
+        const room = row as unknown as RoomRow;
+        const label =
+          room.bathroomType === "accessible-ensuite"
+            ? "Accessible ensuite"
+            : room.bathroomType === "ensuite"
+              ? "Ensuite"
+              : room.bathroomType === "shared-block"
+                ? "Shared block"
+                : "—";
+        return room.accessible ? `${label} · accessible` : label;
+      },
     },
     {
       key: "setup",

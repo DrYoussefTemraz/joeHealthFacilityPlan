@@ -5,6 +5,7 @@ export const EMPTY_SITE_PLAN: SitePlan = {
   footprintPercent: 0,
   allowedFloorCount: 0,
   futureExtensionPercent: 0,
+  accessibleParkingSpaces: 0,
 };
 
 export interface SiteSummary {

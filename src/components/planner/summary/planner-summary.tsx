@@ -2,18 +2,25 @@
 
 import { useState } from "react";
 
+import { Icon } from "@/components/icons";
 import type {
   BuildingSummary,
   ServiceSummary,
   SiteSummary,
   StaffingSummary,
 } from "@/lib/planner";
+import { getVerticalFeatures } from "@/lib/planner";
 import type {
+  AccessibilitySummary,
   DesignRequirementSummary,
+  IconName,
   InfectionControlSummary,
   PlannerVertical,
+  UniversityCoverageSummary,
+  UniversityField,
 } from "@/lib/types";
 
+import { AccessibilitySummaryCard } from "./accessibility-summary-card";
 import { AssetCategorySummaryCard } from "./asset-category-summary-card";
 import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
 import { BedClassificationSummaryCard } from "./bed-classification-summary-card";
@@ -24,6 +31,7 @@ import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
 import { SiteCapacitySummaryCard } from "./site-capacity-summary-card";
 import { StaffingSummaryCard } from "./staffing-summary-card";
+import { UniversityCoverageCard } from "./university-coverage-card";
 import { UtilitySummaryCard } from "./utility-summary-card";
 
 type PlannerStaffingProps = {
@@ -46,6 +54,11 @@ type PlannerSummaryProps = {
   infectionControlDisclaimer?: string;
   designRequirementSummary?: DesignRequirementSummary;
   designRequirementDisclaimer?: string;
+  accessibilitySummary?: AccessibilitySummary;
+  universityFields?: UniversityField[];
+  universityCoverage?: UniversityCoverageSummary;
+  onToggleUniversityProgram?: (programId: string) => void;
+  onAddUniversityRoom?: (templateId: string) => void;
   /** Prefix for tab and panel ids when the summary appears more than once. */
   idPrefix?: string;
 };
@@ -57,6 +70,8 @@ type SummaryTab =
   | "hr"
   | "design"
   | "ipc"
+  | "specialties"
+  | "accessibility"
   | "glossary";
 
 export function PlannerSummary({
@@ -69,23 +84,49 @@ export function PlannerSummary({
   infectionControlDisclaimer = "",
   designRequirementSummary,
   designRequirementDisclaimer = "",
+  accessibilitySummary,
+  universityFields,
+  universityCoverage,
+  onToggleUniversityProgram,
+  onAddUniversityRoom,
   idPrefix = "summary",
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
-  const tabs: Array<{ id: SummaryTab; label: string }> = [
-    { id: "capacity", label: "Capacity" },
-    { id: "costs", label: "Costs" },
+  const features = getVerticalFeatures(vertical);
+  const tabs: Array<{ id: SummaryTab; label: string; icon: IconName }> = [
+    { id: "capacity", label: "Capacity", icon: "gauge" },
+    { id: "costs", label: "Costs", icon: "budget" },
     ...(serviceSummary
-      ? [{ id: "services" as const, label: "Services" }]
+      ? [{ id: "services" as const, label: "Services", icon: "stethoscope" as const }]
       : []),
-    ...(staffing ? [{ id: "hr" as const, label: "HR" }] : []),
+    ...(staffing
+      ? [{ id: "hr" as const, label: "HR", icon: "users" as const }]
+      : []),
     ...(designRequirementSummary
-      ? [{ id: "design" as const, label: "Design" }]
+      ? [{ id: "design" as const, label: "Design", icon: "blueprint" as const }]
       : []),
     ...(infectionControlSummary
-      ? [{ id: "ipc" as const, label: "IPC" }]
+      ? [{ id: "ipc" as const, label: "IPC", icon: "shield" as const }]
       : []),
-    { id: "glossary", label: "Glossary" },
+    ...(universityCoverage && universityFields && onToggleUniversityProgram
+      ? [
+          {
+            id: "specialties" as const,
+            label: "Specialties & labs",
+            icon: "graduation-cap" as const,
+          },
+        ]
+      : []),
+    ...(accessibilitySummary
+      ? [
+          {
+            id: "accessibility" as const,
+            label: "Accessibility",
+            icon: "accessibility" as const,
+          },
+        ]
+      : []),
+    { id: "glossary", label: "Glossary", icon: "book-open" },
   ];
   const selectedTab = tabs.some((tab) => tab.id === activeTab)
     ? activeTab
@@ -137,10 +178,11 @@ export function PlannerSummary({
               }}
               className={
                 selected
-                  ? "rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                  : "rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  : "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               }
             >
+              <Icon name={tab.icon} className="size-3.5 shrink-0" />
               {tab.label}
             </button>
           );
@@ -158,10 +200,15 @@ export function PlannerSummary({
           <>
             <SiteCapacitySummaryCard summary={siteSummary} />
             <BuildingSummaryCard summary={summary} vertical={vertical} />
-            <BedClassificationSummaryCard
-              summary={summary.bedSummary}
-              vertical={vertical}
-            />
+            {features.bedClasses ? (
+              <BedClassificationSummaryCard
+                summary={summary.bedSummary}
+                vertical={vertical}
+              />
+            ) : null}
+            {features.studentSeats && accessibilitySummary ? (
+              <AccessibilitySummaryCard summary={accessibilitySummary} />
+            ) : null}
           </>
         ) : null}
 
@@ -201,6 +248,22 @@ export function PlannerSummary({
             summary={infectionControlSummary}
             disclaimer={infectionControlDisclaimer}
           />
+        ) : null}
+
+        {selectedTab === "specialties" &&
+        universityCoverage &&
+        universityFields &&
+        onToggleUniversityProgram ? (
+          <UniversityCoverageCard
+            fields={universityFields}
+            coverage={universityCoverage}
+            onToggleProgram={onToggleUniversityProgram}
+            onAddMissingRoom={onAddUniversityRoom}
+          />
+        ) : null}
+
+        {selectedTab === "accessibility" && accessibilitySummary ? (
+          <AccessibilitySummaryCard summary={accessibilitySummary} />
         ) : null}
 
         {selectedTab === "glossary" ? (

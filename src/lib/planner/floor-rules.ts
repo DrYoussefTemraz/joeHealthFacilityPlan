@@ -23,6 +23,11 @@ const BASEMENT_ROOM_CATEGORIES: Record<
     "administrative-staff",
     "engineering-plant",
   ],
+  universities: [
+    "support-logistics",
+    "administrative-staff",
+    "plant-engineering",
+  ],
 };
 
 /**

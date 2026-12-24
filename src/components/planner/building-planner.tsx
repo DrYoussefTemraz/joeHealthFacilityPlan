@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { createId } from "@/lib/id";
 import {
   calculateBillOfMaterials,
@@ -12,24 +13,30 @@ import {
   createPlannerLookups,
   deriveActionHints,
   getRoomServiceCount,
+  getSelectedProgramIds,
   isRoomTemplateAllowedOnFloor,
+  summarizeAccessibility,
   summarizeDesignRequirements,
   summarizeInfectionControl,
   summarizeStaffing,
+  summarizeUniversityCoverage,
 } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
+  BuildingPlan,
   BuildingPreset,
   Floor,
   PlacedAsset,
   PlacedRoom,
   PlannerCatalog,
+  SavedPlannerPlan,
 } from "@/lib/types";
 
 import { ActionPlanSection } from "./action-plan/action-plan-section";
 import { BillOfMaterials } from "./bill-of-materials";
 import { useActivePlannerLocation } from "./hooks/use-active-planner-location";
 import { useBuildingPlan } from "./hooks/use-building-plan";
+import { usePlanPersistence } from "./hooks/use-plan-persistence";
 import {
   usePlannerProgress,
   type PlannerNextTask,
@@ -37,12 +44,17 @@ import {
 import { usePlannerStepNavigation } from "./hooks/use-planner-step-navigation";
 import { PlannerProjectHeader } from "./planner-project-header";
 import { PlannerPulse } from "./planner-pulse";
+import { PlannerSaveBar } from "./planner-save-bar";
 import { PlannerStepFooter } from "./planner-step-footer";
 import { PlannerStepIntro } from "./planner-step-intro";
 import { PlannerStepNav } from "./planner-step-nav";
-import { PLANNER_STEPS, getPlannerStepIndex } from "./planner-steps";
+import { getPlannerStepIndex, getPlannerSteps } from "./planner-steps";
 import { ReviewStep } from "./review-step";
 import { ServiceSchedule } from "./service-schedule";
+import {
+  clearStoredBuilding,
+  readStoredBuilding,
+} from "./state/building-storage";
 import { FloorStep } from "./steps/floor-step";
 import { FloorsStep } from "./steps/floors-step";
 import { SiteStep } from "./steps/site-step";
@@ -51,12 +63,16 @@ import { PlannerSummaryDrawer } from "./summary/planner-summary-drawer";
 
 type BuildingPlannerProps = {
   catalog: PlannerCatalog;
-  /** Browser storage key, separate for each planner vertical. */
+  /** Legacy localStorage key used only for one-time draft import. */
   storageKey: string;
   /** Name used for a new or reset building. */
   defaultBuildingName: string;
   /** Vertical-specific preliminary-estimate disclaimer. */
   disclaimer: string;
+  /** Shared editor mode; admin mode saves through the admin action. */
+  mode?: "planner" | "admin";
+  /** Database-saved plan loaded by the server for this browser (or admin). */
+  initialPlan?: SavedPlannerPlan | null;
 };
 
 export function BuildingPlanner({
@@ -64,11 +80,37 @@ export function BuildingPlanner({
   storageKey,
   defaultBuildingName,
   disclaimer,
+  mode = "planner",
+  initialPlan = null,
 }: BuildingPlannerProps) {
   const { building, hydrated, status, actions } = useBuildingPlan({
-    storageKey,
     defaultBuildingName,
+    initialBuilding: initialPlan?.building ?? null,
   });
+  const persistence = usePlanPersistence({
+    mode,
+    vertical: catalog.vertical,
+    initialPlan,
+    building,
+    hydrated,
+    applyBuilding: actions.replaceBuilding,
+  });
+  const [legacyDraft, setLegacyDraft] = useState<BuildingPlan | null>(null);
+  const [legacyBusy, setLegacyBusy] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "planner" || initialPlan) {
+      return;
+    }
+
+    const stored = readStoredBuilding(storageKey);
+    if (!stored) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setLegacyDraft(stored), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialPlan, mode, storageKey]);
   const lookups = useMemo(() => createPlannerLookups(catalog), [catalog]);
   const summary = useMemo(
     () => calculateBuildingSummary(building, catalog),
@@ -107,6 +149,17 @@ export function BuildingPlanner({
   const siteSummary = useMemo(
     () => calculateSiteSummary(building),
     [building],
+  );
+  const accessibilitySummary = useMemo(
+    () => summarizeAccessibility(building, catalog),
+    [building, catalog],
+  );
+  const universityCoverage = useMemo(
+    () =>
+      catalog.vertical === "universities"
+        ? summarizeUniversityCoverage(building, catalog)
+        : undefined,
+    [building, catalog],
   );
   const actionHints = useMemo(
     () => deriveActionHints(building, catalog),
@@ -158,13 +211,14 @@ export function BuildingPlanner({
   });
 
   const activeIndex = getPlannerStepIndex(activeStep);
+  const steps = getPlannerSteps(catalog.vertical);
   const activeStepDefinition =
-    PLANNER_STEPS[activeIndex] ?? PLANNER_STEPS[0];
+    steps[activeIndex] ?? steps[0];
   const previousStep =
-    activeIndex > 0 ? PLANNER_STEPS[activeIndex - 1] : null;
+    activeIndex > 0 ? steps[activeIndex - 1] : null;
   const nextStep =
-    activeIndex >= 0 && activeIndex < PLANNER_STEPS.length - 1
-      ? PLANNER_STEPS[activeIndex + 1]
+    activeIndex >= 0 && activeIndex < steps.length - 1
+      ? steps[activeIndex + 1]
       : null;
 
   function continuePlan() {
@@ -268,6 +322,9 @@ export function BuildingPlanner({
       rooms,
       staffing: { includedDepartmentIds: [], lineStaffCounts: {} },
       actionFlow: building.actionFlow,
+      university: {
+        selectedProgramIds: getSelectedProgramIds(building),
+      },
     });
     resetSelection();
     activateStep("floors");
@@ -305,7 +362,7 @@ export function BuildingPlanner({
     if (
       building.rooms.length > 0 &&
       !window.confirm(
-        "Reset the building? All rooms, items, the plan of action and the saved browser copy will be cleared.",
+        "Reset the building? All rooms, items, the plan of action and the saved database copy will be replaced with an empty building.",
       )
     ) {
       return;
@@ -314,6 +371,45 @@ export function BuildingPlanner({
     actions.resetBuilding();
     resetSelection();
     activateStep("site");
+  }
+
+  async function completePlan() {
+    if (
+      !window.confirm(
+        "Save the latest plan and mark it complete? You can keep editing afterwards; later changes still autosave.",
+      )
+    ) {
+      return;
+    }
+
+    const saved = await persistence.completePlan();
+    if (saved) {
+      actions.announce("Plan saved and marked complete.");
+    } else if (persistence.saveState === "conflict") {
+      actions.announce("The plan could not be completed because it changed elsewhere.");
+    }
+  }
+
+  async function importLegacyDraft() {
+    if (!legacyDraft || legacyBusy) {
+      return;
+    }
+
+    setLegacyBusy(true);
+    const imported = await persistence.importDraft(legacyDraft);
+    setLegacyBusy(false);
+
+    if (imported) {
+      clearStoredBuilding(storageKey);
+      setLegacyDraft(null);
+      actions.announce("Browser draft imported to the database.");
+    }
+  }
+
+  function discardLegacyDraft() {
+    clearStoredBuilding(storageKey);
+    setLegacyDraft(null);
+    actions.announce("Browser draft discarded.");
   }
 
   function addRoomToFloor(
@@ -348,6 +444,29 @@ export function BuildingPlanner({
     }
   }
 
+  function addUniversityRoom(templateId: string) {
+    const template = lookups.roomMap.get(templateId);
+    if (!template) {
+      return;
+    }
+
+    const floor = sortedFloors.find((candidate) =>
+      isRoomTemplateAllowedOnFloor(
+        template,
+        candidate.kind,
+        catalog.vertical,
+      ),
+    );
+    if (!floor) {
+      actions.announce(
+        `${template.name} has no compatible floor in this plan. Add a permitted floor first.`,
+      );
+      return;
+    }
+
+    addRoomToFloor(floor, templateId);
+  }
+
   const summaryProps = {
     summary,
     vertical: catalog.vertical,
@@ -369,6 +488,16 @@ export function BuildingPlanner({
     designRequirementSummary,
     designRequirementDisclaimer:
       plannerVerticals[catalog.vertical].designRequirementDisclaimer,
+    accessibilitySummary,
+    universityFields:
+      catalog.vertical === "universities" ? catalog.universityFields : undefined,
+    universityCoverage,
+    onToggleUniversityProgram:
+      catalog.vertical === "universities"
+        ? actions.toggleUniversityProgram
+        : undefined,
+    onAddUniversityRoom:
+      catalog.vertical === "universities" ? addUniversityRoom : undefined,
   };
   const summaryPanel = <PlannerSummary {...summaryProps} />;
   const drawerSummaryPanel = (
@@ -385,7 +514,51 @@ export function BuildingPlanner({
         onRename={actions.renameBuilding}
         onLoadExample={loadExample}
         onReset={resetBuilding}
-      />
+      >
+        <PlannerSaveBar
+          mode={mode}
+          persistence={persistence}
+          onComplete={() => void completePlan()}
+        />
+      </PlannerProjectHeader>
+
+      {legacyDraft && mode === "planner" && !initialPlan ? (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn"
+        >
+          <div>
+            <p className="font-semibold">
+              A draft from this browser is stored locally
+            </p>
+            <p className="mt-0.5 text-xs">
+              &ldquo;{legacyDraft.name}&rdquo; · {legacyDraft.rooms.length}{" "}
+              {legacyDraft.rooms.length === 1 ? "room" : "rooms"} ·{" "}
+              {legacyDraft.floors.length}{" "}
+              {legacyDraft.floors.length === 1 ? "floor" : "floors"}. Import it
+              once into the database or discard it. Plans are no longer stored
+              in the browser.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              onClick={() => void importLegacyDraft()}
+              disabled={legacyBusy}
+            >
+              {legacyBusy ? "Importing…" : "Import draft to database"}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={discardLegacyDraft}
+              disabled={legacyBusy}
+            >
+              Discard
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <PlannerPulse
         summary={summary}
@@ -401,6 +574,7 @@ export function BuildingPlanner({
         className="mt-4 grid scroll-mt-24 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start"
       >
         <PlannerStepNav
+          vertical={catalog.vertical}
           activeStep={activeStep}
           statuses={statuses}
           onSelect={goToStep}
@@ -410,6 +584,7 @@ export function BuildingPlanner({
           <PlannerStepIntro
             step={activeStepDefinition}
             status={statuses[activeStepDefinition.id]}
+            vertical={catalog.vertical}
           />
 
           <div className="mt-4">

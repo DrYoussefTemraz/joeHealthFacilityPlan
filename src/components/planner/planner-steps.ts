@@ -1,3 +1,5 @@
+import type { PlannerVertical } from "@/lib/types";
+
 export type PlannerStepId = "site" | "floors" | "rooms" | "fitout" | "review";
 
 export type PlannerStepDefinition = {
@@ -52,6 +54,40 @@ export const PLANNER_STEPS: PlannerStepDefinition[] = [
       "Check capacity, costs, services and staffing, then review the bill of materials and action plan.",
   },
 ];
+
+export function getPlannerSteps(
+  vertical: PlannerVertical,
+): PlannerStepDefinition[] {
+  if (vertical !== "universities") {
+    return PLANNER_STEPS;
+  }
+
+  return PLANNER_STEPS.map((step) => {
+    if (step.id === "rooms") {
+      return {
+        ...step,
+        label: "Rooms & seats",
+        description:
+          "Add rooms floor by floor, then set each room’s area, student seats, bathroom and accessibility.",
+      };
+    }
+    if (step.id === "fitout") {
+      return {
+        ...step,
+        description:
+          "Equip the selected room, check its utilities and confirm its staffing department.",
+      };
+    }
+    if (step.id === "review") {
+      return {
+        ...step,
+        description:
+          "Check student seats, programme coverage, bathrooms, accessibility, costs and staffing, then review the bill of materials and action plan.",
+      };
+    }
+    return step;
+  });
+}
 
 export function getPlannerStepIndex(step: PlannerStepId): number {
   return PLANNER_STEPS.findIndex((candidate) => candidate.id === step);

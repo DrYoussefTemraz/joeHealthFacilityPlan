@@ -3,8 +3,12 @@
 import type { PlannerLookups } from "@/lib/planner";
 import {
   getOxygenStorageRule,
+  getRoomBathroomType,
   getRoomBedClassId,
   getRoomBedCount,
+  getRoomStudentSeats,
+  hasAccessibleBathroom,
+  isRoomAccessible,
 } from "@/lib/planner";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
@@ -59,6 +63,10 @@ export function RoomCard({
   const view = useRoomViewModel({ room, template, catalog, lookups });
   const showServices = catalog.vertical === "healthcare";
   const bedCount = getRoomBedCount(room, template);
+  const studentSeats = getRoomStudentSeats(room, template);
+  const bathroomType = getRoomBathroomType(room, template);
+  const accessibleBathroom = hasAccessibleBathroom(room, template);
+  const accessible = isRoomAccessible(room, template);
   const bedClassId = getRoomBedClassId(room, template);
   const bedClass = bedClassId
     ? lookups.bedClassMap.get(bedClassId)
@@ -88,6 +96,7 @@ export function RoomCard({
       <RoomHeader
         room={room}
         template={template}
+        roomCategory={template.category}
         expanded={expanded}
         showToggle={showToggle}
         onRename={(name) => actions.renameRoom(room.id, name)}
@@ -100,6 +109,10 @@ export function RoomCard({
         vertical={catalog.vertical}
         bedCount={bedCount}
         bedClass={bedClass}
+        studentSeats={studentSeats}
+        bathroomType={bathroomType}
+        accessibleBathroom={accessibleBathroom}
+        accessible={accessible}
         areaSqm={room.areaSqm}
         serviceCount={view.service.count}
         showServices={showServices}
@@ -131,6 +144,22 @@ export function RoomCard({
                 actions.setRoomBedClass(room.id, classId)
               }
               onResetBeds={() => actions.resetRoomBeds(room.id)}
+              studentSeats={studentSeats}
+              onChangeStudentSeats={(seats) =>
+                actions.setRoomStudentSeats(room.id, seats)
+              }
+              onResetStudentSeats={() =>
+                actions.resetRoomStudentSeats(room.id)
+              }
+              onChangeBathroomType={(type) =>
+                actions.setRoomBathroomType(room.id, type)
+              }
+              onChangeAccessibleBathroom={(value) =>
+                actions.setRoomAccessibleBathroom(room.id, value)
+              }
+              onChangeAccessible={(value) =>
+                actions.setRoomAccessible(room.id, value)
+              }
               staffingDepartments={catalog.staffingDepartments}
               onChangeStaffingDepartment={(departmentId) =>
                 actions.setStaffingDepartment(room.id, departmentId)
@@ -146,7 +175,9 @@ export function RoomCard({
             <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
               {catalog.vertical === "healthcare"
                 ? "Equipment, services, utilities, design requirements and infection-control prompts are in Fit-out & staffing."
-                : "Equipment, services and utilities are in Fit-out & staffing."}
+                : catalog.vertical === "universities"
+                  ? "Equipment, utilities and staffing are in Fit-out & staffing, and programme coverage is in Review."
+                  : "Equipment, services and utilities are in Fit-out & staffing."}
             </p>
           ) : null}
 

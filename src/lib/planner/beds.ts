@@ -65,6 +65,15 @@ export function getRoomBedCount(
   return clampRoomBedCount(template.id, value);
 }
 
+/** Effective student seats. A saved 0 must not fall back to the template. */
+export function getRoomStudentSeats(
+  room: Pick<PlacedRoom, "studentSeats">,
+  template: Pick<RoomTemplate, "defaultStudentSeats">,
+): number {
+  const value = room.studentSeats ?? template.defaultStudentSeats ?? 0;
+  return Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
+}
+
 /** Effective class id, with the room override taking priority. */
 export function getRoomBedClassId(
   room: Pick<PlacedRoom, "bedClassId">,

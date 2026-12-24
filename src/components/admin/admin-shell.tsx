@@ -2,15 +2,31 @@ import type { ReactNode } from "react";
 
 import { adminNavGroups } from "@/lib/admin/registry";
 
+import { adminEntityIcons, adminGroupIcons } from "./admin-icons";
 import { AdminNav, type AdminNavGroup } from "./admin-nav";
 
-const navGroups: AdminNavGroup[] = adminNavGroups.map((entry) => ({
-  group: entry.group,
-  links: entry.entities.map((entity) => ({
-    href: `/admin/${entity.key}`,
-    label: entity.label,
+const navGroups: AdminNavGroup[] = [
+  {
+    group: "Saved plans",
+    icon: "file-text",
+    links: [
+      {
+        href: "/admin/plans",
+        label: "Planner plans",
+        icon: "file-text",
+      },
+    ],
+  },
+  ...adminNavGroups.map((entry) => ({
+    group: entry.group,
+    icon: adminGroupIcons[entry.group],
+    links: entry.entities.map((entity) => ({
+      href: `/admin/${entity.key}`,
+      label: entity.label,
+      icon: adminEntityIcons[entity.key as keyof typeof adminEntityIcons],
+    })),
   })),
-}));
+];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   return (

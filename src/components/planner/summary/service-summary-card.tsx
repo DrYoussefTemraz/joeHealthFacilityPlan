@@ -11,7 +11,7 @@ type ServiceSummaryCardProps = {
 
 export function ServiceSummaryCard({ summary }: ServiceSummaryCardProps) {
   return (
-    <SummaryCard title="Services">
+    <SummaryCard title="Services" icon="stethoscope">
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <SummaryStat
           label="Services provided"

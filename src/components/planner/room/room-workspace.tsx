@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/badge";
+import { Icon } from "@/components/icons";
 import { roomCategoryLabels } from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,12 +12,15 @@ import {
   getRoomBedClassId,
   getRoomBedCount,
   getRoomServiceCount,
+  getRoomStudentSeats,
+  getVerticalFeatures,
   isRoomTemplateAllowedOnFloor,
   type PlannerLookups,
 } from "@/lib/planner";
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
 
 import type { BuildingPlanActions } from "../hooks/use-building-plan";
+import { roomCategoryIcons } from "../planner-icons";
 import { RoomCard } from "./room-card";
 
 type RoomWorkspaceMode = "rooms" | "fitout";
@@ -47,6 +51,7 @@ export function RoomWorkspace({
   const selectedRoom =
     rooms.find((room) => room.id === selectedRoomId) ?? null;
   const showList = !selectedRoom;
+  const features = getVerticalFeatures(catalog.vertical);
 
   return (
     <div className="mt-4 grid gap-4 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
@@ -68,6 +73,7 @@ export function RoomWorkspace({
             }
 
             const bedCount = getRoomBedCount(room, template);
+            const studentSeats = getRoomStudentSeats(room, template);
             const bedClassId = getRoomBedClassId(room, template);
             const bedClass = bedClassId
               ? lookups.bedClassMap.get(bedClassId)
@@ -83,7 +89,8 @@ export function RoomWorkspace({
               catalog.vertical,
               room.oxygenTankVolumeL,
             );
-            const unclassified = bedCount > 0 && !bedClass;
+            const unclassified =
+              features.beds && bedCount > 0 && !bedClass;
             const selected = room.id === selectedRoomId;
 
             return (
@@ -99,20 +106,48 @@ export function RoomWorkspace({
                       : "border-border bg-card hover:bg-muted/60",
                   )}
                 >
-                  <span className="block truncate text-sm font-semibold">
-                    {room.name}
+                  <span className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "grid size-8 shrink-0 place-items-center rounded-lg",
+                        selected
+                          ? "bg-brand text-brand-foreground"
+                          : "bg-brand-soft text-brand",
+                      )}
+                    >
+                      <Icon
+                        name={roomCategoryIcons[template.category]}
+                        className="size-4"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {room.name}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                        {roomCategoryLabels[template.category]}
+                      </span>
+                    </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                    {roomCategoryLabels[template.category]}
-                  </span>
-                  <span className="mt-2 flex flex-wrap gap-1">
-                    <Badge variant={unclassified ? "warn" : "neutral"}>
-                      {bedCount === 0
-                        ? "No beds"
-                        : bedClass
-                          ? formatBedClassCount(bedCount, bedClass)
-                          : formatBedCount(bedCount)}
-                    </Badge>
+                  <span className="mt-2 flex flex-wrap gap-1 pl-[2.625rem]">
+                    {features.studentSeats ? (
+                      <Badge variant={studentSeats === 0 ? "neutral" : "brand"}>
+                        {studentSeats === 0
+                          ? "No seats"
+                          : `${studentSeats} ${
+                              studentSeats === 1 ? "seat" : "seats"
+                            }`}
+                      </Badge>
+                    ) : (
+                      <Badge variant={unclassified ? "warn" : "neutral"}>
+                        {bedCount === 0
+                          ? "No beds"
+                          : bedClass
+                            ? formatBedClassCount(bedCount, bedClass)
+                            : formatBedCount(bedCount)}
+                      </Badge>
+                    )}
                     {unclassified ? (
                       <Badge variant="warn">No bed class</Badge>
                     ) : null}
@@ -186,8 +221,12 @@ export function RoomWorkspace({
           <EmptyState className="p-6 text-sm">
             Choose a room from the list to edit its{" "}
             {mode === "rooms"
-              ? "area, bed count and bed class"
-              : "equipment, services and staffing"}. Only the selected room is
+              ? features.studentSeats
+                ? "area, student seats, bathroom and accessibility"
+                : "area, bed count and bed class"
+              : catalog.vertical === "healthcare"
+                ? "equipment, services, design requirements, infection control and staffing"
+                : "equipment, utilities and staffing"}. Only the selected room is
             shown so the page stays focused.
           </EmptyState>
         )}

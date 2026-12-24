@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import type { BuildingPreset } from "@/lib/types";
@@ -12,6 +14,7 @@ type PlannerProjectHeaderProps = {
   onRename: (name: string) => void;
   onLoadExample: (presetId: string) => void;
   onReset: () => void;
+  children?: ReactNode;
 };
 
 /** Building name, example loader and reset control above the workspace. */
@@ -23,6 +26,7 @@ export function PlannerProjectHeader({
   onRename,
   onLoadExample,
   onReset,
+  children,
 }: PlannerProjectHeaderProps) {
   return (
     <div className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -65,10 +69,14 @@ export function PlannerProjectHeader({
 
       <p className="mt-2 text-xs text-muted-foreground">
         {hydrated
-          ? "Autosaved to this browser."
-          : "Loading any saved building…"}{" "}
+          ? "Your plan is saved automatically to the database. "
+          : "Loading your saved plan… "}
         {disclaimer}
       </p>
+
+      {children ? (
+        <div className="mt-4 border-t border-border pt-4">{children}</div>
+      ) : null}
     </div>
   );
 }

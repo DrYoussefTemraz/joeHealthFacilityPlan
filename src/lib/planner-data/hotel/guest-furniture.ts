@@ -255,4 +255,14 @@ export const hotelGuestFurnitureAssets: AssetTemplate[] = [
     ["water", "drain", "emergency-power", "cooling"],
     "fixed",
   ),
+  a(
+    "hotel-bathroom-fixture-set",
+    "Guest bathroom fixture set",
+    "guest-furniture",
+    115_000,
+    "WC, vanity basin, mirror, walk-in shower, heated rail and accessories for one guest bathroom.",
+    GUEST_ROOMS,
+    ["water", "drain", "emergency-power"],
+    "fixed",
+  ),
 ];

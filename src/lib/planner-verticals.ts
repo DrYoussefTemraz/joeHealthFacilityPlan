@@ -124,4 +124,46 @@ export const plannerVerticals: Record<
       printSubtitle: "JoeHealthPlan · hotel planning tool · preliminary plan of action",
     },
   },
+  universities: {
+    vertical: "universities",
+    href: "/planner/universities",
+    label: "University planner",
+    eyebrow: "Interactive planning tool",
+    title: "Build a virtual university",
+    description:
+      "Add teaching halls, classrooms, libraries, student services and medical, computing and business labs floor by floor. Equip each space, tick the programmes you offer to check lab coverage, and track student seats, bathrooms, accessibility and estimated asset cost as the campus grows.",
+    steps: [
+      {
+        title: "Add rooms",
+        description:
+          "Pick a university space from the dropdown on any floor, from lecture theatres and classrooms to skills labs, computing labs, business labs, libraries, offices and plant rooms.",
+      },
+      {
+        title: "Equip and staff every room",
+        description:
+          "Choose from five item groups — devices, equipment, teaching furniture, campus furniture and machines — filtered to what fits that space, then confirm its staffing department.",
+      },
+      {
+        title: "Review the plan",
+        description:
+          "Tick your fields and programmes to see lab coverage and missing spaces, then review student seats, bathrooms, accessibility, floor area, utility requirements and estimated asset cost.",
+      },
+    ],
+    defaultBuildingName: "New virtual university",
+    storageKey: "joehealthplan.virtual-university.v1",
+    disclaimer:
+      "Illustrative catalog with preliminary cost estimates — not for procurement, accreditation or design guidance.",
+    infectionControlDisclaimer:
+      "Infection prevention and control measures are not modelled for the university planner.",
+    designRequirementDisclaimer:
+      "iHFG room design requirements are not modelled for the university planner.",
+    actionPlan: {
+      eyebrow: "Customer deliverable",
+      title: "Plan of action",
+      intro:
+        "Draft the sequence you want to hand over. Add shapes, write each step, and draw arrows between them. Suggested steps come from the current plan, but the wording and order are yours.",
+      hint: "This flowchart is your own summary of the plan. It is not procurement, cost, sequencing or design guidance.",
+      printSubtitle: "JoeHealthPlan · university planning tool · preliminary plan of action",
+    },
+  },
 };

@@ -8,7 +8,11 @@ import type {
 /** One full-time working week, used for every FTE calculation. */
 export const FULL_TIME_WEEKLY_HOURS = 48;
 
-export const STAFF_TYPES: StaffType[] = ["medical", "non-medical"];
+export const STAFF_TYPES: StaffType[] = [
+  "medical",
+  "non-medical",
+  "academic",
+];
 
 export const STAFF_DISCIPLINES: StaffDiscipline[] = [
   "physician",
@@ -31,6 +35,10 @@ export const STAFF_DISCIPLINES: StaffDiscipline[] = [
   "human-resources",
   "information-technology",
   "purchasing",
+  "academic",
+  "lab-technician",
+  "librarian",
+  "student-support",
 ];
 
 export const HEALTHCARE_MEDICAL_DISCIPLINES: StaffDiscipline[] = [
@@ -72,6 +80,31 @@ export const HOSPITALITY_DISCIPLINES: StaffDiscipline[] = [
   "support",
 ];
 
+export const UNIVERSITY_ACADEMIC_DISCIPLINES: StaffDiscipline[] = [
+  "academic",
+];
+
+export const UNIVERSITY_NON_ACADEMIC_DISCIPLINES: StaffDiscipline[] = [
+  "lab-technician",
+  "librarian",
+  "student-support",
+  "administration",
+  "support",
+  "housekeeping",
+  "engineering",
+  "security",
+  "sales-marketing",
+  "finance",
+  "human-resources",
+  "information-technology",
+  "purchasing",
+];
+
+export const UNIVERSITY_DISCIPLINES: StaffDiscipline[] = [
+  ...UNIVERSITY_ACADEMIC_DISCIPLINES,
+  ...UNIVERSITY_NON_ACADEMIC_DISCIPLINES,
+];
+
 export const STAFFING_DEPARTMENT_TYPES: StaffingDepartmentType[] = [
   "clinical",
   "diagnostic",
@@ -82,6 +115,9 @@ export const STAFFING_DEPARTMENT_TYPES: StaffingDepartmentType[] = [
   "operations",
   "wellness",
   "property",
+  "academic",
+  "library",
+  "student-services",
 ];
 
 export const HEALTHCARE_DEPARTMENT_TYPES: StaffingDepartmentType[] = [
@@ -99,6 +135,14 @@ export const HOSPITALITY_DEPARTMENT_TYPES: StaffingDepartmentType[] = [
   "property",
   "administrative",
   "support",
+];
+
+export const UNIVERSITY_DEPARTMENT_TYPES: StaffingDepartmentType[] = [
+  "academic",
+  "library",
+  "student-services",
+  "support",
+  "administrative",
 ];
 
 export const STAFF_EMPLOYMENT_TYPES: StaffEmploymentType[] = [

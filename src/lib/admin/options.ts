@@ -1,6 +1,7 @@
 import {
   assetCategoryLabels,
   assetInstallationLabels,
+  bathroomTypeLabels,
   bedClassGroupLabels,
   facilityStatusLabels,
   facilityTypeLabels,
@@ -23,6 +24,8 @@ import {
   HOSPITALITY_DEPARTMENT_TYPES,
   HOSPITALITY_DISCIPLINES,
   STAFF_DISCIPLINES,
+  UNIVERSITY_DEPARTMENT_TYPES,
+  UNIVERSITY_DISCIPLINES,
   STAFF_EMPLOYMENT_TYPES,
   STAFF_TYPES,
   STAFFING_DEPARTMENT_TYPES,
@@ -36,6 +39,7 @@ import {
 import type {
   AssetCategory,
   AssetInstallation,
+  BathroomType,
   BedClassGroup,
   FacilityStatus,
   FacilityType,
@@ -90,7 +94,7 @@ export const projectPhaseOptions = toOptions<ProjectPhase>(
 );
 
 export const plannerVerticalOptions = toOptions<PlannerVertical>(
-  ["healthcare", "hospitality"],
+  ["healthcare", "hospitality", "universities"],
   plannerVerticalLabels,
 );
 
@@ -106,8 +110,13 @@ export const medicalUtilityOptions = toOptions<MedicalUtility>(
 
 const healthcareAssetCategories = getAssetCategoryOrder("healthcare");
 const hospitalityAssetCategories = getAssetCategoryOrder("hospitality");
+const universityAssetCategories = getAssetCategoryOrder("universities");
 const allAssetCategories = Array.from(
-  new Set([...healthcareAssetCategories, ...hospitalityAssetCategories]),
+  new Set([
+    ...healthcareAssetCategories,
+    ...hospitalityAssetCategories,
+    ...universityAssetCategories,
+  ]),
 ) as AssetCategory[];
 
 export const assetCategoryOptions = toOptions<AssetCategory>(
@@ -117,8 +126,13 @@ export const assetCategoryOptions = toOptions<AssetCategory>(
 
 const healthcareRoomCategories = getRoomCategoryOrder("healthcare");
 const hospitalityRoomCategories = getRoomCategoryOrder("hospitality");
+const universityRoomCategories = getRoomCategoryOrder("universities");
 const allRoomCategories = Array.from(
-  new Set([...healthcareRoomCategories, ...hospitalityRoomCategories]),
+  new Set([
+    ...healthcareRoomCategories,
+    ...hospitalityRoomCategories,
+    ...universityRoomCategories,
+  ]),
 ) as RoomCategory[];
 
 export const roomCategoryOptions = toOptions<RoomCategory>(
@@ -131,13 +145,19 @@ export const bedClassGroupOptions = toOptions<BedClassGroup>(
   bedClassGroupLabels,
 );
 
+export const bathroomTypeOptions: AdminOption[] = (
+  ["none", "shared-block", "ensuite", "accessible-ensuite"] as BathroomType[]
+).map((value) => ({ value, label: bathroomTypeLabels[value] }));
+
 export function getAssetCategoryOptionsForVertical(
   vertical: string,
 ): AdminOption[] {
   const order =
     vertical === "hospitality"
       ? hospitalityAssetCategories
-      : healthcareAssetCategories;
+      : vertical === "universities"
+        ? universityAssetCategories
+        : healthcareAssetCategories;
   return toOptions<AssetCategory>(order, assetCategoryLabels);
 }
 
@@ -147,7 +167,9 @@ export function getRoomCategoryOptionsForVertical(
   const order =
     vertical === "hospitality"
       ? hospitalityRoomCategories
-      : healthcareRoomCategories;
+      : vertical === "universities"
+        ? universityRoomCategories
+        : healthcareRoomCategories;
   return toOptions<RoomCategory>(order, roomCategoryLabels);
 }
 
@@ -221,6 +243,12 @@ export function getStaffDisciplineOptionsForVertical(
       staffDisciplineLabels,
     );
   }
+  if (vertical === "universities") {
+    return toOptions<StaffDiscipline>(
+      UNIVERSITY_DISCIPLINES,
+      staffDisciplineLabels,
+    );
+  }
 
   return toOptions<StaffDiscipline>(
     [...HEALTHCARE_MEDICAL_DISCIPLINES, ...HEALTHCARE_NON_MEDICAL_DISCIPLINES],
@@ -234,7 +262,9 @@ export function getStaffingDepartmentTypeOptionsForVertical(
   return toOptions<StaffingDepartmentType>(
     vertical === "hospitality"
       ? HOSPITALITY_DEPARTMENT_TYPES
-      : HEALTHCARE_DEPARTMENT_TYPES,
+      : vertical === "universities"
+        ? UNIVERSITY_DEPARTMENT_TYPES
+        : HEALTHCARE_DEPARTMENT_TYPES,
     staffingDepartmentTypeLabels,
   );
 }

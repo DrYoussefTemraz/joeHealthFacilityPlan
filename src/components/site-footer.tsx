@@ -1,16 +1,22 @@
 import Link from "next/link";
 
 import { getContactDetails } from "@/lib/data";
+import type { IconName } from "@/lib/types";
 
 import { Icon } from "./icons";
 import { Logo } from "./logo";
 
-const exploreLinks = [
-  { href: "/facilities", label: "Facilities" },
-  { href: "/planner", label: "Hospital planner" },
-  { href: "/planner/hotels", label: "Hotel planner" },
-  { href: "/#roadmap", label: "Capital roadmap" },
-  { href: "/contact", label: "Contact" },
+const exploreLinks: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: "/facilities", label: "Facilities", icon: "building" },
+  { href: "/planner", label: "Hospital planner", icon: "hospital" },
+  { href: "/planner/hotels", label: "Hotel planner", icon: "hotel" },
+  {
+    href: "/planner/universities",
+    label: "University planner",
+    icon: "university",
+  },
+  { href: "/#roadmap", label: "Capital roadmap", icon: "map" },
+  { href: "/contact", label: "Contact", icon: "mail" },
 ];
 
 /**
@@ -41,8 +47,9 @@ export async function SiteFooter() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="group inline-flex items-center gap-2 rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
+                  <Icon name={link.icon} className="size-4 shrink-0 text-brand" />
                   {link.label}
                 </Link>
               </li>

@@ -5,7 +5,10 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 
 import { saveRecordAction } from "@/app/admin/actions/record";
 import { cn } from "@/lib/cn";
-import { emptyValueForField } from "@/lib/admin/form";
+import {
+  emptyValueForField,
+  isFieldVisibleForVertical,
+} from "@/lib/admin/form";
 import {
   initialAdminFormState,
   type AdminField,
@@ -103,8 +106,8 @@ export function EntityForm({
 
   const groups = useMemo(() => {
     const map = new Map<string, AdminField[]>();
-    const visibleFields = fields.filter(
-      (field) => !(field.healthcareOnly && vertical === "hospitality"),
+    const visibleFields = fields.filter((field) =>
+      isFieldVisibleForVertical(field, vertical),
     );
 
     for (const field of visibleFields) {

@@ -374,6 +374,7 @@ export const BED_CLASS_ROOM_MAP: Record<
 > = {
   healthcare: HEALTHCARE_ROOM_BED_CLASS,
   hospitality: HOSPITALITY_ROOM_BED_CLASS,
+  universities: {},
 };
 
 export function isBedClassGroup(value: unknown): value is BedClassGroup {
@@ -386,9 +387,13 @@ export function isBedClassGroup(value: unknown): value is BedClassGroup {
 export function getBedClassesForVertical(
   vertical: PlannerVertical,
 ): BedClass[] {
-  return vertical === "hospitality"
-    ? hospitalityBedClasses
-    : healthcareBedClasses;
+  if (vertical === "hospitality") {
+    return hospitalityBedClasses;
+  }
+  if (vertical === "universities") {
+    return [];
+  }
+  return healthcareBedClasses;
 }
 
 /**

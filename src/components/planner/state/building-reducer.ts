@@ -10,6 +10,7 @@ import type {
   ActionFlowNodeKind,
   AssetCategory,
   AssetPriority,
+  BathroomType,
   BuildingPlan,
   Floor,
   FloorPatch,
@@ -59,6 +60,7 @@ export function createEmptyBuilding(
     floors: DEFAULT_FLOORS.map((floor) => ({ ...floor })),
     rooms: [],
     staffing: { includedDepartmentIds: [], lineStaffCounts: {} },
+    university: { selectedProgramIds: [] },
     actionFlow: createEmptyActionFlow(),
   };
 }
@@ -105,6 +107,20 @@ export type BuildingAction =
   | { type: "setRoomBedCount"; roomId: string; bedCount: number }
   | { type: "setRoomBedClass"; roomId: string; bedClassId?: string }
   | { type: "resetRoomBeds"; roomId: string }
+  | { type: "setRoomStudentSeats"; roomId: string; studentSeats: number }
+  | { type: "resetRoomStudentSeats"; roomId: string }
+  | {
+      type: "setRoomBathroomType";
+      roomId: string;
+      bathroomType?: BathroomType;
+    }
+  | {
+      type: "setRoomAccessibleBathroom";
+      roomId: string;
+      accessibleBathroom?: boolean;
+    }
+  | { type: "setRoomAccessible"; roomId: string; accessible?: boolean }
+  | { type: "toggleUniversityProgram"; programId: string }
   | { type: "removeRoom"; roomId: string }
   | {
       type: "addAsset";
@@ -361,6 +377,91 @@ export function buildingReducer(
           return nextRoom;
         }),
       };
+
+    case "setRoomStudentSeats":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId
+            ? {
+                ...room,
+                studentSeats: Math.max(0, Math.floor(action.studentSeats)),
+              }
+            : room,
+        ),
+      };
+
+    case "resetRoomStudentSeats":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+          const nextRoom = { ...room };
+          delete nextRoom.studentSeats;
+          return nextRoom;
+        }),
+      };
+
+    case "setRoomBathroomType":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+          if (!action.bathroomType) {
+            const nextRoom = { ...room };
+            delete nextRoom.bathroomType;
+            return nextRoom;
+          }
+          return { ...room, bathroomType: action.bathroomType };
+        }),
+      };
+
+    case "setRoomAccessibleBathroom":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+          if (action.accessibleBathroom === undefined) {
+            const nextRoom = { ...room };
+            delete nextRoom.accessibleBathroom;
+            return nextRoom;
+          }
+          return { ...room, accessibleBathroom: action.accessibleBathroom };
+        }),
+      };
+
+    case "setRoomAccessible":
+      return {
+        ...state,
+        rooms: state.rooms.map((room) => {
+          if (room.id !== action.roomId) {
+            return room;
+          }
+          if (action.accessible === undefined) {
+            const nextRoom = { ...room };
+            delete nextRoom.accessible;
+            return nextRoom;
+          }
+          return { ...room, accessible: action.accessible };
+        }),
+      };
+
+    case "toggleUniversityProgram": {
+      const current = state.university?.selectedProgramIds ?? [];
+      const selectedProgramIds = current.includes(action.programId)
+        ? current.filter((programId) => programId !== action.programId)
+        : [...current, action.programId];
+      return {
+        ...state,
+        university: { selectedProgramIds },
+      };
+    }
 
     case "removeRoom":
       return {

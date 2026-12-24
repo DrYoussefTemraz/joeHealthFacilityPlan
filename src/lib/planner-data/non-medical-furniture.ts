@@ -336,4 +336,48 @@ export const nonMedicalFurnitureAssets: AssetTemplate[] = [
     roomCategories: ["support-logistics", "ambulatory"],
     installation: "mobile",
   },
+  {
+    id: "bathroom-fixture-set",
+    name: "Ensuite bathroom fixture set",
+    category: "non-medical-furniture",
+    description:
+      "WC, basin, mirror, walk-in shower, grab rails and accessories for one room bathroom.",
+    unitCostCents: 120_000,
+    utilities: ["water", "drain", "emergency-power"],
+    roomCategories: [
+      "inpatient",
+      "critical-care",
+      "maternal-pediatric",
+      "surgical-procedural",
+      "emergency-trauma",
+      "rehabilitation",
+      "ambulatory",
+      "renal-infusion",
+      "support-logistics",
+      "administrative-staff",
+    ],
+    installation: "fixed",
+  },
+  {
+    id: "accessible-bathroom-kit",
+    name: "Accessible bathroom kit",
+    category: "non-medical-furniture",
+    description:
+      "Grab bars, fold-down shower seat, taller WC, lever fittings and clear turning space.",
+    unitCostCents: 95_000,
+    utilities: ["water", "drain", "emergency-power"],
+    roomCategories: "all",
+    installation: "wall-mounted",
+  },
+  {
+    id: "accessible-platform-lift",
+    name: "Accessible platform lift",
+    category: "machine",
+    description:
+      "Step-free vertical platform lift connecting floors for wheelchair users.",
+    unitCostCents: 1_500_000,
+    utilities: ["emergency-power", "data"],
+    roomCategories: "all",
+    installation: "fixed",
+  },
 ];

@@ -29,7 +29,7 @@ export function DesignRequirementSummaryCard({
   );
 
   return (
-    <SummaryCard title="iHFG design requirements">
+    <SummaryCard title="iHFG design requirements" icon="blueprint">
       <p className="mt-1 text-xs text-muted-foreground">{disclaimer}</p>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

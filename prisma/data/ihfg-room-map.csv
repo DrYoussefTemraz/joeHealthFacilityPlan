@@ -133,3 +133,4 @@ fire-pump-room,,,,unmapped,25,low,No direct iHFG RDS match; general requirements
 oxygen-bulk-storage,,,,unmapped,30,low,No direct iHFG RDS match; general requirements and template area target apply.
 compressed-air-plant,,,,unmapped,25,low,No direct iHFG RDS match; general requirements and template area target apply.
 pneumatic-tube-room,BPTS-I,Bay - PTS (Pneumatic Tube System),https://www.healthfacilityguidelines.com/StandardComponents/ItemDetails/Bay-PTS-Pneumatic-Tube-System-,exact,1,high,
+accessible-restroom-block,,,,unmapped,26,low,No direct iHFG RDS match; accessible shared restroom block uses the template area target.

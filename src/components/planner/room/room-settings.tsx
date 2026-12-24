@@ -1,7 +1,9 @@
 "use client";
 
 import { Badge } from "@/components/badge";
+import { Icon } from "@/components/icons";
 import {
+  bathroomTypeLabels,
   bedClassGroupLabels,
   roomAreaStatusLabels,
   roomAreaStatusVariants,
@@ -14,13 +16,19 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { formatArea } from "@/lib/format";
 import {
+  BATHROOM_TYPE_ORDER,
   BED_CLASS_GROUPS,
   formatBedCount,
   getOxygenStorageRule,
+  getRoomBathroomType,
   getRoomMaxBedCount,
+  getVerticalFeatures,
+  hasAccessibleBathroom,
+  isRoomAccessible,
   OXYGEN_TANK_TEMPLATE_ID,
 } from "@/lib/planner";
 import type {
+  BathroomType,
   BedClass,
   FloorKind,
   PlacedRoom,
@@ -44,6 +52,12 @@ type RoomSettingsProps = {
   onChangeBedCount: (bedCount: number) => void;
   onChangeBedClass: (bedClassId?: string) => void;
   onResetBeds: () => void;
+  studentSeats: number;
+  onChangeStudentSeats: (studentSeats: number) => void;
+  onResetStudentSeats: () => void;
+  onChangeBathroomType: (bathroomType?: BathroomType) => void;
+  onChangeAccessibleBathroom: (accessibleBathroom?: boolean) => void;
+  onChangeAccessible: (accessible?: boolean) => void;
   /** Departments available to this vertical's staffing summary. */
   staffingDepartments: StaffingDepartment[];
   onChangeStaffingDepartment: (departmentId?: string) => void;
@@ -78,11 +92,26 @@ export function RoomSettings({
   onChangeBedCount,
   onChangeBedClass,
   onResetBeds,
+  studentSeats,
+  onChangeStudentSeats,
+  onResetStudentSeats,
+  onChangeBathroomType,
+  onChangeAccessibleBathroom,
+  onChangeAccessible,
   staffingDepartments,
   onChangeStaffingDepartment,
   openSettings = false,
   areaAssessment,
 }: RoomSettingsProps) {
+  const features = getVerticalFeatures(vertical);
+  const bathroomType = getRoomBathroomType(room, template);
+  const accessible = isRoomAccessible(room, template);
+  const accessibleBathroom = hasAccessibleBathroom(room, template);
+  const hasBathroomOverride =
+    room.bathroomType !== undefined ||
+    room.accessibleBathroom !== undefined ||
+    room.accessible !== undefined;
+  const templateBathroomType = template.bathroomType ?? "none";
   const isOxygenTank = template.id === OXYGEN_TANK_TEMPLATE_ID;
   const templateBedClass = bedClasses.find(
     (bedClass) => bedClass.id === template.defaultBedClassId,
@@ -274,85 +303,203 @@ export function RoomSettings({
         </div>
       ) : null}
 
-      <div className="mt-4 border-t border-border pt-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label={bedLabel} hint={bedHint}>
-            <Input
-              type="number"
-              min={0}
-              max={maxBedCount}
-              step={1}
-              inputMode="numeric"
-              value={editableBedCount}
-              onChange={(event) =>
-                onChangeBedCount(
-                  limitBedCount(
-                    toNonNegativeInteger(event.currentTarget.value),
-                    maxBedCount,
-                  ),
-                )
+      {features.beds ? (
+        <div className="mt-4 border-t border-border pt-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label={bedLabel} hint={bedHint}>
+              <Input
+                type="number"
+                min={0}
+                max={maxBedCount}
+                step={1}
+                inputMode="numeric"
+                value={editableBedCount}
+                onChange={(event) =>
+                  onChangeBedCount(
+                    limitBedCount(
+                      toNonNegativeInteger(event.currentTarget.value),
+                      maxBedCount,
+                    ),
+                  )
+                }
+                className="w-24"
+                aria-label={`${bedLabel} for ${room.name}`}
+              />
+            </Field>
+            <Field
+              label="Bed class"
+              hint={
+                templateBedClass
+                  ? `Template default: ${templateBedClass.name}.`
+                  : "This template has no default bed class; choose one."
               }
-              className="w-24"
-              aria-label={`${bedLabel} for ${room.name}`}
-            />
-          </Field>
+            >
+              <Select
+                value={savedBedClassExists ? (room.bedClassId ?? "") : ""}
+                groups={bedClassGroups}
+                placeholder={
+                  templateBedClass
+                    ? `Use template default (${templateBedClass.name})`
+                    : "Use template default (none)"
+                }
+                onChange={(event) =>
+                  onChangeBedClass(event.currentTarget.value || undefined)
+                }
+                aria-label={`Bed class for ${room.name}`}
+                className="max-w-sm"
+              />
+            </Field>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onResetBeds}
+              disabled={!hasBedOverride}
+            >
+              Reset to template
+            </Button>
+          </div>
+          {selectedBedClass && !selectedBedClass.includeInBedCount ? (
+            <p className="mt-2 text-xs font-medium text-muted-foreground">
+              {selectedBedClass.name} is shown separately and is not included in
+              the headline bed total.
+            </p>
+          ) : null}
+          {!savedBedClassExists ? (
+            <p className="mt-2 text-xs font-medium text-warn">
+              The saved bed class no longer exists in the catalogue. Choose a
+              class or reset the room to its template default.
+            </p>
+          ) : null}
+          {maxBedCount !== undefined && savedBedCount > maxBedCount ? (
+            <p className="mt-2 text-xs font-medium text-warn">
+              This room is single-patient. The saved count was limited to{" "}
+              {formatBedCount(maxBedCount, bedUnit)}.
+            </p>
+          ) : null}
+          {bedCount === 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              This room currently contributes no{" "}
+              {vertical === "hospitality" ? "guest beds" : "patient beds"} to
+              the plan.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {features.studentSeats ? (
+        <div className="mt-4 border-t border-border pt-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <Field
+              label="Student seats"
+              hint={`Template default: ${template.defaultStudentSeats ?? 0}. A count of 0 is valid.`}
+            >
+              <Input
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={studentSeats}
+                onChange={(event) =>
+                  onChangeStudentSeats(
+                    toNonNegativeInteger(event.currentTarget.value),
+                  )
+                }
+                className="w-24"
+                aria-label={`Student seats for ${room.name}`}
+              />
+            </Field>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onResetStudentSeats}
+              disabled={room.studentSeats === undefined}
+            >
+              Reset to template
+            </Button>
+          </div>
+          {studentSeats === 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              This room currently contributes no student seats to the plan.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="mt-4 border-t border-border pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <Icon name="bath" className="size-4 text-brand" />
+            Bathroom &amp; accessibility
+          </p>
+          {hasBathroomOverride ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChangeBathroomType(undefined);
+                onChangeAccessibleBathroom(undefined);
+                onChangeAccessible(undefined);
+              }}
+            >
+              Reset to template
+            </Button>
+          ) : null}
+        </div>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
           <Field
-            label="Bed class"
-            hint={
-              templateBedClass
-                ? `Template default: ${templateBedClass.name}.`
-                : "This template has no default bed class; choose one."
-            }
+            label="Bathroom"
+            hint={`Template default: ${bathroomTypeLabels[templateBathroomType]}.`}
           >
             <Select
-              value={savedBedClassExists ? (room.bedClassId ?? "") : ""}
-              groups={bedClassGroups}
-              placeholder={
-                templateBedClass
-                  ? `Use template default (${templateBedClass.name})`
-                  : "Use template default (none)"
-              }
-              onChange={(event) =>
-                onChangeBedClass(event.currentTarget.value || undefined)
-              }
-              aria-label={`Bed class for ${room.name}`}
+              value={room.bathroomType ?? ""}
+              placeholder={`Use template default (${bathroomTypeLabels[templateBathroomType]})`}
+              options={BATHROOM_TYPE_ORDER.map((type) => ({
+                value: type,
+                label: bathroomTypeLabels[type],
+              }))}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                onChangeBathroomType(
+                  BATHROOM_TYPE_ORDER.includes(value as BathroomType)
+                    ? (value as BathroomType)
+                    : undefined,
+                );
+              }}
+              aria-label={`Bathroom type for ${room.name}`}
               className="max-w-sm"
             />
           </Field>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onResetBeds}
-            disabled={!hasBedOverride}
-          >
-            Reset to template
-          </Button>
         </div>
-        {selectedBedClass && !selectedBedClass.includeInBedCount ? (
-          <p className="mt-2 text-xs font-medium text-muted-foreground">
-            {selectedBedClass.name} is shown separately and is not included in
-            the headline bed total.
-          </p>
-        ) : null}
-        {!savedBedClassExists ? (
-          <p className="mt-2 text-xs font-medium text-warn">
-            The saved bed class no longer exists in the catalogue. Choose a
-            class or reset the room to its template default.
-          </p>
-        ) : null}
-        {maxBedCount !== undefined && savedBedCount > maxBedCount ? (
-          <p className="mt-2 text-xs font-medium text-warn">
-            This room is single-patient. The saved count was limited to{" "}
-            {formatBedCount(maxBedCount, bedUnit)}.
-          </p>
-        ) : null}
-        {bedCount === 0 ? (
-          <p className="mt-2 text-xs text-muted-foreground">
-            This room currently contributes no{" "}
-            {vertical === "hospitality" ? "guest beds" : "patient beds"} to the
-            plan.
-          </p>
-        ) : null}
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <label className="flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-brand">
+            <input
+              type="checkbox"
+              checked={accessibleBathroom}
+              onChange={(event) =>
+                onChangeAccessibleBathroom(event.currentTarget.checked)
+              }
+              className="h-4 w-4 accent-brand"
+            />
+            <span>Accessible bathroom</span>
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-brand">
+            <input
+              type="checkbox"
+              checked={accessible}
+              onChange={(event) =>
+                onChangeAccessible(event.currentTarget.checked)
+              }
+              className="h-4 w-4 accent-brand"
+            />
+            <span>Step-free / wheelchair accessible room</span>
+          </label>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Current: {bathroomTypeLabels[bathroomType]}
+          {accessibleBathroom ? " · accessible bathroom" : ""}
+          {accessible ? " · accessible room" : ""}. Shared restroom blocks on
+          each floor cover rooms without an ensuite.
+        </p>
       </div>
 
       <RoomStaffingField

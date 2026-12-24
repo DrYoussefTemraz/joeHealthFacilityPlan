@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
+import { useReducer, useState } from "react";
 
 import { createId } from "@/lib/id";
 import {
@@ -14,6 +14,7 @@ import type {
   ActionFlowNodeKind,
   AssetCategory,
   AssetPriority,
+  BathroomType,
   BuildingPlan,
   Floor,
   FloorKind,
@@ -28,11 +29,11 @@ import {
   createEmptyBuilding,
   type BuildingAction,
 } from "../state/building-reducer";
-import { readStoredBuilding, writeStoredBuilding } from "../state/building-storage";
 
 type UseBuildingPlanOptions = {
-  storageKey: string;
   defaultBuildingName: string;
+  /** Server-loaded database plan; null means start a new unsaved building. */
+  initialBuilding?: BuildingPlan | null;
 };
 
 type PlannerState = {
@@ -80,6 +81,15 @@ export type BuildingPlanActions = {
   setRoomBedCount: (roomId: string, bedCount: number) => void;
   setRoomBedClass: (roomId: string, bedClassId?: string) => void;
   resetRoomBeds: (roomId: string) => void;
+  setRoomStudentSeats: (roomId: string, studentSeats: number) => void;
+  resetRoomStudentSeats: (roomId: string) => void;
+  setRoomBathroomType: (roomId: string, bathroomType?: BathroomType) => void;
+  setRoomAccessibleBathroom: (
+    roomId: string,
+    accessibleBathroom?: boolean,
+  ) => void;
+  setRoomAccessible: (roomId: string, accessible?: boolean) => void;
+  toggleUniversityProgram: (programId: string) => void;
   removeRoom: (roomId: string) => void;
   addAsset: (roomId: string, assetId: string) => void;
   addRecommended: (
@@ -141,8 +151,8 @@ export type BuildingPlanActions = {
 };
 
 export function useBuildingPlan({
-  storageKey,
   defaultBuildingName,
+  initialBuilding,
 }: UseBuildingPlanOptions): {
   building: BuildingPlan;
   hydrated: boolean;
@@ -151,26 +161,13 @@ export function useBuildingPlan({
 } {
   const [{ building, hydrated }, dispatch] = useReducer(
     plannerReducer,
-    defaultBuildingName,
-    (name) => ({
-      building: createEmptyBuilding(name),
-      hydrated: false,
+    undefined,
+    () => ({
+      building: initialBuilding ?? createEmptyBuilding(defaultBuildingName),
+      hydrated: true,
     }),
   );
   const [status, setStatus] = useState("");
-
-  useEffect(() => {
-    dispatch({
-      type: "hydrate",
-      building: readStoredBuilding(storageKey),
-    });
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (hydrated) {
-      writeStoredBuilding(storageKey, building);
-    }
-  }, [building, hydrated, storageKey]);
 
   function addFloor(kind: FloorKind) {
     const levels = building.floors.map((floor) => floor.level);
@@ -369,6 +366,21 @@ export function useBuildingPlan({
     resetRoomBeds: (roomId) => {
       dispatch({ type: "resetRoomBeds", roomId });
       setStatus("Room bed count and class reset to the template defaults.");
+    },
+    setRoomStudentSeats: (roomId, studentSeats) =>
+      dispatch({ type: "setRoomStudentSeats", roomId, studentSeats }),
+    resetRoomStudentSeats: (roomId) => {
+      dispatch({ type: "resetRoomStudentSeats", roomId });
+      setStatus("Student seats reset to the template default.");
+    },
+    setRoomBathroomType: (roomId, bathroomType) =>
+      dispatch({ type: "setRoomBathroomType", roomId, bathroomType }),
+    setRoomAccessibleBathroom: (roomId, accessibleBathroom) =>
+      dispatch({ type: "setRoomAccessibleBathroom", roomId, accessibleBathroom }),
+    setRoomAccessible: (roomId, accessible) =>
+      dispatch({ type: "setRoomAccessible", roomId, accessible }),
+    toggleUniversityProgram: (programId) => {
+      dispatch({ type: "toggleUniversityProgram", programId });
     },
     removeRoom: (roomId) => {
       const room = building.rooms.find((candidate) => candidate.id === roomId);

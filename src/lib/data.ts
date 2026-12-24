@@ -29,6 +29,9 @@ import type {
   StaffingDepartment,
   StaffingLine,
   StaffRole,
+  UniversityField,
+  UniversityProgram,
+  UniversityProgramRoom,
   Zone,
 } from "./types";
 
@@ -86,6 +89,12 @@ type StaffingDepartmentRecord = Prisma.StaffingDepartmentGetPayload<
 >;
 type StaffRoleRecord = Prisma.StaffRoleGetPayload<Record<string, never>>;
 type StaffingLineRecord = Prisma.StaffingLineGetPayload<Record<string, never>>;
+type UniversityFieldRecord = Prisma.UniversityFieldGetPayload<
+  Record<string, never>
+>;
+type UniversityProgramRecord = Prisma.UniversityProgramGetPayload<
+  Record<string, never>
+>;
 
 const planningCapabilities: PlanningCapability[] = [
   {
@@ -234,6 +243,10 @@ function toRoom(row: RoomRecord): RoomTemplate {
       (row.bedAreaRuleConfidence as RoomTemplate["bedAreaRuleConfidence"]) ??
       undefined,
     patientBeds: row.patientBeds,
+    defaultStudentSeats: row.defaultStudentSeats,
+    bathroomType: row.bathroomType as RoomTemplate["bathroomType"],
+    accessibleBathroom: row.accessibleBathroom,
+    accessible: row.accessible,
     defaultBedClassId: row.defaultBedClassId ?? undefined,
     utilities: row.utilities as RoomTemplate["utilities"],
     defaultServiceDepartmentCode:
@@ -244,6 +257,47 @@ function toRoom(row: RoomRecord): RoomTemplate {
       assetId: asset.assetId,
       quantity: asset.quantity,
     })),
+  };
+}
+
+function toUniversityField(row: UniversityFieldRecord): UniversityField {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function parseProgramRooms(value: unknown): UniversityProgramRoom[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") {
+      return [];
+    }
+    const candidate = item as Record<string, unknown>;
+    if (typeof candidate.templateId !== "string" || !candidate.templateId) {
+      return [];
+    }
+    const quantity =
+      typeof candidate.quantity === "number" && Number.isFinite(candidate.quantity)
+        ? Math.max(1, Math.floor(candidate.quantity))
+        : 1;
+    return [{ templateId: candidate.templateId, quantity }];
+  });
+}
+
+function toUniversityProgram(row: UniversityProgramRecord): UniversityProgram {
+  return {
+    id: row.id,
+    fieldId: row.fieldId,
+    name: row.name,
+    description: row.description,
+    requiredRooms: parseProgramRooms(row.requiredRooms),
+    recommendedRooms: parseProgramRooms(row.recommendedRooms),
+    sortOrder: row.sortOrder,
   };
 }
 
@@ -601,6 +655,7 @@ export async function getPlannerCatalog(
 
   const where = { vertical };
   const isHealthcare = vertical === "healthcare";
+  const isUniversities = vertical === "universities";
 
   const [
     assetRows,
@@ -616,6 +671,8 @@ export async function getPlannerCatalog(
     staffingLineRows,
     infectionControlRows,
     designRequirementRows,
+    universityFieldRows,
+    universityProgramRows,
   ] = await Promise.all([
     prisma.assetTemplate.findMany({
       where,
@@ -699,6 +756,16 @@ export async function getPlannerCatalog(
           },
         })
       : Promise.resolve([] as DesignRequirementRecord[]),
+    isUniversities
+      ? prisma.universityField.findMany({
+          orderBy: { sortOrder: "asc" },
+        })
+      : Promise.resolve([] as UniversityFieldRecord[]),
+    isUniversities
+      ? prisma.universityProgram.findMany({
+          orderBy: { sortOrder: "asc" },
+        })
+      : Promise.resolve([] as UniversityProgramRecord[]),
   ]);
 
   return {
@@ -718,5 +785,7 @@ export async function getPlannerCatalog(
       toInfectionControlMeasure,
     ),
     designRequirements: designRequirementRows.map(toDesignRequirement),
+    universityFields: universityFieldRows.map(toUniversityField),
+    universityPrograms: universityProgramRows.map(toUniversityProgram),
   };
 }

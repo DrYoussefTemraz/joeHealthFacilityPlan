@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/badge";
+import { Icon } from "@/components/icons";
 import { floorKindLabels, roomCategoryLabels } from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,6 +9,8 @@ import { formatArea } from "@/lib/format";
 import {
   getAllowedRoomCategoriesForFloor,
   getRoomServiceCount,
+  getRoomStudentSeats,
+  getVerticalFeatures,
   isAllowanceExcludedFloor,
   isRoomTemplateAllowedOnFloor,
   summarizeBeds,
@@ -16,6 +19,7 @@ import {
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
 
 import type { BuildingPlanActions } from "../hooks/use-building-plan";
+import { floorKindIcons } from "../planner-icons";
 import { RoomWorkspace } from "../room/room-workspace";
 import { FloorRoomPicker } from "./floor-room-picker";
 
@@ -66,7 +70,14 @@ export function FloorWorkspace({
     (total, room) => total + room.areaSqm,
     0,
   );
+  const features = getVerticalFeatures(catalog.vertical);
   const bedSummary = summarizeBeds(rooms, catalog);
+  const studentSeats = features.studentSeats
+    ? rooms.reduce((total, room) => {
+        const template = lookups.roomMap.get(room.templateId);
+        return template ? total + getRoomStudentSeats(room, template) : total;
+      }, 0)
+    : 0;
   const floorServices = rooms.reduce(
     (total, room) => total + getRoomServiceCount(room),
     0,
@@ -90,6 +101,12 @@ export function FloorWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+              >
+                <Icon name={floorKindIcons[floor.kind]} className="size-4" />
+              </span>
               <h2 className="text-lg font-semibold tracking-tight">
                 {floor.name}
               </h2>
@@ -113,15 +130,25 @@ export function FloorWorkspace({
               {floor.grossAreaSqm <= 0
                 ? "not set"
                 : formatArea(floor.grossAreaSqm)}{" "}
-              · {bedSummary.includedBeds}{" "}
-              {catalog.vertical === "hospitality"
-                ? bedSummary.includedBeds === 1
-                  ? "guest bed"
-                  : "guest beds"
-                : bedSummary.includedBeds === 1
-                  ? "patient bed"
-                  : "patient beds"}
-              {catalog.vertical === "healthcare" ? (
+              ·{" "}
+              {features.studentSeats ? (
+                <>
+                  {studentSeats}{" "}
+                  {studentSeats === 1 ? "student seat" : "student seats"}
+                </>
+              ) : (
+                <>
+                  {bedSummary.includedBeds}{" "}
+                  {catalog.vertical === "hospitality"
+                    ? bedSummary.includedBeds === 1
+                      ? "guest bed"
+                      : "guest beds"
+                    : bedSummary.includedBeds === 1
+                      ? "patient bed"
+                      : "patient beds"}
+                </>
+              )}
+              {features.services ? (
                 <>
                   {" "}
                   · {floorServices}{" "}
@@ -162,7 +189,10 @@ export function FloorWorkspace({
         {floor.kind === "basement" ? (
           <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
             Basement rooms are limited to {allowedCategoryText}, plus non-room
-            areas. Oxygen tanks under 5,000 L are allowed here.
+            areas.
+            {features.oxygenStorage
+              ? " Oxygen tanks under 5,000 L are allowed here."
+              : ""}
           </p>
         ) : null}
 
@@ -190,8 +220,11 @@ export function FloorWorkspace({
               </>
             ) : (
               <>
-                Add rooms first in <span className="font-semibold">Rooms &amp; beds</span>,
-                then return here to equip and staff them.
+                Add rooms first in{" "}
+                <span className="font-semibold">
+                  {features.studentSeats ? "Rooms & seats" : "Rooms & beds"}
+                </span>
+                , then return here to equip and staff them.
               </>
             )}
           </EmptyState>

@@ -33,6 +33,7 @@ function mergeSetups(...setups: RecommendedAsset[][]): RecommendedAsset[] {
 
 /** In-room items shared by every guest room, excluding the bed system. */
 const guestRoomCore: RecommendedAsset[] = [
+  q("hotel-bathroom-fixture-set"),
   q("hotel-headboard"),
   q("hotel-nightstand", 2),
   q("hotel-writing-desk"),
@@ -700,4 +701,11 @@ export const generatorRoomSetup: RecommendedAsset[] = [
   q("hotel-ups-system"),
   q("hotel-switchgear"),
   q("hotel-fire-pump"),
+];
+
+/** Shared accessible restroom block for public floors. */
+export const hotelAccessibleRestroomSetup: RecommendedAsset[] = [
+  q("hotel-bathroom-fixture-set", 2),
+  q("hotel-accessible-bathroom-kit"),
+  q("hotel-waste-bin", 2),
 ];

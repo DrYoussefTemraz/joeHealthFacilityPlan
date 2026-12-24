@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Icon } from "@/components/icons";
 import { assetCategoryLabels } from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +15,7 @@ import type { AssetCategory, AssetPriority } from "@/lib/types";
 import { AssetPicker } from "../assets/asset-picker";
 import { AssetPriorityBadge } from "../assets/priority-badge";
 import { AssetPrioritySelect } from "../assets/priority-select";
+import { assetCategoryIcons } from "../planner-icons";
 import type { RoomAssetRow, RoomAssetView } from "./types";
 
 type RoomAssetSectionProps = {
@@ -220,7 +222,13 @@ export function RoomAssetSection({
             className="rounded-xl border border-border bg-background"
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">
-              <span>
+              <span className="inline-flex items-center gap-2">
+                <span className="grid size-6 place-items-center rounded-md bg-muted text-muted-foreground">
+                  <Icon
+                    name={assetCategoryIcons[group.category]}
+                    className="size-3.5"
+                  />
+                </span>
                 {assetCategoryLabels[group.category]}{" "}
                 <span className="font-normal text-muted-foreground">
                   ({group.quantity})

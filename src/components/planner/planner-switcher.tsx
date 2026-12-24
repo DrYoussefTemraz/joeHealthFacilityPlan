@@ -1,15 +1,22 @@
 import Link from "next/link";
 
+import { Icon } from "@/components/icons";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type { PlannerVertical } from "@/lib/types";
 
-const PLANNER_ORDER: PlannerVertical[] = ["healthcare", "hospitality"];
+import { plannerVerticalIcons } from "./planner-icons";
+
+const PLANNER_ORDER: PlannerVertical[] = [
+  "healthcare",
+  "hospitality",
+  "universities",
+];
 
 type PlannerSwitcherProps = {
   current: PlannerVertical;
 };
 
-/** Tabs that jump between the hospital and hotel planners. */
+/** Tabs that jump between the hospital, hotel and university planners. */
 export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
   return (
     <nav
@@ -27,10 +34,14 @@ export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "rounded-full bg-brand px-4 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                : "rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-4 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                : "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             }
           >
+            <Icon
+              name={plannerVerticalIcons[vertical]}
+              className="size-4 shrink-0"
+            />
             {option.label}
           </Link>
         );

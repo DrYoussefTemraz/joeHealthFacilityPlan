@@ -23,6 +23,13 @@
   --crit-soft: #fdeaea;
 }
 
+@media (max-width: 79.999rem) {
+  :root {
+    /* Brand row (4.25rem) plus the horizontal navigation strip. */
+    --site-header-height: 7.0625rem;
+  }
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
   --background: #0b1219;

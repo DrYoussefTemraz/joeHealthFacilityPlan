@@ -13,7 +13,7 @@ export function AssetPrioritySummaryCard({
   priorities,
 }: AssetPrioritySummaryCardProps) {
   return (
-    <SummaryCard title="By setup priority">
+    <SummaryCard title="By setup priority" icon="list">
       <p className="mt-1 text-xs text-muted-foreground">
         <GlossaryTerm term="setupPriority">Setup priority</GlossaryTerm>{" "}
         shows delivery order. Category defaults and item overrides resolve to

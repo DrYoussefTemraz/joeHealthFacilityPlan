@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db";
 import {
   HEALTHCARE_DEPARTMENT_TYPES,
   HOSPITALITY_DEPARTMENT_TYPES,
+  UNIVERSITY_DEPARTMENT_TYPES,
 } from "@/lib/staffing-data/constants";
 import type { PlannerVertical, StaffingDepartmentType } from "@/lib/types";
 
@@ -119,7 +120,9 @@ function toData(values: AdminValues) {
 function allowedTypes(vertical: string): StaffingDepartmentType[] {
   return vertical === "hospitality"
     ? HOSPITALITY_DEPARTMENT_TYPES
-    : HEALTHCARE_DEPARTMENT_TYPES;
+    : vertical === "universities"
+      ? UNIVERSITY_DEPARTMENT_TYPES
+      : HEALTHCARE_DEPARTMENT_TYPES;
 }
 
 async function assertUniqueName(

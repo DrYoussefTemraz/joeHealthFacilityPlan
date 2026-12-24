@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Badge } from "@/components/badge";
+import { Icon } from "@/components/icons";
 import { floorKindLabels, roomCategoryLabels } from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +11,8 @@ import { formatArea } from "@/lib/format";
 import {
   getAllowedRoomCategoriesForFloor,
   getRoomServiceCount,
+  getRoomStudentSeats,
+  getVerticalFeatures,
   isAllowanceExcludedFloor,
   isRoomTemplateAllowedOnFloor,
   summarizeBeds,
@@ -20,6 +23,7 @@ import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
 import { FloorNonRoomAreas } from "./floor/floor-non-room-areas";
 import { FloorSettings } from "./floor/floor-settings";
 import type { BuildingPlanActions } from "./hooks/use-building-plan";
+import { floorKindIcons } from "./planner-icons";
 
 type FloorCardProps = {
   floor: Floor;
@@ -88,7 +92,14 @@ export function FloorCard({
     (total, room) => total + room.areaSqm,
     0,
   );
+  const features = getVerticalFeatures(catalog.vertical);
   const bedSummary = summarizeBeds(rooms, catalog);
+  const studentSeats = features.studentSeats
+    ? rooms.reduce((total, room) => {
+        const template = lookups.roomMap.get(room.templateId);
+        return template ? total + getRoomStudentSeats(room, template) : total;
+      }, 0)
+    : 0;
   const floorServices = rooms.reduce(
     (total, room) => total + getRoomServiceCount(room),
     0,
@@ -98,14 +109,20 @@ export function FloorCard({
   const roomSummary =
     rooms.length === 0
       ? "No rooms yet"
-      : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} · ${bedSummary.includedBeds} ${
-          catalog.vertical === "hospitality"
-            ? bedSummary.includedBeds === 1
-              ? "guest bed"
-              : "guest beds"
-            : bedSummary.includedBeds === 1
-              ? "patient bed"
-              : "patient beds"
+      : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} · ${
+          features.studentSeats
+            ? `${studentSeats} ${
+                studentSeats === 1 ? "student seat" : "student seats"
+              }`
+            : `${bedSummary.includedBeds} ${
+                catalog.vertical === "hospitality"
+                  ? bedSummary.includedBeds === 1
+                    ? "guest bed"
+                    : "guest beds"
+                  : bedSummary.includedBeds === 1
+                    ? "patient bed"
+                    : "patient beds"
+              }`
         }`;
 
   return (
@@ -113,6 +130,12 @@ export function FloorCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+            >
+              <Icon name={floorKindIcons[floor.kind]} className="size-4" />
+            </span>
             <input
               value={floor.name}
               onChange={(event) =>
@@ -142,7 +165,7 @@ export function FloorCard({
             {floor.grossAreaSqm <= 0
               ? "not set"
               : formatArea(floor.grossAreaSqm)}
-            {catalog.vertical === "healthcare" ? (
+            {features.services ? (
               <>
                 {" "}
                 · {floorServices}{" "}
@@ -236,19 +259,21 @@ export function FloorCard({
           {floor.kind === "basement" ? (
             <p className="mt-2 text-[11px] text-muted-foreground">
               Basement floors are limited to {allowedCategoryText} rooms, plus
-              non-room areas. Oxygen tanks under 5,000 L are allowed here; fixed
-              5,000 L and bulk tanks are not.
+              non-room areas.
+              {features.oxygenStorage
+                ? " Oxygen tanks under 5,000 L are allowed here; fixed 5,000 L and bulk tanks are not."
+                : ""}
             </p>
           ) : null}
 
-          {floor.kind === "ground" ? (
+          {features.oxygenStorage && floor.kind === "ground" ? (
             <p className="mt-2 text-[11px] text-muted-foreground">
               Portable and fixed 5,000 L oxygen tanks are allowed here. Tanks
               above 5,000 L go in the external site compound.
             </p>
           ) : null}
 
-          {floor.kind === "upper" ? (
+          {features.oxygenStorage && floor.kind === "upper" ? (
             <p className="mt-2 text-[11px] text-muted-foreground">
               Oxygen storage rooms are limited to ground and basement floors.
             </p>
@@ -296,8 +321,9 @@ export function FloorCard({
           ) : (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 p-3 text-sm">
               <p className="text-muted-foreground">
-                Room areas, bed counts and equipment are edited in the Rooms
-                and Fit-out steps.
+                {features.studentSeats
+                  ? "Room areas, student seats and equipment are edited in the Rooms and Fit-out steps."
+                  : "Room areas, bed counts and equipment are edited in the Rooms and Fit-out steps."}
               </p>
               <Button variant="secondary" size="sm" onClick={onOpenRooms}>
                 Open {floor.name} rooms

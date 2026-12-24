@@ -431,3 +431,86 @@ hotel-waste-compactor,Waste compactor,machine,back-of-house,fixed,18500.00,Stati
 hotel-dock-leveller,Dock leveller,machine,back-of-house,fixed,12500.00,Hydraulic dock leveller and shelter for deliveries.
 hotel-cold-room-condensing-unit,Cold room condensing unit,machine,kitchen|back-of-house,fixed,14500.00,Remote condensing unit for walk-in cold rooms.
 hotel-pool-circulation-pump,Pool circulation pump,machine,wellness-leisure|outdoor-leisure,fixed,6500.00,Duty and standby pool circulation pumps.
+bathroom-fixture-set,Ensuite bathroom fixture set,non-medical-furniture,inpatient|critical-care|maternal-pediatric|surgical-procedural|emergency-trauma|rehabilitation|ambulatory|renal-infusion|support-logistics|administrative-staff,fixed,1200.00,"WC, basin, mirror, walk-in shower, grab rails and accessories for one room bathroom."
+accessible-bathroom-kit,Accessible bathroom kit,non-medical-furniture,all,wall-mounted,950.00,"Grab bars, fold-down shower seat, taller WC, lever fittings and clear turning space."
+accessible-platform-lift,Accessible platform lift,machine,all,fixed,15000.00,Step-free vertical platform lift connecting floors for wheelchair users.
+hotel-bathroom-fixture-set,Guest bathroom fixture set,guest-furniture,guest-rooms|suites,fixed,1150.00,"WC, vanity basin, mirror, walk-in shower, heated rail and accessories for one guest bathroom."
+university-teaching-wall-display,Interactive teaching display,device,teaching-spaces|medical-labs|clinical-skills|computing-labs|business-labs|library-study,wall-mounted,1800.00,Large interactive flat-panel display for teaching spaces and labs.
+university-lecture-capture-system,Lecture capture system,device,teaching-spaces,ceiling-mounted,4500.00,"Camera, microphone array and recorder for recorded lectures."
+university-wireless-access-point,Campus Wi-Fi access point,device,all,ceiling-mounted,450.00,High-density wireless access point for teaching and study areas.
+university-security-camera,IP security camera,device,teaching-spaces|library-study|student-services|administrative-staff|support-logistics,ceiling-mounted,350.00,Campus IP camera with vandal-resistant housing.
+university-access-control-reader,Access control card reader,device,all,wall-mounted,250.00,Contactless card reader for controlled doors.
+university-av-control-processor,AV control processor,device,teaching-spaces|support-logistics,fixed,1600.00,Rack-mount AV switcher and control processor for lecture theatres and auditoria.
+university-lab-data-logger,Lab data logger and sensor kit,device,medical-labs|clinical-skills|computing-labs|business-labs,mobile,650.00,"Multi-channel data logger for physiology, chemistry and physics teaching labs."
+university-video-conferencing-bar,Video conferencing bar,device,teaching-spaces|faculty-offices|student-services|administrative-staff|business-labs,wall-mounted,850.00,"Camera, speaker and microphone bar for hybrid teaching and meetings."
+university-hearing-loop-system,Hearing loop system,device,teaching-spaces,fixed,400.00,"Induction hearing loop for accessible lecture theatres, halls and classrooms."
+university-emergency-call-point,Emergency call point,device,all,wall-mounted,300.00,Accessible alarm pull cord for restrooms and lab safety points.
+university-laptop-cart-40,Laptop charging cart (40 devices),equipment,computing-labs|business-labs,mobile,6000.00,Secure charging and storage cart for 40 teaching laptops.
+university-server-rack,Server rack and cluster,equipment,computing-labs|support-logistics,fixed,8500.00,42U rack with compute nodes and storage for server and cloud labs.
+university-network-switch-rack,Network switch rack,equipment,computing-labs|support-logistics,fixed,3200.00,Managed switches and patch panels for networking labs.
+university-wifi-controller,Wi-Fi controller appliance,equipment,support-logistics,fixed,2800.00,Central wireless controller for campus access points.
+university-cctv-nvr,CCTV network video recorder,equipment,support-logistics,fixed,1800.00,Network video recorder and storage for campus cameras.
+university-3d-printer,"3D printer, engineering grade",equipment,computing-labs|medical-labs,fixed,2200.00,Fused-filament 3D printer for makerspace and engineering teaching.
+university-laser-cutter,Laser cutter,equipment,computing-labs,fixed,4800.00,Laser cutter with extractor for makerspace prototyping.
+university-cnc-mill,Desktop CNC mill,equipment,computing-labs,fixed,5200.00,Enclosed CNC mill for engineering and robotics teaching.
+university-oscilloscope-bench,Oscilloscope and electronics bench,equipment,computing-labs|clinical-skills,fixed,3600.00,"Two-channel oscilloscope, power supply and function generator bench."
+university-iot-sensor-kit,IoT and embedded sensor kit,equipment,computing-labs,mobile,1500.00,"Microcontroller, sensor and actuator kits for embedded teaching."
+university-fume-hood,Laboratory fume hood,equipment,medical-labs|clinical-skills,fixed,7800.00,"Ducted fume hood for chemistry, pharmacy and microbiology preparation."
+university-autoclave,Benchtop autoclave,equipment,medical-labs|clinical-skills,fixed,3900.00,Steam sterilizer for microbiology and dental teaching labs.
+university-centrifuge,Laboratory centrifuge,equipment,medical-labs,mobile,1400.00,Benchtop centrifuge for hematology and biochemistry teaching.
+university-microscope-set,Student microscope set,equipment,medical-labs,mobile,2600.00,"Binocular microscopes for histology, hematology and microbiology classes."
+university-anatomy-manikin-set,Anatomy models and manikin set,equipment,medical-labs|clinical-skills,mobile,4200.00,Anatomical models and full-body training manikin for anatomy and skills teaching.
+university-hospital-bed-electric,Electric hospital training bed,equipment,clinical-skills,fixed,1800.00,Profiling hospital bed for clinical skills and nursing labs.
+university-patient-simulator,High-fidelity patient simulator,equipment,clinical-skills,mobile,12000.00,Wireless high-fidelity patient simulator with instructor console.
+university-medical-imaging-trainer,Medical imaging training console,equipment,clinical-skills,fixed,18000.00,Simulated imaging acquisition and viewing console for radiography teaching.
+university-pharmacy-compounding-bench,Pharmacy compounding bench,equipment,clinical-skills|medical-labs,fixed,6500.00,Laminar-flow compounding bench with balance and preparation tools.
+university-dental-simulation-unit,Dental preclinical simulation unit,equipment,clinical-skills,fixed,9500.00,Dental phantom-head simulation unit with instrument delivery.
+university-physio-treatment-plinth,Physiotherapy treatment plinth,equipment,clinical-skills,fixed,1900.00,Adjustable treatment plinth for physiotherapy and rehabilitation labs.
+university-trading-terminal,Finance trading terminal,equipment,business-labs,fixed,1200.00,Dual-screen market-data terminal for finance and trading labs.
+university-market-wall-display,Market data wall display,equipment,business-labs,wall-mounted,4500.00,Multi-screen market data wall for finance and banking teaching.
+university-vr-headset-set,VR headset set,equipment,computing-labs,mobile,3800.00,Standalone VR headsets with charging station for AR/VR teaching.
+university-robotics-arm,Teaching robotics arm,equipment,computing-labs,fixed,7200.00,Six-axis collaborative robot arm for robotics teaching.
+university-drone-lab-kit,Drone and embedded robotics kit,equipment,computing-labs,mobile,3000.00,"Teaching drones, controllers and test cage components."
+university-practice-manikin-ventilation,CPR and airway trainer,equipment,clinical-skills,mobile,2800.00,CPR torso and airway trainer for clinical skills practice.
+university-lecture-seat-row,Lecture theatre seat row (5 seats),teaching-furniture,teaching-spaces,fixed,950.00,Fixed five-seat lecture bench with folding writing tablet.
+university-seminar-table,Seminar table,teaching-furniture,teaching-spaces,mobile,700.00,Foldable seminar table for flexible teaching rooms.
+university-student-desk-chair,Student desk and chair,teaching-furniture,teaching-spaces,mobile,280.00,Combined tablet-arm student chair for classrooms and exams.
+university-lab-bench,Laboratory bench,teaching-furniture,medical-labs|clinical-skills,fixed,1450.00,Fixed laboratory bench with reagent shelf and service spine.
+university-lab-stool,Laboratory stool,teaching-furniture,medical-labs|clinical-skills|computing-labs,mobile,160.00,Height-adjustable lab stool with foot ring.
+university-lectern,Teaching lectern,teaching-furniture,teaching-spaces,fixed,900.00,Multimedia lectern with control screen and cable management.
+university-whiteboard,Teaching whiteboard,teaching-furniture,teaching-spaces|medical-labs|computing-labs|business-labs,wall-mounted,350.00,Magnetic whiteboard with marker tray.
+university-chemical-storage-cabinet,Chemical storage cabinet,teaching-furniture,medical-labs,fixed,900.00,Ventilated lockable cabinet for teaching reagents.
+university-safety-shower-eyewash,Safety shower and eyewash,teaching-furniture,medical-labs,fixed,800.00,Combined emergency shower and eyewash station.
+university-exam-cubicle,Clinical exam cubicle,teaching-furniture,clinical-skills,fixed,450.00,Curtained examination cubicle for OSCE and clinical skills stations.
+university-pharmacy-shelving,Pharmacy shelving unit,teaching-furniture,clinical-skills,fixed,600.00,Adjustable dispensing shelving with bins.
+university-trading-desk,Trading lab desk,teaching-furniture,business-labs,fixed,750.00,Wide shared desk for trading terminals.
+university-computer-desk,Computer lab desk,teaching-furniture,medical-labs|clinical-skills|computing-labs|business-labs,fixed,550.00,Cable-managed computer desk for two workstations.
+university-library-shelving,Library shelving bay,teaching-furniture,library-study,fixed,1100.00,Double-sided library shelving bay for open collections.
+university-study-carrel,Study carrel,teaching-furniture,library-study,fixed,420.00,Individual study carrel with task light and power.
+university-accessible-desk,Accessible study desk,teaching-furniture,teaching-spaces|medical-labs|clinical-skills|computing-labs|business-labs|library-study,fixed,650.00,Height-adjustable wheelchair-accessible desk.
+university-library-reading-table,Library reading table,campus-furniture,library-study,mobile,850.00,Six-person reading table with power and task lighting.
+university-study-chair,Study chair,campus-furniture,all,mobile,220.00,Stackable study chair.
+university-soft-seating-set,Soft seating set,campus-furniture,library-study|student-services|administrative-staff,mobile,1200.00,Modular lounge seating for student lounges and libraries.
+university-cafe-table-set,Cafeteria table set,campus-furniture,student-services,mobile,750.00,Four-seat dining table and chairs for student cafeteria.
+university-office-desk,Office desk,campus-furniture,faculty-offices|administrative-staff,fixed,550.00,Standard 1.6 m office desk with cable port.
+university-office-chair,Office task chair,campus-furniture,all,mobile,250.00,Ergonomic task chair with adjustable height.
+university-filing-cabinet,Filing cabinet,campus-furniture,faculty-offices|administrative-staff,fixed,350.00,Lockable four-drawer filing cabinet.
+university-meeting-table,Meeting table,campus-furniture,faculty-offices|administrative-staff,mobile,950.00,Eight-person meeting table.
+university-storage-shelving,Storage shelving,campus-furniture,support-logistics,fixed,400.00,Heavy-duty storage shelving unit.
+university-lockers-bank,Student locker bank,campus-furniture,all,fixed,650.00,Ten-compartment student locker bank.
+university-recycling-station,Recycling and waste station,campus-furniture,all,mobile,350.00,Three-stream recycling and general waste station.
+university-waste-bin,Waste bin,campus-furniture,all,mobile,60.00,Pedal waste bin with removable liner.
+university-prayer-mat-cabinet,Prayer room mat and shoe cabinet,campus-furniture,support-logistics,fixed,300.00,Shallow storage cabinet for prayer mats and shoe racks.
+university-reception-desk,Reception desk,campus-furniture,student-services,fixed,1100.00,Accessible-height service reception counter.
+university-accessible-bathroom-kit,Accessible bathroom kit,campus-furniture,all,wall-mounted,850.00,"Grab bars, fold-down seat, taller WC and accessible fittings."
+university-bathroom-fixture-set,Ensuite bathroom fixture set,campus-furniture,all,fixed,1100.00,"WC, basin, mirror, shower and accessories for one room bathroom."
+university-first-aid-cabinet,First aid cabinet,campus-furniture,all,wall-mounted,400.00,Wall-mounted first aid and emergency supplies cabinet.
+university-chiller,Central chiller,machine,plant-engineering,fixed,18000.00,Air-cooled chiller for campus cooling.
+university-boiler,Hot water boiler,machine,plant-engineering,fixed,6500.00,Gas-fired hot water boiler for campus heating.
+university-generator-set,Standby generator set,machine,plant-engineering,fixed,14000.00,"Diesel standby generator for teaching, labs and life safety loads."
+university-ahu,Air handling unit,machine,plant-engineering,fixed,9000.00,AHU serving teaching and lab spaces.
+university-ups-system,UPS system,machine,plant-engineering,fixed,4200.00,Uninterruptible power supply for servers and labs.
+university-water-treatment-plant,Water treatment plant,machine,plant-engineering,fixed,3800.00,Water softener and treatment plant for labs and domestic water.
+university-fire-pump-set,Fire pump set,machine,plant-engineering,fixed,3200.00,Duty and standby fire pump set.
+university-bms-control-panel,BMS control panel,machine,plant-engineering,fixed,2800.00,Building management system panel for plant monitoring.
+university-accessible-platform-lift,Accessible platform lift,machine,all,fixed,15000.00,Step-free vertical platform lift connecting floors for wheelchair users.

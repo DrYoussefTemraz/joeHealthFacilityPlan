@@ -19,6 +19,11 @@ export type DashboardStats = {
   activeServices: number;
   reviewRequests: number;
   openReviewRequests: number;
+  plannerPlans: number;
+  completedPlans: number;
+  draftPlans: number;
+  universityAssets: number;
+  universityRooms: number;
 };
 
 export type RecentReviewRequest = {
@@ -54,6 +59,11 @@ export async function getDashboardStats(): Promise<{
     activeServices,
     reviewRequests,
     openReviewRequests,
+    plannerPlans,
+    completedPlans,
+    draftPlans,
+    universityAssets,
+    universityRooms,
     recent,
   ] = await Promise.all([
     prisma.facility.count(),
@@ -76,6 +86,11 @@ export async function getDashboardStats(): Promise<{
     }),
     prisma.reviewRequest.count(),
     prisma.reviewRequest.count({ where: { status: "new" } }),
+    prisma.plannerPlan.count(),
+    prisma.plannerPlan.count({ where: { status: "completed" } }),
+    prisma.plannerPlan.count({ where: { status: "draft" } }),
+    prisma.assetTemplate.count({ where: { vertical: "universities" } }),
+    prisma.roomTemplate.count({ where: { vertical: "universities" } }),
     prisma.reviewRequest.findMany({
       select: {
         id: true,
@@ -111,6 +126,11 @@ export async function getDashboardStats(): Promise<{
       activeServices,
       reviewRequests,
       openReviewRequests,
+      plannerPlans,
+      completedPlans,
+      draftPlans,
+      universityAssets,
+      universityRooms,
     },
     recent: recent.map((request) => ({
       id: request.id,

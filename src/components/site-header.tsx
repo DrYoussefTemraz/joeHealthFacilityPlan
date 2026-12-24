@@ -1,29 +1,38 @@
 import Link from "next/link";
 
+import { Icon } from "@/components/icons";
+
 import { Logo } from "./logo";
-import { DesktopNav, MobileNav } from "./site-nav";
+import { CompactNav, DesktopNav } from "./site-nav";
 import { ThemeMenu } from "./theme-menu";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-6 sm:px-6">
-        <Logo />
+    <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-[88rem] flex-col px-4 sm:px-6">
+        <div className="flex h-[4.25rem] items-center justify-between gap-3">
+          <div className="shrink-0">
+            <Logo />
+          </div>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <DesktopNav />
-          <ThemeMenu />
-          <Link
-            href="/contact"
-            className="inline-flex items-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            Request a review
-          </Link>
+          <div className="hidden min-w-0 flex-1 justify-center px-4 xl:flex">
+            <DesktopNav />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeMenu />
+            <Link
+              href="/contact"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3.5 py-2 text-[13px] font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:inline-flex"
+            >
+              <Icon name="mail" className="size-3.5 shrink-0" />
+              Request a review
+            </Link>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 lg:hidden">
-          <ThemeMenu />
-          <MobileNav />
+        <div className="h-11 border-t border-border/60 xl:hidden">
+          <CompactNav />
         </div>
       </div>
     </header>

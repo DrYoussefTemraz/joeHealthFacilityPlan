@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import type { PlannerVertical } from "@/lib/types";
+
 /** Shared types for the hand-rolled admin dashboard. */
 
 export type AdminGroup =
@@ -46,8 +48,10 @@ export interface AdminField {
   previewFrom?: string;
   /** Suffix shown after the preview prefix, for example "####". */
   previewSuffix?: string;
-  /** Hidden when the selected planner is hospitality. */
+  /** Hidden unless the selected planner is healthcare. */
   healthcareOnly?: boolean;
+  /** Hidden unless the selected planner is one of these. */
+  verticals?: PlannerVertical[];
   help?: string;
   placeholder?: string;
   min?: number;

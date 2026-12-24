@@ -62,7 +62,7 @@ export function StaffingSummaryCard({
   );
 
   return (
-    <SummaryCard title="Staffing (HR)">
+    <SummaryCard title="Staffing (HR)" icon="users">
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Contractual hours only. FTE is calculated from the admin shift lines;
         this is not payroll or rostering. A full-time week is{" "}

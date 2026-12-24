@@ -11,6 +11,8 @@ import {
   HEALTHCARE_MEDICAL_DISCIPLINES,
   HEALTHCARE_NON_MEDICAL_DISCIPLINES,
   HOSPITALITY_DISCIPLINES,
+  UNIVERSITY_ACADEMIC_DISCIPLINES,
+  UNIVERSITY_DISCIPLINES,
 } from "@/lib/staffing-data/constants";
 import type {
   PlannerVertical,
@@ -158,12 +160,16 @@ function toData(values: AdminValues) {
 }
 
 function disciplinesForVertical(vertical: string): StaffDiscipline[] {
-  return vertical === "hospitality"
-    ? HOSPITALITY_DISCIPLINES
-    : [
-        ...HEALTHCARE_MEDICAL_DISCIPLINES,
-        ...HEALTHCARE_NON_MEDICAL_DISCIPLINES,
-      ];
+  if (vertical === "hospitality") {
+    return HOSPITALITY_DISCIPLINES;
+  }
+  if (vertical === "universities") {
+    return UNIVERSITY_DISCIPLINES;
+  }
+  return [
+    ...HEALTHCARE_MEDICAL_DISCIPLINES,
+    ...HEALTHCARE_NON_MEDICAL_DISCIPLINES,
+  ];
 }
 
 async function assertUniqueName(
@@ -208,7 +214,7 @@ export const staffRolesEntity: AdminEntity = {
     departmentIds: [],
     sortOrder: "0",
   },
-  note: "Hospital roles are split into medical and non-medical. Hotel roles are always non-medical. A role can only be used in the departments selected here.",
+  note: "Hospital roles are split into medical and non-medical. Hotel roles are always non-medical. University academic roles use the academic staff type and other university roles are non-medical. A role can only be used in the departments selected here.",
   validate: (values) => {
     const errors: Record<string, string> = {};
     const vertical = String(values.vertical ?? "healthcare");
@@ -223,6 +229,15 @@ export const staffRolesEntity: AdminEntity = {
     if (vertical === "hospitality") {
       if (staffType !== "non-medical") {
         errors.staffType = "Hotel roles must be non-medical.";
+      }
+    } else if (vertical === "universities") {
+      if (UNIVERSITY_ACADEMIC_DISCIPLINES.includes(discipline)) {
+        if (staffType !== "academic") {
+          errors.staffType =
+            "Academic disciplines use the academic staff type.";
+        }
+      } else if (staffType !== "non-medical") {
+        errors.staffType = "This discipline is non-medical.";
       }
     } else if (HEALTHCARE_MEDICAL_DISCIPLINES.includes(discipline)) {
       if (staffType !== "medical") {
