@@ -1,6 +1,12 @@
 import type { PlannerVertical } from "@/lib/types";
 
-export type PlannerStepId = "site" | "floors" | "rooms" | "fitout" | "review";
+export type PlannerStepId =
+  | "site"
+  | "floors"
+  | "rooms"
+  | "staffing"
+  | "fitout"
+  | "review";
 
 export type PlannerStepDefinition = {
   id: PlannerStepId;
@@ -40,11 +46,18 @@ export const PLANNER_STEPS: PlannerStepDefinition[] = [
       "Add rooms floor by floor, then set each room’s area, bed count and bed class.",
   },
   {
+    id: "staffing",
+    label: "Staffing & HR",
+    shortLabel: "Staffing",
+    description:
+      "Review the departments selected by your rooms, include departments without rooms and set staffing levels.",
+  },
+  {
     id: "fitout",
-    label: "Fit-out & staffing",
+    label: "Fit-out",
     shortLabel: "Fit-out",
     description:
-      "Equip the selected room, add services and confirm its staffing department.",
+      "Equip the selected room, add services and check its utilities.",
   },
   {
     id: "review",
@@ -75,7 +88,7 @@ export function getPlannerSteps(
       return {
         ...step,
         description:
-          "Equip the selected room, check its utilities and confirm its staffing department.",
+          "Equip the selected room and check its utilities.",
       };
     }
     if (step.id === "review") {

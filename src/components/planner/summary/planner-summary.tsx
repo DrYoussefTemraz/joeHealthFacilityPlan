@@ -30,18 +30,13 @@ import { GlossaryCard } from "./glossary-card";
 import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
 import { SiteCapacitySummaryCard } from "./site-capacity-summary-card";
-import { StaffingSummaryCard } from "./staffing-summary-card";
+import { StaffingOverviewCard } from "./staffing-overview-card";
 import { UniversityCoverageCard } from "./university-coverage-card";
 import { UtilitySummaryCard } from "./utility-summary-card";
 
 type PlannerStaffingProps = {
   summary: StaffingSummary;
-  onIncludeDepartment: (departmentId: string) => void;
-  onRemoveDepartment: (departmentId: string, lineIds: string[]) => void;
-  onSetLineCount: (lineId: string, staffCount: number) => void;
-  onResetLine: (lineId: string) => void;
-  onResetDepartment: (departmentId: string, lineIds: string[]) => void;
-  onResetAll: () => void;
+  onEditStaffing: () => void;
 };
 
 type PlannerSummaryProps = {
@@ -100,7 +95,7 @@ export function PlannerSummary({
       ? [{ id: "services" as const, label: "Services", icon: "stethoscope" as const }]
       : []),
     ...(staffing
-      ? [{ id: "hr" as const, label: "HR", icon: "users" as const }]
+      ? [{ id: "hr" as const, label: "Staffing", icon: "users" as const }]
       : []),
     ...(designRequirementSummary
       ? [{ id: "design" as const, label: "Design", icon: "blueprint" as const }]
@@ -225,14 +220,9 @@ export function PlannerSummary({
         ) : null}
 
         {selectedTab === "hr" && staffing ? (
-          <StaffingSummaryCard
+          <StaffingOverviewCard
             summary={staffing.summary}
-            onIncludeDepartment={staffing.onIncludeDepartment}
-            onRemoveDepartment={staffing.onRemoveDepartment}
-            onSetLineCount={staffing.onSetLineCount}
-            onResetLine={staffing.onResetLine}
-            onResetDepartment={staffing.onResetDepartment}
-            onResetAll={staffing.onResetAll}
+            onEditStaffing={staffing.onEditStaffing}
           />
         ) : null}
 

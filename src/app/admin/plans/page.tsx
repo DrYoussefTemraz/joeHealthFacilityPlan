@@ -121,6 +121,10 @@ async function AdminPlansContent({
               {formatArea(summary.areaSqm)} ·{" "}
               {formatCurrency(summary.assetCostCents)}
             </p>
+            <p>
+              {summary.staffingHeadcount} staff ·{" "}
+              {summary.staffingFte.toFixed(1)} FTE
+            </p>
           </div>
         ) : (
           <span key="summary" className="text-xs text-muted-foreground">

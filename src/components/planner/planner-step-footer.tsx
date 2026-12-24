@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 
 import {
-  PLANNER_STEPS,
   formatRemainingSteps,
   type PlannerStepDefinition,
   type PlannerStepId,
@@ -11,6 +10,7 @@ import {
 
 type PlannerStepFooterProps = {
   activeIndex: number;
+  totalSteps: number;
   activeStep: PlannerStepDefinition;
   previousStep: PlannerStepDefinition | null;
   nextStep: PlannerStepDefinition | null;
@@ -22,6 +22,7 @@ type PlannerStepFooterProps = {
 /** Back/next controls that stay at the end of every planning step. */
 export function PlannerStepFooter({
   activeIndex,
+  totalSteps,
   activeStep,
   previousStep,
   nextStep,
@@ -39,7 +40,7 @@ export function PlannerStepFooter({
         ← Back
       </Button>
       <p className="text-xs font-medium text-muted-foreground">
-        Step {activeIndex + 1} of {PLANNER_STEPS.length} ·{" "}
+        Step {activeIndex + 1} of {totalSteps} ·{" "}
         {activeStep.shortLabel}
         {totalRemainingCount > 0 ? (
           <span className="text-brand">

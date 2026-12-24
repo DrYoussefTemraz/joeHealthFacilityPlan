@@ -226,10 +226,16 @@ Run lint, type-check and build before considering a change finished.
   formula in components. Plan state stores only manually included department
   ids and per-line staff-count overrides; the admin baseline owns hours, shifts,
   roles and departments.
-- The HR tab appears in both verticals. The effective department is
+- Staffing is its own **Staffing & HR** step in both verticals, between Rooms &
+  beds and Fit-out. It auto-selects departments from placed rooms, lets the user
+  include departments without rooms, reassign a room's department, edit staff
+  counts and reset to baseline. The Review tab and summary drawer show a
+  read-only staffing overview with an **Edit staffing** action that jumps to the
+  step; they do not edit staffing inline. The effective department is
   `room.staffingDepartmentId ?? template.defaultStaffingDepartmentId`; rooms
-  without one are reported as unassigned. Manual inclusion covers departments
-  that do not occupy a planned room (HR, finance, IT and similar).
+  without one are reported as unassigned. `summarizeStaffing()` returns each
+  department's included rooms, included roles and the unassigned-room list so
+  the planner step, admin plan page and saved PDF all read the same summary.
 - Site capacity is calculated in `src/lib/planner/site.ts`. The government
   allowance is entered as the permitted number of ground and upper floors
   (`site.allowedFloorCount`); the government total building area is derived as
@@ -399,11 +405,23 @@ Run lint, type-check and build before considering a change finished.
   target and an unverified label. Areas below the minimum warn; areas above the
   target are informational only. The hotel planner shows no design block and no
   Design summary tab.
-- Both planners show an HR tab with medical/non-medical totals (hospital),
-  department and role groups, line breakdowns and the 48-hour FTE explanation.
-  The room settings selector changes the department; manually included
-  departments appear; unassigned rooms are reported; changing a staff count
-  updates hours and FTE immediately, and reset restores the admin baseline.
+- Staffing & HR is step 4 of 6, between Rooms & beds and Fit-out. It lists
+  departments auto-derived from placed rooms and departments included manually,
+  reports unassigned rooms with a department picker, shows each department's
+  included rooms and included staff, and lets the user change staff counts or
+  reset a line, department or all overrides. Completing it requires at least one
+  department and no unassigned rooms.
+- Review's Staffing tab and the summary drawer are read-only: they show
+  headcount, FTE, departments, included rooms and included staff (with
+  medical/non-medical totals in hospital), plus an **Edit staffing** action that
+  opens the Staffing & HR step. The room settings selector changes the
+  department; the Fit-out room card no longer duplicates it. Unassigned rooms
+  are reported; changing a staff count updates hours and FTE immediately, and
+  reset restores the admin baseline.
+- The admin saved-plan page shows the same read-only staffing overview
+  (included rooms and roles per department) and the PDF's Staffing and HR
+  section lists included rooms, staff totals and per-line overrides so all
+  outputs match the saved plan's staffing step.
 - Admin **Staffing departments**, **HR roles** and **Department staffing**
   create, edit and delete records; rooms expose the default staffing department;
   deleting a department leaves no dangling role ids or room defaults.

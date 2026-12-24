@@ -58,6 +58,7 @@ import {
 import { FloorStep } from "./steps/floor-step";
 import { FloorsStep } from "./steps/floors-step";
 import { SiteStep } from "./steps/site-step";
+import { StaffingStep } from "./steps/staffing-step";
 import { PlannerSummary } from "./summary/planner-summary";
 import { PlannerSummaryDrawer } from "./summary/planner-summary-drawer";
 
@@ -178,6 +179,7 @@ export function BuildingPlanner({
     building,
     catalog,
     lookups,
+    staffingSummary,
     siteSummary,
     sortedFloors,
   });
@@ -242,6 +244,11 @@ export function BuildingPlanner({
       if (task.room) {
         selectRoom(task.room.id);
       }
+      return;
+    }
+
+    if (task.step === "staffing") {
+      activateStep("staffing");
       return;
     }
 
@@ -467,21 +474,17 @@ export function BuildingPlanner({
     addRoomToFloor(floor, templateId);
   }
 
-  const summaryProps = {
+  function openRoomFromStaffing(roomId: string) {
+    goToStep("rooms");
+    selectRoom(roomId);
+  }
+
+  const summaryBaseProps = {
     summary,
     vertical: catalog.vertical,
     siteSummary,
     serviceSummary:
       catalog.vertical === "healthcare" ? serviceSummary : undefined,
-    staffing: {
-      summary: staffingSummary,
-      onIncludeDepartment: actions.includeStaffingDepartment,
-      onRemoveDepartment: actions.removeStaffingDepartment,
-      onSetLineCount: actions.setStaffingLineCount,
-      onResetLine: actions.resetStaffingLine,
-      onResetDepartment: actions.resetStaffingDepartment,
-      onResetAll: actions.resetStaffing,
-    },
     infectionControlSummary,
     infectionControlDisclaimer:
       plannerVerticals[catalog.vertical].infectionControlDisclaimer,
@@ -499,9 +502,27 @@ export function BuildingPlanner({
     onAddUniversityRoom:
       catalog.vertical === "universities" ? addUniversityRoom : undefined,
   };
-  const summaryPanel = <PlannerSummary {...summaryProps} />;
+  const summaryPanel = (
+    <PlannerSummary
+      {...summaryBaseProps}
+      staffing={{
+        summary: staffingSummary,
+        onEditStaffing: () => goToStep("staffing"),
+      }}
+    />
+  );
   const drawerSummaryPanel = (
-    <PlannerSummary {...summaryProps} idPrefix="drawer-summary" />
+    <PlannerSummary
+      {...summaryBaseProps}
+      staffing={{
+        summary: staffingSummary,
+        onEditStaffing: () => {
+          closeSummary();
+          goToStep("staffing");
+        },
+      }}
+      idPrefix="drawer-summary"
+    />
   );
 
   return (
@@ -639,6 +660,16 @@ export function BuildingPlanner({
               />
             ) : null}
 
+            {activeStep === "staffing" ? (
+              <StaffingStep
+                summary={staffingSummary}
+                catalog={catalog}
+                actions={actions}
+                onOpenRoom={openRoomFromStaffing}
+                onGoToRooms={() => goToStep("rooms")}
+              />
+            ) : null}
+
             {activeStep === "review" ? (
               <ReviewStep
                 summaryPanel={summaryPanel}
@@ -666,6 +697,7 @@ export function BuildingPlanner({
 
           <PlannerStepFooter
             activeIndex={activeIndex}
+            totalSteps={steps.length}
             activeStep={activeStepDefinition}
             previousStep={previousStep}
             nextStep={nextStep}

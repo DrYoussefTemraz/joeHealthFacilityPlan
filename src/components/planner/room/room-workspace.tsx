@@ -225,9 +225,9 @@ export function RoomWorkspace({
                 ? "area, student seats, bathroom and accessibility"
                 : "area, bed count and bed class"
               : catalog.vertical === "healthcare"
-                ? "equipment, services, design requirements, infection control and staffing"
-                : "equipment, utilities and staffing"}. Only the selected room is
-            shown so the page stays focused.
+                ? "equipment, services, design requirements and infection control"
+                : "equipment and utilities"}. Staffing is managed in Staffing
+            &amp; HR. Only the selected room is shown so the page stays focused.
           </EmptyState>
         )}
       </div>

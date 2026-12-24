@@ -204,6 +204,16 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: MUTED,
   },
+  staffingMeta: {
+    fontSize: 8,
+    color: MUTED,
+    marginBottom: 2,
+  },
+  staffingRooms: {
+    fontSize: 8,
+    color: INK,
+    marginBottom: 5,
+  },
   table: {
     borderWidth: 0.7,
     borderColor: BORDER,
@@ -1274,38 +1284,34 @@ export function PlanPdfDocument({
           </Text>
           <DataTablePdf
             columns={[
-              { width: 168, children: "Department" },
-              { width: 66, children: "Type" },
-              { width: 38, align: "right", children: "Rooms" },
-              { width: 46, align: "right", children: "Medical" },
-              { width: 52, align: "right", children: "Non-med" },
-              { width: 44, align: "right", children: "Staff" },
-              { width: 57, align: "right", children: "Weekly hrs" },
-              { width: 52, align: "right", children: "FTE" },
+              { width: 196, children: "Department" },
+              { width: 92, children: "Type" },
+              { width: 86, children: "Included by" },
+              { width: 42, align: "right", children: "Rooms" },
+              { width: 52, align: "right", children: "Staff" },
+              { width: 55, align: "right", children: "FTE" },
             ]}
             rows={report.staffing.departments.map((department) => (
               <>
-                <Cell width={168} bold>
+                <Cell width={196} bold>
                   {department.departmentName}
                   {department.hasOverrides ? " *" : ""}
                 </Cell>
-                <Cell width={66}>{department.departmentType}</Cell>
-                <Cell width={38} align="right">
+                <Cell width={92}>{department.departmentType}</Cell>
+                <Cell width={86}>
+                  {department.isManuallyIncluded
+                    ? department.roomCount > 0
+                      ? "Rooms + manual"
+                      : "Manual"
+                    : "Rooms"}
+                </Cell>
+                <Cell width={42} align="right">
                   {department.roomCount}
                 </Cell>
-                <Cell width={46} align="right">
-                  {department.medicalHeadcount}
-                </Cell>
                 <Cell width={52} align="right">
-                  {department.nonMedicalHeadcount}
-                </Cell>
-                <Cell width={44} align="right">
                   {department.headcount}
                 </Cell>
-                <Cell width={57} align="right">
-                  {Math.round(department.weeklyHours * 10) / 10}
-                </Cell>
-                <Cell width={52} align="right">
+                <Cell width={55} align="right">
                   {department.fte.toFixed(2)}
                 </Cell>
               </>
@@ -1314,43 +1320,83 @@ export function PlanPdfDocument({
           />
           <Text style={styles.muted}>
             * Department includes one or more per-line staff count overrides.
-            Manually included departments are included in the department list.
+            &quot;Included by&quot; shows whether rooms select the department,
+            it was added manually, or both.
           </Text>
+          {report.staffing.unassignedRooms.length > 0 ? (
+            <Text style={[styles.paragraph, { color: WARN_INK, marginTop: 6 }]}>
+              Unassigned rooms:{" "}
+              {en(
+                report.staffing.unassignedRooms
+                  .map((room) => `${room.roomName} (${room.floorName})`)
+                  .join(", "),
+              )}
+            </Text>
+          ) : null}
 
           {report.staffing.departments.map((department) => (
-            <View key={department.departmentId} style={{ marginTop: 7 }}>
+            <View
+              key={department.departmentId}
+              style={{ marginTop: 10 }}
+              minPresenceAhead={70}
+            >
               <Text style={styles.subTitle}>
                 {en(department.departmentName)}
-                {department.isManuallyIncluded ? " (manually included)" : ""}
+                {department.isManuallyIncluded
+                  ? " (included manually)"
+                  : ""}
+                {department.hasOverrides ? " (edited from baseline)" : ""}
+              </Text>
+              <Text style={styles.staffingMeta}>
+                {en(
+                  `${department.headcount} staff · ${department.fte.toFixed(2)} FTE · ${
+                    Math.round(department.weeklyHours * 10) / 10
+                  } h/week${
+                    department.medicalHeadcount > 0
+                      ? ` · ${department.medicalHeadcount} medical / ${department.nonMedicalHeadcount} non-medical`
+                      : ""
+                  }`,
+                )}
+              </Text>
+              <Text style={styles.staffingRooms}>
+                {department.rooms.length > 0
+                  ? en(
+                      `Included rooms: ${department.rooms
+                        .map((room) => `${room.roomName} (${room.floorName})`)
+                        .join(", ")}`,
+                    )
+                  : en(
+                      "Included rooms: none — included manually without rooms.",
+                    )}
               </Text>
               <DataTablePdf
                 columns={[
-                  { width: 150, children: "Role" },
-                  { width: 124, children: "Shift / line" },
-                  { width: 58, children: "Type" },
-                  { width: 44, align: "right", children: "Staff" },
-                  { width: 55, align: "right", children: "Weekly hrs" },
-                  { width: 42, align: "right", children: "FTE" },
-                  { width: 50, align: "right", children: "Override" },
+                  { width: 140, children: "Role" },
+                  { width: 132, children: "Shift / line" },
+                  { width: 56, children: "Type" },
+                  { width: 40, align: "right", children: "Staff" },
+                  { width: 51, align: "right", children: "Weekly hrs" },
+                  { width: 44, align: "right", children: "FTE" },
+                  { width: 60, align: "right", children: "Override" },
                 ]}
                 rows={department.roles.flatMap((role) =>
                   role.lines.map((line) => (
                     <>
-                      <Cell width={150}>{role.roleName}</Cell>
-                      <Cell width={124}>
+                      <Cell width={140}>{role.roleName}</Cell>
+                      <Cell width={132}>
                         {line.shiftLabel} ({line.employmentType})
                       </Cell>
-                      <Cell width={58}>{role.staffType}</Cell>
-                      <Cell width={44} align="right">
+                      <Cell width={56}>{role.staffType}</Cell>
+                      <Cell width={40} align="right">
                         {line.staffCount}
                       </Cell>
-                      <Cell width={55} align="right">
+                      <Cell width={51} align="right">
                         {Math.round(line.weeklyHours * 10) / 10}
                       </Cell>
-                      <Cell width={42} align="right">
+                      <Cell width={44} align="right">
                         {line.fte.toFixed(2)}
                       </Cell>
-                      <Cell width={50} align="right">
+                      <Cell width={60} align="right">
                         {line.isOverridden
                           ? `Baseline ${line.baselineStaffCount}`
                           : "-"}

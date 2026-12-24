@@ -15,6 +15,7 @@ import {
 } from "@/components/labels";
 import { DataTable, type DataTableRow } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StaffingOverviewContent } from "@/components/planner/staffing/staffing-overview-content";
 import { getAdminPlan, plannerVerticalLabel } from "@/lib/admin/plans";
 import { getPlannerCatalog } from "@/lib/data";
 import {
@@ -136,25 +137,6 @@ async function AdminPlanDetailContent({
       <span key="staffing">{room.staffingDepartmentName ?? "Unassigned"}</span>,
     ],
   }));
-
-  const staffingRows: DataTableRow[] = report.staffing.departments.map(
-    (department) => ({
-      id: department.departmentId,
-      header: true,
-      cells: [
-        department.departmentName,
-        department.departmentType.replace("-", " "),
-        department.roomCount,
-        department.isManuallyIncluded ? "Manual" : "Rooms",
-        department.medicalHeadcount,
-        department.nonMedicalHeadcount,
-        department.headcount,
-        Math.round(department.weeklyHours * 10) / 10,
-        department.fte.toFixed(2),
-        department.hasOverrides ? "Yes" : "—",
-      ],
-    }),
-  );
 
   const bomRows: DataTableRow[] = report.billOfMaterials.map((row, index) => ({
     id: `${row.asset.id}-${row.priority}-${index}`,
@@ -314,7 +296,7 @@ async function AdminPlanDetailContent({
         <Metric
           label="Staffing"
           value={`${report.staffing.totalHeadcount} staff`}
-          detail={`${report.staffing.totalFte.toFixed(2)} FTE (48-hour week)`}
+          detail={`${report.staffing.totalFte.toFixed(2)} FTE · ${report.staffing.departmentCount} departments`}
         />
         {report.serviceSummary ? (
           <Metric
@@ -490,43 +472,26 @@ async function AdminPlanDetailContent({
         )}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">
-          Staffing and HR
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          FTE is weekly hours divided by 48. Medical and non-medical headcounts
-          reflect the saved plan; manual inclusions cover departments without a
-          planned room.
-        </p>
-        {staffingRows.length === 0 ? (
-          <EmptyState>
-            No staffing departments are included in this plan.
-          </EmptyState>
-        ) : (
-          <DataTable
-            caption="Plan staffing departments"
-            columns={[
-              { key: "department", label: "Department" },
-              { key: "type", label: "Type" },
-              { key: "rooms", label: "Rooms", align: "right" },
-              { key: "source", label: "Included by" },
-              { key: "medical", label: "Medical", align: "right" },
-              { key: "nonmedical", label: "Non-medical", align: "right" },
-              { key: "headcount", label: "Staff", align: "right" },
-              { key: "hours", label: "Weekly hrs", align: "right" },
-              { key: "fte", label: "FTE", align: "right" },
-              { key: "overrides", label: "Overrides" },
-            ]}
-            rows={staffingRows}
-          />
-        )}
-        {report.staffing.unassignedRoomCount > 0 ? (
-          <EmptyState>
-            {report.staffing.unassignedRoomCount} room(s) have no staffing
-            department assigned.
-          </EmptyState>
-        ) : null}
+      <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">
+              Staffing and HR
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Read-only view of the saved plan&apos;s departments, included
+              rooms and included staff. FTE is weekly hours divided by 48;
+              manual inclusions cover departments without a planned room.
+            </p>
+          </div>
+          <Link
+            href={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
+            className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Edit in planner
+          </Link>
+        </div>
+        <StaffingOverviewContent summary={report.staffing} />
       </section>
 
       <section className="space-y-3">

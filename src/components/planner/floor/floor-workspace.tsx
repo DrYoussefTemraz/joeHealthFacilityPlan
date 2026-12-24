@@ -224,7 +224,7 @@ export function FloorWorkspace({
                 <span className="font-semibold">
                   {features.studentSeats ? "Rooms & seats" : "Rooms & beds"}
                 </span>
-                , then return here to equip and staff them.
+                , then return here to equip them.
               </>
             )}
           </EmptyState>

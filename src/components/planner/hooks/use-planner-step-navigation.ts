@@ -100,6 +100,7 @@ export function usePlannerStepNavigation({
 
       if (
         hash === "#summary" ||
+        hash === "#staffing" ||
         hash === "#site-limits" ||
         hash.startsWith("#room-")
       ) {
@@ -109,6 +110,12 @@ export function usePlannerStepNavigation({
       if (hash === "#summary") {
         setActiveStep("review");
         setPendingScrollTarget("summary");
+        return;
+      }
+
+      if (hash === "#staffing") {
+        setActiveStep("staffing");
+        setPendingScrollTarget("planner-workspace");
         return;
       }
 

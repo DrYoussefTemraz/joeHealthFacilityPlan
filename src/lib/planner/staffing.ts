@@ -27,6 +27,17 @@ export interface StaffingLineBreakdown {
   fte: number;
 }
 
+export interface StaffingRoomRef {
+  roomId: string;
+  roomName: string;
+  floorId: string;
+  floorName: string;
+  /** Template default shown when the room has no explicit department override. */
+  templateDefaultDepartmentName?: string;
+  /** True when the room uses its template default instead of an override. */
+  usesTemplateDefault: boolean;
+}
+
 export interface StaffingRoleGroup {
   roleId: string;
   roleName: string;
@@ -43,6 +54,7 @@ export interface StaffingDepartmentSummary {
   departmentName: string;
   departmentType: StaffingDepartmentType;
   roomCount: number;
+  rooms: StaffingRoomRef[];
   isManuallyIncluded: boolean;
   medicalHeadcount: number;
   nonMedicalHeadcount: number;
@@ -69,6 +81,7 @@ export interface StaffingSummary {
   lineCount: number;
   roomCount: number;
   unassignedRoomCount: number;
+  unassignedRooms: StaffingRoomRef[];
   includedDepartmentCount: number;
 }
 
@@ -94,9 +107,9 @@ function groupLinesByDepartment(
 }
 
 /**
- * Builds the HR tab from placed rooms, manual department inclusions and the
- * per-plan staff-count overrides. All money-free, pure calculation so the UI
- * never duplicates FTE logic.
+ * Builds the staffing step and review overview from placed rooms, manual
+ * department inclusions and the per-plan staff-count overrides. All
+ * money-free, pure calculation so the UI never duplicates FTE logic.
  */
 export function summarizeStaffing(
   building: BuildingPlan,
@@ -114,25 +127,70 @@ export function summarizeStaffing(
   const roles = new Map(catalog.staffRoles.map((role) => [role.id, role]));
   const linesByDepartment = groupLinesByDepartment(catalog.staffingLines);
   const overrides = building.staffing?.lineStaffCounts ?? {};
+  const sortedFloors = [...building.floors].sort(
+    (a, b) => a.level - b.level,
+  );
+  const floorById = new Map(sortedFloors.map((floor) => [floor.id, floor]));
+  const floorOrder = new Map(
+    sortedFloors.map((floor, index) => [floor.id, index]),
+  );
 
-  const roomCountByDepartment = new Map<string, number>();
-  let unassignedRoomCount = 0;
+  function sortRooms(rooms: StaffingRoomRef[]): StaffingRoomRef[] {
+    return [...rooms].sort((a, b) => {
+      const floorDelta =
+        (floorOrder.get(a.floorId) ?? Number.MAX_SAFE_INTEGER) -
+        (floorOrder.get(b.floorId) ?? Number.MAX_SAFE_INTEGER);
+      if (floorDelta !== 0) {
+        return floorDelta;
+      }
+      return a.roomName.localeCompare(b.roomName);
+    });
+  }
+
+  const roomsByDepartment = new Map<string, StaffingRoomRef[]>();
+  const unassignedRooms: StaffingRoomRef[] = [];
 
   for (const room of building.rooms) {
     const template = templates.get(room.templateId);
     const departmentId =
       room.staffingDepartmentId ?? template?.defaultStaffingDepartmentId;
+    const floor = floorById.get(room.floorId);
+    const defaultDepartmentId = template?.defaultStaffingDepartmentId;
+    const defaultDepartmentName =
+      defaultDepartmentId && departments.has(defaultDepartmentId)
+        ? departments.get(defaultDepartmentId)?.name
+        : undefined;
+    const roomRef: StaffingRoomRef = {
+      roomId: room.id,
+      roomName: room.name,
+      floorId: room.floorId,
+      floorName: floor?.name ?? "Unassigned floor",
+      templateDefaultDepartmentName: defaultDepartmentName,
+      usesTemplateDefault: !room.staffingDepartmentId,
+    };
 
     if (!departmentId || !departments.has(departmentId)) {
-      unassignedRoomCount += 1;
+      unassignedRooms.push(roomRef);
       continue;
     }
 
-    roomCountByDepartment.set(
-      departmentId,
-      (roomCountByDepartment.get(departmentId) ?? 0) + 1,
-    );
+    const existing = roomsByDepartment.get(departmentId);
+    if (existing) {
+      existing.push(roomRef);
+    } else {
+      roomsByDepartment.set(departmentId, [roomRef]);
+    }
   }
+
+  for (const [departmentId, departmentRooms] of roomsByDepartment) {
+    roomsByDepartment.set(departmentId, sortRooms(departmentRooms));
+  }
+  const sortedUnassignedRooms = sortRooms(unassignedRooms);
+  const roomCountByDepartment = new Map<string, number>();
+  for (const [departmentId, departmentRooms] of roomsByDepartment) {
+    roomCountByDepartment.set(departmentId, departmentRooms.length);
+  }
+  const unassignedRoomCount = sortedUnassignedRooms.length;
 
   const manualDepartmentIds = new Set(
     (building.staffing?.includedDepartmentIds ?? []).filter((departmentId) =>
@@ -240,11 +298,13 @@ export function summarizeStaffing(
       .filter((role) => role.staffType === "medical")
       .reduce((total, role) => total + role.headcount, 0);
 
+    const departmentRooms = roomsByDepartment.get(department.id) ?? [];
     departmentSummaries.push({
       departmentId: department.id,
       departmentName: department.name,
       departmentType: department.departmentType,
-      roomCount: roomCountByDepartment.get(department.id) ?? 0,
+      roomCount: departmentRooms.length,
+      rooms: departmentRooms,
       isManuallyIncluded: manualDepartmentIds.has(department.id),
       medicalHeadcount,
       nonMedicalHeadcount: headcount - medicalHeadcount,
@@ -303,6 +363,7 @@ export function summarizeStaffing(
     lineCount,
     roomCount: building.rooms.length - unassignedRoomCount,
     unassignedRoomCount,
+    unassignedRooms: sortedUnassignedRooms,
     includedDepartmentCount: manualDepartmentIds.size,
   };
 }

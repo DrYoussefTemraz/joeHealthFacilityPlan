@@ -6,9 +6,9 @@ import type { PlannerVertical } from "@/lib/types";
 
 import { getPlannerStepIcon } from "./planner-icons";
 import {
-  PLANNER_STEPS,
   formatRemainingSteps,
   getPlannerStepIndex,
+  getPlannerSteps,
   type PlannerStepDefinition,
   type PlannerStepStatus,
 } from "./planner-steps";
@@ -26,6 +26,7 @@ export function PlannerStepIntro({
   vertical,
 }: PlannerStepIntroProps) {
   const index = getPlannerStepIndex(step.id);
+  const stepCount = getPlannerSteps(vertical).length;
 
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -41,7 +42,7 @@ export function PlannerStepIntro({
         </span>
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-            Step {index + 1} of {PLANNER_STEPS.length}
+            Step {index + 1} of {stepCount}
           </p>
           <h2
             id={`step-heading-${step.id}`}

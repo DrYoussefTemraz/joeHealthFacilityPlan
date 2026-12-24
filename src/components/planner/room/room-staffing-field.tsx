@@ -32,7 +32,7 @@ export function RoomStaffingField({
         label="Staffing department"
         hint={
           defaultDepartment
-            ? `Template default: ${defaultDepartment.name}. The HR tab groups this room under the selected department.`
+            ? `Template default: ${defaultDepartment.name}. The Staffing & HR step groups this room under the selected department.`
             : "This room template has no default staffing department."
         }
       >

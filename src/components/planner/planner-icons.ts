@@ -92,6 +92,9 @@ export function getPlannerStepIcon(
   if (stepId === "rooms") {
     return vertical === "universities" ? "graduation-cap" : "bed";
   }
+  if (stepId === "staffing") {
+    return "users";
+  }
   if (stepId === "fitout") {
     return vertical === "universities" ? "briefcase" : "package";
   }

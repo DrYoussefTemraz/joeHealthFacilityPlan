@@ -1,8 +1,8 @@
 # HR staffing for the hospital and hotel planners
 
-Status: implemented and verified (2026-12-14)
+Status: implemented and verified (2026-12-24)
 Owner: JoeHealthPlan
-Last updated: 2026-12-14
+Last updated: 2026-12-24
 
 ## Goal
 
@@ -205,16 +205,26 @@ Support Technician.
 
 1. Place a room. The effective staffing department is
    `room.staffingDepartmentId ?? roomTemplate.defaultStaffingDepartmentId`.
-2. The HR tab collects the unique departments from placed rooms.
+2. Open the **Staffing & HR** step (step 4, between Rooms & beds and Fit-out).
+   It collects the unique departments from placed rooms and exposes them as a
+   department list with a detail pane.
 3. Manual inclusions add departments with no rooms (HR, Finance, IT, etc.).
-4. Each department lists its baseline shift lines, grouped by role.
+4. Each department shows its included rooms, included staff grouped by role,
+   and baseline shift lines with headcount, weekly hours and FTE.
 5. A plan user can change the staff count per line. Hours, shifts and the shift
    pattern stay as the admin defined them.
 6. FTE and totals recalculate immediately.
-7. Reset a line or a whole department to the admin baseline.
-8. Rooms without a staffing department are reported as unassigned.
+7. Reset a line, a department, or all overrides to the admin baseline.
+8. Rooms without a staffing department are reported in the step with a
+   department picker; reassigning a room moves it to that department.
 9. Totals: headcount, FTE, weekly hours, medical vs non-medical, department
-   count, role count, room count.
+   count, role count, room count and unassigned rooms.
+10. Review and the summary drawer show a read-only overview (departments,
+    included rooms, included staff) with an **Edit staffing** link; editing
+    happens only in the Staffing & HR step.
+11. The admin saved-plan page and the saved PDF use the same
+    `summarizeStaffing()` result: per-department included rooms, included staff
+    and per-line overrides.
 
 ## Admin behaviour
 
@@ -270,12 +280,15 @@ Validation:
 
 ### Phase 4 — Planner UI
 
-- [x] Add the room-level staffing department selector.
 - [x] Add the staffing summary calculation.
-- [x] Add the HR summary tab with totals, department groups, role groups and
-  line breakdowns.
+- [x] Add the Staffing & HR step with derived departments, included rooms,
+  included staff and line breakdowns.
+- [x] Reduce the Review tab and summary drawer to a read-only overview with an
+  Edit staffing action.
 - [x] Add manual department inclusion and reset controls.
-- [x] Report unassigned rooms and show the 48-hour explanation.
+- [x] Report and resolve unassigned rooms.
+- [x] Show included rooms and included staff on the admin plan page and in the
+  saved PDF.
 
 ### Phase 5 — Admin dashboard
 

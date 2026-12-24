@@ -10,6 +10,7 @@ import {
   isRoomTemplateAllowedOnFloor,
   type PlannerLookups,
   type SiteSummary,
+  type StaffingSummary,
 } from "@/lib/planner";
 import type {
   BuildingPlan,
@@ -28,6 +29,7 @@ export type PlannerNextTask =
   | { step: "site" }
   | { step: "floors"; floor: Floor | null }
   | { step: "rooms"; room: PlacedRoom | null }
+  | { step: "staffing" }
   | { step: "fitout"; room: PlacedRoom | null }
   | { step: "review" };
 
@@ -35,6 +37,7 @@ type UsePlannerProgressOptions = {
   building: BuildingPlan;
   catalog: PlannerCatalog;
   lookups: PlannerLookups;
+  staffingSummary: StaffingSummary;
   siteSummary: SiteSummary;
   sortedFloors: Floor[];
 };
@@ -54,6 +57,7 @@ export function usePlannerProgress({
   building,
   catalog,
   lookups,
+  staffingSummary,
   siteSummary,
   sortedFloors,
 }: UsePlannerProgressOptions): PlannerProgress {
@@ -143,6 +147,11 @@ export function usePlannerProgress({
       (sortedFloors.length === 0 ? 1 : 0) + unsetLayoutCount;
     const roomsRemainingCount =
       (building.rooms.length === 0 ? 1 : 0) + roomDeficiencyIds.size;
+    const staffingRemainingCount =
+      staffingSummary.departmentCount === 0 &&
+      staffingSummary.unassignedRoomCount === 0
+        ? 1
+        : staffingSummary.unassignedRoomCount;
     const fitoutRemainingCount =
       (building.rooms.length > 0 ? unequippedRoomCount : 0) +
       (catalog.vertical === "healthcare" &&
@@ -154,6 +163,7 @@ export function usePlannerProgress({
       siteRemainingCount +
       floorsRemainingCount +
       roomsRemainingCount +
+      staffingRemainingCount +
       fitoutRemainingCount;
 
     const statuses: Record<PlannerStepId, PlannerStepStatus> = {
@@ -168,6 +178,10 @@ export function usePlannerProgress({
       rooms: {
         complete: roomsRemainingCount === 0,
         remainingCount: roomsRemainingCount,
+      },
+      staffing: {
+        complete: staffingRemainingCount === 0,
+        remainingCount: staffingRemainingCount,
       },
       fitout: {
         complete:
@@ -199,6 +213,8 @@ export function usePlannerProgress({
         roomDeficiencyIds.has(room.id),
       );
       nextTask = { step: "rooms", room: roomIssue ?? null };
+    } else if (staffingRemainingCount > 0) {
+      nextTask = { step: "staffing" };
     } else if (fitoutRemainingCount > 0) {
       const room =
         building.rooms.find((candidate) => candidate.assets.length === 0) ??
@@ -214,5 +230,5 @@ export function usePlannerProgress({
       totalRemainingCount,
       nextTask,
     };
-  }, [building, catalog, lookups, siteSummary, sortedFloors]);
+  }, [building, catalog, lookups, siteSummary, sortedFloors, staffingSummary]);
 }

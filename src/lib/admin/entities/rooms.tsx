@@ -156,7 +156,7 @@ async function loadFields(): Promise<AdminField[]> {
       type: "select",
       options: await staffingDepartmentOptions(),
       group: "Staffing",
-      help: "Optional HR department used by the planner's HR tab. A saved plan can still override it on the room.",
+      help: "Optional HR department used by the planner's Staffing & HR step. A saved plan can still override it on the room.",
     },
     {
       name: "utilities",

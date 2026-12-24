@@ -28,7 +28,6 @@ import { RoomHeader } from "./room-header";
 import { RoomInfectionControl } from "./room-infection-control";
 import { RoomServiceSection } from "./room-service-section";
 import { RoomSettings } from "./room-settings";
-import { RoomStaffingField } from "./room-staffing-field";
 import { RoomUtilities } from "./room-utilities";
 
 type RoomCardSection = "full" | "program" | "fitout";
@@ -174,27 +173,16 @@ export function RoomCard({
           {section === "program" ? (
             <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
               {catalog.vertical === "healthcare"
-                ? "Equipment, services, utilities, design requirements and infection-control prompts are in Fit-out & staffing."
+                ? "Equipment, services, utilities, design requirements and infection-control prompts are in Fit-out. Staffing is in Staffing & HR."
                 : catalog.vertical === "universities"
-                  ? "Equipment, utilities and staffing are in Fit-out & staffing, and programme coverage is in Review."
-                  : "Equipment, services and utilities are in Fit-out & staffing."}
+                  ? "Equipment and utilities are in Fit-out, staffing is in Staffing & HR, and programme coverage is in Review."
+                  : "Equipment, utilities and design prompts are in Fit-out. Staffing is in Staffing & HR."}
             </p>
           ) : null}
 
           {section !== "program" ? (
             <>
               <RoomUtilities utilities={template.utilities} />
-
-              {section === "fitout" ? (
-                <RoomStaffingField
-                  room={room}
-                  template={template}
-                  staffingDepartments={catalog.staffingDepartments}
-                  onChangeStaffingDepartment={(departmentId) =>
-                    actions.setStaffingDepartment(room.id, departmentId)
-                  }
-                />
-              ) : null}
 
               {catalog.vertical === "healthcare" ? (
                 <>

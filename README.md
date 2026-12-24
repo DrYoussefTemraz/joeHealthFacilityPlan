@@ -88,7 +88,9 @@ src/
       planner-summary.tsx         Totals, category breakdown and utility requirements
       infection-control-summary-card.tsx  IPC coverage tab content
       design-requirements-summary-card.tsx  Design coverage tab content
-      staffing-summary-card.tsx   HR tab: departments, roles, FTE and line overrides
+      staffing-overview-card.tsx  Read-only staffing overview tab (Review and summary drawer)
+      staffing-overview-content.tsx  Shared read-only departments, rooms and staff view
+      staffing/staffing-workspace.tsx  Staffing & HR step: derived departments, room linkage and staff counts
       bill-of-materials.tsx       Aggregated quantity and cost table
   lib/
     types.ts                      Domain types (Facility, Zone, CapitalProject, planner, ...)
@@ -464,20 +466,25 @@ explains the limit; the admin refuses to save a template default above the cap.
 
 ### HR staffing
 
-Both planners have an **HR** summary tab. Hospital roles are split into
-**medical** (physicians, nurses, dentists, pharmacists, therapists and medical
-technicians) and **non-medical** (administration, finance, HR, IT, facilities,
-housekeeping, laundry, security, procurement, catering and support). The hotel
-planner uses a standard hotel organisation chart: general administration, front
-office, housekeeping, laundry, food & beverage, kitchen, engineering and
-maintenance, security, spa & recreation, sales & marketing, finance, HR, IT and
-purchasing and stores.
+Both planners have a dedicated **Staffing & HR** step between Rooms & beds and
+Fit-out. Hospital roles are split into **medical** (physicians, nurses,
+dentists, pharmacists, therapists and medical technicians) and **non-medical**
+(administration, finance, HR, IT, facilities, housekeeping, laundry, security,
+procurement, catering and support). The hotel planner uses a standard hotel
+organisation chart: general administration, front office, housekeeping, laundry,
+food & beverage, kitchen, engineering and maintenance, security, spa &
+recreation, sales & marketing, finance, HR, IT and purchasing and stores.
 
 Departments are derived from placed rooms. Every room template maps to one HR
-department, and the room settings can override it for that placed room.
-Departments that do not occupy a planned room (HR, finance, IT and similar) are
-added manually from the HR tab. Each department lists its baseline shift lines
-grouped by role, with the headcount, weekly hours and FTE.
+department, and the room settings or the Staffing & HR step can override it for
+that placed room. Departments that do not occupy a planned room (HR, finance, IT
+and similar) are included manually in the Staffing & HR step. Each department
+shows its included rooms and included staff (baseline shift lines grouped by
+role), with headcount, weekly hours and FTE. The Review tab and the summary
+drawer show the same information read-only, with an **Edit staffing** action
+that opens the Staffing & HR step. The admin saved-plan page and the saved PDF
+read the same `summarizeStaffing()` result, including per-department rooms and
+the unassigned-room list.
 
 FTE is always calculated, never typed:
 
