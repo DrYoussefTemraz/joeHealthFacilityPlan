@@ -1,30 +1,44 @@
 import type { ReactNode } from "react";
 
 import { adminNavGroups } from "@/lib/admin/registry";
+import {
+  getAdminEntityRouteId,
+  getRouteById,
+  getRouteHref,
+} from "@/lib/routes/registry";
 
 import { adminEntityIcons, adminGroupIcons } from "./admin-icons";
 import { AdminNav, type AdminNavGroup } from "./admin-nav";
+
+const plansRoute = getRouteById("admin.plans");
 
 const navGroups: AdminNavGroup[] = [
   {
     group: "Saved plans",
     icon: "file-text",
-    links: [
-      {
-        href: "/admin/plans",
-        label: "Planner plans",
-        icon: "file-text",
-      },
-    ],
+    links: plansRoute
+      ? [
+          {
+            routeId: plansRoute.id,
+            href: plansRoute.pattern,
+            label: "Planner plans",
+            icon: "file-text",
+          },
+        ]
+      : [],
   },
   ...adminNavGroups.map((entry) => ({
     group: entry.group,
     icon: adminGroupIcons[entry.group],
-    links: entry.entities.map((entity) => ({
-      href: `/admin/${entity.key}`,
-      label: entity.label,
-      icon: adminEntityIcons[entity.key as keyof typeof adminEntityIcons],
-    })),
+    links: entry.entities.map((entity) => {
+      const routeId = getAdminEntityRouteId(entity.key);
+      return {
+        routeId,
+        href: getRouteHref(routeId),
+        label: entity.label,
+        icon: adminEntityIcons[entity.key as keyof typeof adminEntityIcons],
+      };
+    }),
   })),
 ];
 

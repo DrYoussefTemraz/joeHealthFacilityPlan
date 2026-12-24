@@ -14,6 +14,7 @@ import {
   roomCategoryLabels,
 } from "@/components/labels";
 import { DataTable, type DataTableRow } from "@/components/ui/data-table";
+import { AdminPlanDetailSkeleton } from "@/components/loading/route-skeletons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffingOverviewContent } from "@/components/planner/staffing/staffing-overview-content";
 import { getAdminPlan, plannerVerticalLabel } from "@/lib/admin/plans";
@@ -59,7 +60,7 @@ export default function AdminPlanDetailPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <Suspense fallback={<DetailLoading />}>
+    <Suspense fallback={<AdminPlanDetailSkeleton />}>
       <AdminPlanDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -872,15 +873,6 @@ function Detail({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-medium">{value}</dd>
-    </div>
-  );
-}
-
-function DetailLoading() {
-  return (
-    <div className="space-y-4">
-      <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
     </div>
   );
 }

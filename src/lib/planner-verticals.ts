@@ -1,5 +1,11 @@
 import type { PlannerVertical } from "./types";
 
+export const PLANNER_VERTICAL_ORDER: PlannerVertical[] = [
+  "healthcare",
+  "hospitality",
+  "universities",
+];
+
 export interface PlannerStep {
   title: string;
   description: string;
@@ -42,7 +48,7 @@ export const plannerVerticals: Record<
 > = {
   healthcare: {
     vertical: "healthcare",
-    href: "/planner",
+    href: "/planner/hospitals",
     label: "Hospital planner",
     eyebrow: "Interactive planning tool",
     title: "Build a virtual hospital",

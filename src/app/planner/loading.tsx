@@ -1,4 +1,4 @@
-import { PlannerSkeleton } from "@/components/skeleton";
+import { PlannerSkeleton } from "@/components/loading/route-skeletons";
 
 export default function Loading() {
   return <PlannerSkeleton />;

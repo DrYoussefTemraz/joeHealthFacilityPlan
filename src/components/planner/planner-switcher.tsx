@@ -1,16 +1,14 @@
 import Link from "next/link";
 
 import { Icon } from "@/components/icons";
-import { plannerVerticals } from "@/lib/planner-verticals";
+import { PLANNER_VERTICAL_ORDER, plannerVerticals } from "@/lib/planner-verticals";
+import {
+  getPlannerRouteHref,
+  getPlannerRouteId,
+} from "@/lib/routes/registry";
 import type { PlannerVertical } from "@/lib/types";
 
 import { plannerVerticalIcons } from "./planner-icons";
-
-const PLANNER_ORDER: PlannerVertical[] = [
-  "healthcare",
-  "hospitality",
-  "universities",
-];
 
 type PlannerSwitcherProps = {
   current: PlannerVertical;
@@ -23,24 +21,25 @@ export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
       aria-label="Planner type"
       className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1 text-sm font-medium"
     >
-      {PLANNER_ORDER.map((vertical) => {
+      {PLANNER_VERTICAL_ORDER.map((vertical) => {
         const option = plannerVerticals[vertical];
         const active = vertical === current;
+        const routeId = getPlannerRouteId(vertical);
 
         return (
           <Link
-            key={vertical}
-            href={option.href}
+            key={routeId}
+            href={getPlannerRouteHref(vertical)}
             aria-current={active ? "page" : undefined}
-            className={
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
               active
-                ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-4 py-1.5 text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                : "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            }
+                ? "bg-brand-soft text-brand ring-1 ring-brand/20"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
           >
             <Icon
               name={plannerVerticalIcons[vertical]}
-              className="size-4 shrink-0"
+              className="size-3.5 shrink-0"
             />
             {option.label}
           </Link>

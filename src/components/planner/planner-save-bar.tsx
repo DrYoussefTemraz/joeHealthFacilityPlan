@@ -2,11 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icons";
-import type { PlannerPlanMeta } from "@/lib/types";
+import { getPlannerActionRouteId } from "@/lib/routes/registry";
+import type { PlannerPlanMeta, PlannerVertical } from "@/lib/types";
 
 import type { PlanPersistence, PlanSaveState } from "./hooks/use-plan-persistence";
 
 type PlannerSaveBarProps = {
+  vertical: PlannerVertical;
   mode: "planner" | "admin";
   persistence: PlanPersistence;
   onComplete: () => void;
@@ -80,6 +82,7 @@ function metaDetail(meta: PlannerPlanMeta | null): string {
 }
 
 export function PlannerSaveBar({
+  vertical,
   mode,
   persistence,
   onComplete,
@@ -141,6 +144,7 @@ export function PlannerSaveBar({
           {mode === "planner" && !isCompleted ? (
             <Button
               size="sm"
+              data-route-id={getPlannerActionRouteId(vertical, "complete")}
               onClick={onComplete}
               disabled={busy || saveState === "conflict"}
               title="Save the latest plan and mark it complete"
@@ -154,6 +158,7 @@ export function PlannerSaveBar({
             <a
               href={pdfHref}
               download
+              data-route-id={getPlannerActionRouteId(vertical, "export-pdf")}
               className="inline-flex items-center justify-center rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <Icon name="download" className="mr-1.5 size-4" />

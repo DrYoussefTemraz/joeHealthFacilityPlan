@@ -6,6 +6,7 @@ import { AdminBanner } from "@/components/admin/banner";
 import { DeletePlanForm } from "@/components/admin/delete-plan-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/badge";
+import { AdminListSkeleton } from "@/components/loading/route-skeletons";
 import { DataTable, type DataTableRow } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -46,7 +47,7 @@ export default function AdminPlansPage({
   searchParams: Promise<AdminSearchParams>;
 }) {
   return (
-    <Suspense fallback={<PlansLoading />}>
+    <Suspense fallback={<AdminListSkeleton />}>
       <AdminPlansContent searchParams={searchParams} />
     </Suspense>
   );
@@ -315,15 +316,6 @@ async function AdminPlansContent({
           ) : null}
         </>
       )}
-    </div>
-  );
-}
-
-function PlansLoading() {
-  return (
-    <div className="space-y-4">
-      <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
     </div>
   );
 }

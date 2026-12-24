@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorState, readErrorDigest } from "@/components/error-state";
+import { useRouteErrorLog } from "@/components/route-error";
 import { themeScript } from "@/lib/theme";
 
 import "./globals.css";
@@ -17,6 +18,8 @@ export default function GlobalError({
   error: unknown;
   retry: () => void;
 }) {
+  useRouteErrorLog(error);
+
   return (
     <html
       lang="en"

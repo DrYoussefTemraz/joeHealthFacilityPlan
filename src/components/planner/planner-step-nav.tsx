@@ -54,7 +54,7 @@ export function PlannerStepNav({
             aria-label="Choose a planning step"
           >
             {steps.map((step, index) => (
-              <option key={step.id} value={step.id}>
+              <option key={step.id} value={step.id} data-route-id={step.routeId}>
                 {index + 1}. {step.label} ·{" "}
                 {describeStepStatus(statuses[step.id])}
               </option>
@@ -72,6 +72,7 @@ export function PlannerStepNav({
             <li key={step.id}>
               <button
                 type="button"
+                data-route-id={step.routeId}
                 onClick={() => onSelect(step.id)}
                 aria-current={active ? "step" : undefined}
                 className={cn(

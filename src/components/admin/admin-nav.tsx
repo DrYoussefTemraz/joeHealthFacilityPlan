@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Icon } from "@/components/icons";
+import { getRouteHref } from "@/lib/routes/registry";
 import type { IconName } from "@/lib/types";
 
 export type AdminNavLink = {
+  routeId: string;
   href: string;
   label: string;
   icon: IconName;
@@ -32,7 +34,7 @@ export function AdminNav({ groups }: { groups: AdminNavGroup[] }) {
   return (
     <nav aria-label="Admin sections" className="mt-2">
       <Link
-        href="/admin"
+        href={getRouteHref("admin.overview")}
         aria-current={isActive(pathname, "/admin") ? "page" : undefined}
         className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
           isActive(pathname, "/admin")
@@ -55,7 +57,7 @@ export function AdminNav({ groups }: { groups: AdminNavGroup[] }) {
               {group.links.map((link) => {
                 const active = isActive(pathname, link.href);
                 return (
-                  <li key={link.href}>
+                  <li key={link.routeId}>
                     <Link
                       href={link.href}
                       aria-current={active ? "page" : undefined}
@@ -78,7 +80,7 @@ export function AdminNav({ groups }: { groups: AdminNavGroup[] }) {
 
       <div className="mt-4 border-t border-border pt-3">
         <Link
-          href="/"
+          href={getRouteHref("public.home")}
           className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <Icon name="arrow-right" className="size-4 shrink-0 rotate-180" />

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminBanner } from "@/components/admin/banner";
 import { EntityForm } from "@/components/admin/entity-form";
+import { AdminFormSkeleton } from "@/components/loading/route-skeletons";
 import { buildFormValues } from "@/lib/admin/form";
 import { getAdminEntity } from "@/lib/admin/registry";
 import { loadSetupAssets } from "@/lib/admin/setup-assets";
@@ -16,7 +17,7 @@ export default function NewEntityPage({
   params: Promise<{ entity: string }>;
 }) {
   return (
-    <Suspense fallback={<FormLoading />}>
+    <Suspense fallback={<AdminFormSkeleton />}>
       <NewEntityContent params={params} />
     </Suspense>
   );
@@ -81,15 +82,6 @@ async function NewEntityContent({
         allowRemove={false}
         setupAssets={setupAssets}
       />
-    </div>
-  );
-}
-
-function FormLoading() {
-  return (
-    <div className="space-y-4">
-      <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
     </div>
   );
 }

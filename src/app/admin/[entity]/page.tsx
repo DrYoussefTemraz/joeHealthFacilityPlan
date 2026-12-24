@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { AdminBanner } from "@/components/admin/banner";
 import { DeleteRecordForm } from "@/components/admin/delete-record-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminListSkeleton } from "@/components/loading/route-skeletons";
 import { DataTable, type DataTableRow } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getAdminEntity } from "@/lib/admin/registry";
@@ -22,7 +23,7 @@ export default function EntityListPage({
   searchParams: Promise<AdminSearchParams>;
 }) {
   return (
-    <Suspense fallback={<ListLoading />}>
+    <Suspense fallback={<AdminListSkeleton />}>
       <EntityListContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -316,16 +317,6 @@ function PageLink({
     >
       {children}
     </Link>
-  );
-}
-
-function ListLoading() {
-  return (
-    <div className="space-y-4">
-      <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="h-16 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
-    </div>
   );
 }
 

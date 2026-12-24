@@ -1,9 +1,11 @@
 import { Icon } from "@/components/icons";
+import { PlannerWorkspaceSkeleton } from "@/components/loading/route-skeletons";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type { PlannerCatalog, PlannerVertical } from "@/lib/types";
 
 import { BuildingPlanner } from "./building-planner";
 import { plannerVerticalIcons } from "./planner-icons";
+import type { PlannerStepId } from "./planner-steps";
 import { PlannerSwitcher } from "./planner-switcher";
 import { Suspense } from "react";
 
@@ -12,14 +14,18 @@ import { getCurrentBrowserSavedPlan } from "@/lib/planner-plans";
 type PlannerShellProps = {
   vertical: PlannerVertical;
   catalog: PlannerCatalog;
+  /** Step supplied by a section URL such as `/planner/hospitals/staffing`. */
+  initialStep?: PlannerStepId;
 };
 
 async function SavedPlannerWorkspace({
   vertical,
   catalog,
+  initialStep,
 }: {
   vertical: PlannerVertical;
   catalog: PlannerCatalog;
+  initialStep?: PlannerStepId;
 }) {
   const initialPlan = await getCurrentBrowserSavedPlan(vertical);
 
@@ -31,19 +37,8 @@ async function SavedPlannerWorkspace({
       defaultBuildingName={plannerVerticals[vertical].defaultBuildingName}
       disclaimer={plannerVerticals[vertical].disclaimer}
       initialPlan={initialPlan}
+      initialStep={initialStep}
     />
-  );
-}
-
-function PlannerWorkspaceLoading() {
-  return (
-    <div className="mt-8 rounded-2xl border border-border bg-card p-5">
-      <div className="h-8 w-64 animate-pulse rounded-lg bg-muted" />
-      <div className="mt-3 h-4 w-full max-w-lg animate-pulse rounded bg-muted" />
-      <p className="mt-3 text-xs text-muted-foreground">
-        Loading your saved plan…
-      </p>
-    </div>
   );
 }
 
@@ -51,7 +46,11 @@ function PlannerWorkspaceLoading() {
  * Shared page frame for the hospital, hotel and university planners: intro
  * copy, the vertical switcher and the interactive step workspace.
  */
-export function PlannerShell({ vertical, catalog }: PlannerShellProps) {
+export function PlannerShell({
+  vertical,
+  catalog,
+  initialStep,
+}: PlannerShellProps) {
   const content = plannerVerticals[vertical];
 
   return (
@@ -83,8 +82,12 @@ export function PlannerShell({ vertical, catalog }: PlannerShellProps) {
         <PlannerSwitcher current={vertical} />
       </div>
 
-      <Suspense fallback={<PlannerWorkspaceLoading />}>
-        <SavedPlannerWorkspace vertical={vertical} catalog={catalog} />
+      <Suspense fallback={<PlannerWorkspaceSkeleton />}>
+        <SavedPlannerWorkspace
+          vertical={vertical}
+          catalog={catalog}
+          initialStep={initialStep}
+        />
       </Suspense>
     </div>
   );

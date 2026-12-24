@@ -2,9 +2,9 @@
 
 A Next.js starter for **healthcare facility master and capital planning**: one
 view of site capacity, functional zones and every capital project in a facility
-portfolio, from concept through commissioning. It also includes interactive
-**virtual hospital** and **virtual hotel** building planners at `/planner` and
-`/planner/hotels`.
+portfolio, from concept through commissioning. It also includes interactive **virtual hospital**, **virtual hotel** and **virtual
+university** building planners at `/planner/hospitals`, `/planner/hotels` and
+`/planner/universities`.
 
 > This is a starter project with sample data. It does not represent a real
 > capital program, budget or approval for any facility.
@@ -18,6 +18,7 @@ portfolio, from concept through commissioning. It also includes interactive
 | Language  | TypeScript (strict)                   |
 | Styling   | Tailwind CSS v4                       |
 | Linting   | ESLint (`eslint-config-next`)         |
+| Testing   | Vitest 4 + jsdom 27 + React Testing Library (Node 20) |
 | Caching   | `cacheComponents` enabled (see below) |
 
 ## Getting started
@@ -34,6 +35,9 @@ Open http://localhost:3000.
 | `npm run dev`   | Dev server with hot reload |
 | `npm run build` | Production build           |
 | `npm run lint`  | ESLint                     |
+| `npm test`      | Vitest unit/component suite (no database required) |
+| `npm run test:watch` | Vitest in watch mode  |
+| `npm run test:coverage` | Vitest with coverage and thresholds |
 | `npm run start` | Serve the production build |
 
 ## Routes
@@ -43,9 +47,51 @@ Open http://localhost:3000.
 | `/`                     | Hero and portfolio stats, planning capabilities, facility cards, capital roadmap grouped by phase, CTA |
 | `/facilities`           | Every facility as a card, plus a portfolio comparison table                    |
 | `/facilities/[slug]`    | One facility: key metrics, capital program with progress, functional zones, service lines |
-| `/planner`              | Virtual hospital building planner: add rooms floor by floor, equip them, review utilities, staffing, totals and bill of materials |
+| `/planner`              | Legacy redirect to `/planner/hospitals`                                      |
+| `/planner/hospitals`    | Virtual hospital building planner: add rooms floor by floor, equip them, review utilities, staffing, totals and bill of materials |
+| `/planner/hospitals/[section]` | Hospital planner step URL: `site`, `floors`, `rooms`, `staffing`, `fitout` or `review`; unknown sections show the 404 page |
 | `/planner/hotels`       | Virtual hotel building planner: the same flow with guest rooms, suites, front-of-house and back-of-house spaces, plus hotel staffing |
+| `/planner/hotels/[section]` | Hotel planner step URL (`site` … `review`) |
+| `/planner/universities` | Virtual university planner: teaching spaces, labs, libraries and student services, with programme coverage, seats and accessibility |
+| `/planner/universities/[section]` | University planner step URL (`site` … `review`) |
 | `/contact`              | Planning office details and a placeholder request form                        |
+
+### Route registry, permissions and resilience
+
+Route identities, canonical patterns, navigation metadata and permission keys
+live in `src/lib/routes/registry.ts`. Every page, dynamic route, API handler,
+Server Action, planner step/summary tab/action and admin entity operation has a
+unique ID and permission key; navigation derives its hrefs from the registry.
+
+Planner verticals are siblings with separate prefixes and permission
+namespaces (`planner.healthcare.*`, `planner.hospitality.*`,
+`planner.universities.*`). Each vertical has its own steps, summary tabs and
+actions, so access to the hospital planner never grants a hotel or university
+child feature. `/planner` is registered as `planner.legacy` and redirected in
+`next.config.ts`.
+
+Planner steps are addressable sections under their vertical:
+`/planner/hospitals/site`, `/planner/hospitals/floors`,
+`/planner/hospitals/rooms`, `/planner/hospitals/staffing`,
+`/planner/hospitals/fitout` and `/planner/hospitals/review` (likewise for
+`/planner/hotels` and `/planner/universities`). Clicking the sidebar updates
+the URL without a server reload, browser back/forward follows the step history,
+and reloading or sharing a section URL opens that step. Legacy hash deep links
+such as `#summary` and `#room-<id>` map onto the matching section URL.
+
+`src/lib/routes/access.ts` is the permission-ready guard (`canAccessRoute`,
+`requireRouteAccess`, `filterAccessibleRoutes`). With no permission context it
+preserves the current open behaviour; a supplied permission set supports `*`
+and dot-segment wildcards such as `planner.healthcare.*` without crossing
+namespaces. Roles and sessions are not wired yet.
+
+Shared loading skeletons live in `src/components/loading/` and are wrapped by
+route `loading.tsx` files. Shared error UI (`ErrorState`, `RouteError`,
+`NotFoundState`) backs root, facilities, contact, planner and admin `error.tsx`
+boundaries. Unknown public URLs show the public 404; invalid admin entities and
+missing saved plans show `app/admin/not-found.tsx` inside the admin shell; the
+disabled production admin guard still resolves to the public root 404 without
+admin chrome. See `AGENTS.md` for detailed conventions.
 
 ## Project structure
 
@@ -54,10 +100,15 @@ src/
   app/
     layout.tsx                    Root layout: fonts, metadata, header + footer shell
     page.tsx                      Home
+    loading.tsx / error.tsx / not-found.tsx / global-error.tsx  Root resilience boundaries
     facilities/page.tsx           Facility list + comparison table
     facilities/[slug]/page.tsx    Facility plan (generateStaticParams + generateMetadata)
-    planner/page.tsx              Virtual hospital building planner
+    planner/hospitals/page.tsx    Virtual hospital building planner
+    planner/hospitals/[section]/page.tsx  Hospital planner step routes
     planner/hotels/page.tsx       Virtual hotel building planner
+    planner/hotels/[section]/page.tsx     Hotel planner step routes
+    planner/universities/page.tsx Virtual university building planner
+    planner/universities/[section]/page.tsx University planner step routes
     contact/page.tsx              Contact
     contact/actions.ts            Server Action: validate + save review requests
     globals.css                   Design tokens (light + dark) and base styles
@@ -73,10 +124,17 @@ src/
     labels.ts                     Enum -> display label and badge variant maps
     contact-form.tsx              Client form — Server Action + inline field errors
     icons.tsx                     Inline SVG icon set (no icon dependency)
+    error-state.tsx               Shared error card, digest reader and retry action
+    route-error.tsx               Shared route error boundary wrapper + logging hook
+    not-found-state.tsx           Shared 404 layout for public and admin pages
+    loading/
+      skeleton.tsx                Accessible skeleton primitives (role="status")
+      route-skeletons.tsx         Public, planner and admin route skeletons
     planner/
       building-planner.tsx        Client boundary: state, localStorage and example loading
       building-reducer.ts         Pure reducer for rooms, floors and placed assets
-      planner-shell.tsx           Shared page frame for both planner verticals
+      planner-shell.tsx           Shared page frame for all three planner verticals
+      planner-section-route.tsx   Server entry for `/planner/<vertical>/<section>` URLs
       planner-switcher.tsx        Tabs linking the hospital and hotel planners
       planner-location-card.tsx   Sticky "You are here" floor and room navigator
       floor-card.tsx              Floor section and grouped add-room dropdown
@@ -105,6 +163,9 @@ src/
     planner/design-requirements.ts  iHFG requirement resolution, area status and summary
     planner/staffing.ts           HR department, role and FTE summary from the plan
     planner-verticals.ts          Page copy, storage keys and defaults per vertical
+    routes/
+      registry.ts                 Unique route/feature IDs, patterns, permissions and nav metadata
+      access.ts                   Permission-ready route guards and wildcard matching
     staffing-data/
       constants.ts                Full-time week, allowed types and disciplines
       healthcare-departments.ts   Curated hospital HR departments
@@ -153,6 +214,12 @@ prisma/
   migrations/                     Applied SQL migrations
 scripts/
   ihfg/import_rds.py              One-off public iHFG RDS importer (cached, resumable)
+tests/
+  factories/planner.ts            Deterministic plan, floor, room and site builders
+  fixtures/catalog.ts             Lean staffing/asset/room catalog fixtures
+  stubs/server-only.ts            Vitest alias for the server-only marker
+vitest.config.mts                 Vitest 4 + jsdom 27 config, coverage scope and thresholds
+vitest.setup.ts                   RTL cleanup and matchMedia/ResizeObserver stubs
 ```
 
 ## Domain model
@@ -328,7 +395,10 @@ or a notification email instead of exposing the table.
 
 `/admin` is a request-time dashboard for reference data and inbox review. It is
 enabled in development and closed in production unless
-`ADMIN_DASHBOARD_OPEN=true`. The **Staffing** group contains three entities:
+`ADMIN_DASHBOARD_OPEN=true`. Invalid entity keys and missing saved plans show
+the admin-scoped 404 (`src/app/admin/not-found.tsx`) inside the admin shell,
+while the disabled production guard renders the public root 404 without admin
+chrome. The **Staffing** group contains three entities:
 **Staffing departments**, **HR roles** and **Department staffing**. Rooms also
 gain a **Default staffing department** field. Edits invalidate the matching
 `planner-catalog-<vertical>` tag.
@@ -353,9 +423,15 @@ and `planner-catalog-healthcare`.
 
 ## Virtual building planners
 
-`/planner` assembles a hospital floor by floor; `/planner/hotels` does the same
-for a hotel. Both share one interaction model: rooms are added from a grouped
-dropdown, then equipped from exactly five item groups.
+`/planner/hospitals` assembles a hospital floor by floor; `/planner/hotels` does
+the same for a hotel, and `/planner/universities` for a university campus. Each
+sidebar step is a real section URL such as `/planner/hospitals/staffing`, so
+clicking a step updates the address bar, back/forward moves between steps, and
+a section can be reloaded or shared directly. The older `/planner` URL
+redirects to `/planner/hospitals`. Each vertical has its own route, permission
+namespace, catalog and saved-plan key. All three share one interaction model:
+rooms are added from a grouped dropdown, then equipped from exactly five item
+groups.
 
 A sticky **You are here** card at the top of the Floors section follows the floor
 and room in view. It shows the current location, offers floor and room pickers,
@@ -597,6 +673,29 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
 Costs, utilities, room sizes, recommended setups, IPC measures and iHFG design
 requirements are planning inputs for demonstration. They are **not**
 procurement, engineering, clinical or design guidance.
+
+## Testing
+
+```bash
+npm test              # run once; no database or .env values required
+npm run test:watch    # watch mode
+npm run test:coverage # v8 coverage with configured thresholds
+```
+
+The suite uses Vitest 4, jsdom 27, React Testing Library and
+`@testing-library/user-event` (pinned for Node 20). Tests are co-located beside
+the code as `*.test.ts` / `*.test.tsx`. Shared deterministic planners and
+fixtures live in `tests/factories/planner.ts` and `tests/fixtures/catalog.ts`;
+`server-only` is aliased to a stub in `tests/stubs/server-only.ts`.
+
+Coverage focuses on planner calculations, reducer/migrations/storage, route
+registry/access/coverage, report and PDF generation, planner components,
+admin/contact actions and shared error/loading components. Catalog invariant
+tests validate IDs and cross-references without hard-coding baseline counts.
+Async Server Components are covered by `npm run build` and manual checks rather
+than Vitest; Playwright/E2E is deferred to a follow-up branch. See
+`AGENTS.md` for conventions and `docs/testing-and-resilience-plan.md` for the
+implementation tracker.
 
 ## Things to know about this Next.js version
 

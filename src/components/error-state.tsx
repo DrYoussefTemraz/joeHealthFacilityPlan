@@ -5,18 +5,26 @@ import Link from "next/link";
 import { Icon } from "./icons";
 
 /**
- * Shared fallback card for the route error boundary (`app/error.tsx`) and the
- * root-layout boundary (`app/global-error.tsx`).
+ * Shared fallback card for route error boundaries and the root-layout boundary.
  *
  * Errors forwarded from a Server Component arrive with a generic message and a
  * `digest` that matches the server logs, so the card shows the reference
  * instead of the (possibly sensitive) original message.
  */
+export type ErrorActionLink = {
+  href: string;
+  label: string;
+};
+
 type ErrorStateProps = {
   title: string;
   description: string;
   digest: string | null;
   onRetry: () => void;
+  eyebrow?: string;
+  homeHref?: string;
+  homeLabel?: string;
+  secondaryLinks?: ErrorActionLink[];
 };
 
 /** `error` is forwarded as `unknown`; narrow it before reading `digest`. */
@@ -29,11 +37,18 @@ export function readErrorDigest(error: unknown): string | null {
   return null;
 }
 
+const secondaryLinkClassName =
+  "inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
+
 export function ErrorState({
   title,
   description,
   digest,
   onRetry,
+  eyebrow,
+  homeHref = "/",
+  homeLabel = "Back to home",
+  secondaryLinks = [],
 }: ErrorStateProps) {
   return (
     <div
@@ -47,7 +62,15 @@ export function ErrorState({
         <Icon name="alert" className="size-6" />
       </span>
 
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+      {eyebrow ? (
+        <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-brand">
+          {eyebrow}
+        </p>
+      ) : null}
+
+      <h1
+        className={`${eyebrow ? "mt-2" : "mt-6"} text-2xl font-semibold tracking-tight sm:text-3xl`}
+      >
         {title}
       </h1>
 
@@ -70,11 +93,21 @@ export function ErrorState({
         </button>
 
         <Link
-          href="/"
+          href={homeHref}
           className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         >
-          Back to home
+          {homeLabel}
         </Link>
+
+        {secondaryLinks.map((link) => (
+          <Link
+            key={`${link.href}:${link.label}`}
+            href={link.href}
+            className={secondaryLinkClassName}
+          >
+            {link.label}
+          </Link>
+        ))}
       </div>
     </div>
   );

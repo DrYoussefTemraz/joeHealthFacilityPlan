@@ -1,23 +1,23 @@
 import Link from "next/link";
 
 import { getContactDetails } from "@/lib/data";
+import { getSiteNavItems } from "@/lib/routes/registry";
 import type { IconName } from "@/lib/types";
 
 import { Icon } from "./icons";
 import { Logo } from "./logo";
 
-const exploreLinks: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: "/facilities", label: "Facilities", icon: "building" },
-  { href: "/planner", label: "Hospital planner", icon: "hospital" },
-  { href: "/planner/hotels", label: "Hotel planner", icon: "hotel" },
-  {
-    href: "/planner/universities",
-    label: "University planner",
-    icon: "university",
-  },
-  { href: "/#roadmap", label: "Capital roadmap", icon: "map" },
-  { href: "/contact", label: "Contact", icon: "mail" },
-];
+const exploreLinks: Array<{
+  routeId: string;
+  href: string;
+  label: string;
+  icon: IconName;
+}> = getSiteNavItems({ footer: true }).map((item) => ({
+  routeId: item.routeId,
+  href: item.href,
+  label: item.label,
+  icon: item.icon ?? "arrow-right",
+}));
 
 /**
  * Hard-coded on purpose. With `cacheComponents` enabled (see next.config.ts),
@@ -44,7 +44,7 @@ export async function SiteFooter() {
           <h2 className="text-sm font-semibold">Explore</h2>
           <ul className="mt-4 space-y-2.5 text-sm">
             {exploreLinks.map((link) => (
-              <li key={link.href}>
+              <li key={link.routeId}>
                 <Link
                   href={link.href}
                   className="group inline-flex items-center gap-2 rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"

@@ -7,6 +7,7 @@ import { AdminBanner } from "@/components/admin/banner";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icons";
+import { AdminOverviewSkeleton } from "@/components/loading/route-skeletons";
 import { getDashboardStats } from "@/lib/admin/stats";
 
 import { reviewRequestStatusLabels } from "@/lib/admin/options";
@@ -22,7 +23,7 @@ function formatDate(iso: string): string {
 
 export default function AdminOverviewPage() {
   return (
-    <Suspense fallback={<OverviewLoading />}>
+    <Suspense fallback={<AdminOverviewSkeleton />}>
       <OverviewContent />
     </Suspense>
   );
@@ -233,22 +234,6 @@ async function OverviewContent() {
         design-requirement rows. Dashboard edits to those tables are discarded
         by a re-seed until the seed becomes non-destructive.
       </AdminBanner>
-    </div>
-  );
-}
-
-function OverviewLoading() {
-  return (
-    <div className="space-y-4">
-      <div className="h-24 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-28 animate-pulse rounded-2xl border border-border bg-card"
-          />
-        ))}
-      </div>
     </div>
   );
 }

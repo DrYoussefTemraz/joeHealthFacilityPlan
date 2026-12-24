@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import type { BuildingPreset } from "@/lib/types";
+import { getPlannerActionRouteId } from "@/lib/routes/registry";
+import type { BuildingPreset, PlannerVertical } from "@/lib/types";
 
 type PlannerProjectHeaderProps = {
+  vertical: PlannerVertical;
   name: string;
   hydrated: boolean;
   disclaimer: string;
@@ -19,6 +21,7 @@ type PlannerProjectHeaderProps = {
 
 /** Building name, example loader and reset control above the workspace. */
 export function PlannerProjectHeader({
+  vertical,
   name,
   hydrated,
   disclaimer,
@@ -51,6 +54,7 @@ export function PlannerProjectHeader({
                 onLoadExample(presetId);
               }
             }}
+            data-route-id={getPlannerActionRouteId(vertical, "load-example")}
             placeholder="Load example…"
             options={presets.map((preset) => ({
               value: preset.id,
@@ -61,7 +65,11 @@ export function PlannerProjectHeader({
             aria-label="Load an example building"
           />
 
-          <Button variant="danger" onClick={onReset}>
+          <Button
+            variant="danger"
+            data-route-id={getPlannerActionRouteId(vertical, "reset")}
+            onClick={onReset}
+          >
             Reset
           </Button>
         </div>

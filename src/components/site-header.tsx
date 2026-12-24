@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Icon } from "@/components/icons";
+import { getRouteHref } from "@/lib/routes/registry";
 
 import { Logo } from "./logo";
 import { CompactNav, DesktopNav } from "./site-nav";
@@ -22,7 +23,7 @@ export function SiteHeader() {
           <div className="flex shrink-0 items-center gap-2">
             <ThemeMenu />
             <Link
-              href="/contact"
+              href={getRouteHref("public.contact")}
               className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3.5 py-2 text-[13px] font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:inline-flex"
             >
               <Icon name="mail" className="size-3.5 shrink-0" />

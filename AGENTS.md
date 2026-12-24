@@ -13,10 +13,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## What this project is
 
 JoeHealthPlan is a healthcare facility master-planning and capital-program site
-with interactive **virtual hospital** and **virtual hotel** building planners at
-`/planner` and `/planner/hotels`. Both verticals share the same tables, pure
-planner logic and UI components; only the catalog data, category sets, page copy
-and localStorage key differ.
+with interactive **virtual hospital**, **virtual hotel** and **virtual
+university** building planners at `/planner/hospitals`, `/planner/hotels` and
+`/planner/universities`. Each planner exposes its steps at
+`/planner/<vertical>/<section>` (`site`, `floors`, `rooms`, `staffing`,
+`fitout`, `review`), and the sidebar updates that section URL without a server
+navigation. `/planner` is a legacy redirect to `/planner/hospitals`. Verticals
+share the same tables, pure planner logic and UI components; only the catalog
+data, category sets, page copy and localStorage key differ. Each vertical owns
+a sibling route prefix and its own permission namespace, so access to one
+planner never implies access to another.
 
 Stack: Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4.
 There is no UI component library and no 3D library; use the existing Tailwind
@@ -29,6 +35,9 @@ tokens and inline SVG icons.
 | `npm run dev`       | Development server               |
 | `npm run lint`      | ESLint                           |
 | `npx tsc --noEmit`  | Type-check without emitting      |
+| `npm test`          | Vitest unit/component suite (no DB needed) |
+| `npm run test:watch`| Vitest in watch mode             |
+| `npm run test:coverage` | Vitest with v8 coverage and thresholds |
 | `npm run build`     | Production build / prerender check |
 | `npm run db:migrate`| Create and apply a Prisma migration |
 | `npm run db:seed`   | Re-seed reference data           |
@@ -317,6 +326,116 @@ Run lint, type-check and build before considering a change finished.
 7. Run `npm run db:seed` to refresh the catalog tables, then lint, type-check and
    build.
 
+## Route registry, permissions and navigation
+
+- `src/lib/routes/registry.ts` is the single source of truth for route and
+  feature identities, patterns, permissions, navigation metadata and parent
+  links. Do not hard-code page hrefs or permission strings in components or
+  Server Actions; use the registry helpers:
+  - `getRouteHref("public.facilities")`, `getRouteById()`,
+    `getRouteByPattern()`, `matchRoutePath()`, `getActiveNavRouteId()`
+  - `getPlannerRouteId(vertical)` / `getPlannerRouteHref(vertical)` for
+    `planner.healthcare`, `planner.hospitality` and `planner.universities`
+  - `getPlannerStepRouteId()`, `getPlannerStepHref()`,
+    `getPlannerStepFromPathname()`, `getPlannerSummaryRouteId()` and
+    `getPlannerActionRouteId()` for vertical-scoped child features
+  - `getAdminEntityRouteId(key, "list" | "new" | "edit" | "save" | "delete")`
+- Permission keys follow `area.route.action` (for example
+  `planner.healthcare.access`, `planner.hospitality.step.staffing`,
+  `admin.entity.rooms.update`, `api.plans.pdf`). Planner verticals and their
+  steps, summary tabs and actions are unique per vertical and non-public.
+  Legacy `/planner` is `planner.legacy` and redirects to
+  `planner.healthcare`; it is implemented in `next.config.ts` `redirects()`.
+- `src/lib/routes/access.ts` provides `canAccessRoute()`,
+  `canAccessPermission()`, `requireRouteAccess()`, `requirePermission()` and
+  `filterAccessibleRoutes()`. With no context these preserve today's open
+  access; a supplied permission set supports `*` and dot-segment wildcards
+  such as `planner.healthcare.*` or `admin.entity.rooms.*` without crossing
+  vertical namespaces. Roles/authentication are not built yet: when they are,
+  enforce the same registry IDs in layouts, pages, route handlers and Server
+  Actions, not only in navigation.
+- Header/footer/nav links, planner switcher, step navigation, summary tabs and
+  admin navigation derive their hrefs, labels and route IDs from the registry.
+  Keep route metadata serialisable (icons are string names). When adding a
+  page, Server Action, planner step/action or admin entity, register it and
+  extend the route-coverage test; a route file without a registry entry fails
+  `src/lib/routes/route-coverage.test.ts`.
+- Every route file must be represented or intentionally exempt. Admin entity
+  routes are expanded per `ADMIN_ENTITY_KEYS` rather than a single dynamic
+  pattern. Planner step routes are concrete `/planner/<vertical>/<step>`
+  patterns backed by `[section]/page.tsx` files with `generateStaticParams` for
+  the six steps; unknown sections call `notFound()`. Do not nest one planner
+  vertical under another vertical's path.
+- Planner step navigation pushes `/planner/<vertical>/<step>` through
+  `window.history.pushState`, listens for `popstate` for browser back/forward,
+  and accepts a step directly on page load via the `[section]` route. Legacy
+  hash links (`#summary`, `#staffing`, `#site-limits`, `#room-...`) map onto the
+  matching section URL with `replaceState`. The admin plan editor reuses the
+  planner but keeps its `/admin/plans/[id]/edit` URL unchanged.
+
+## Loading and error boundaries
+
+- Shared loading primitives live in `src/components/loading/skeleton.tsx`
+  (`Skeleton`, `SkeletonGroup`) and
+  `src/components/loading/route-skeletons.tsx`
+  (`PageSkeleton`, `ListingSkeleton`, `FacilityDetailSkeleton`,
+  `ContactSkeleton`, `PlannerSkeleton`, `PlannerWorkspaceSkeleton`,
+  `AdminShellSkeleton`, `AdminOverviewSkeleton`, `AdminListSkeleton`,
+  `AdminFormSkeleton`, `AdminPlanDetailSkeleton`). Every loading region wraps
+  its decorative blocks in `SkeletonGroup` with `role="status"` and an
+  `sr-only` label. Keep route `loading.tsx` files as thin wrappers and keep
+  inline `<Suspense>` fallbacks where request-time reads (`connection()`,
+  `params`, `searchParams`, `cookies()`, `headers()`) need a local boundary.
+  `src/components/skeleton.tsx` re-exports the old names for compatibility;
+  new code imports from `@/components/loading/...`.
+- Shared error UI is `src/components/error-state.tsx` (`ErrorState`,
+  `readErrorDigest`), `src/components/route-error.tsx` (`RouteError`,
+  `useRouteErrorLog`) and `src/components/not-found-state.tsx`
+  (`NotFoundState`). Route `error.tsx` files are tiny `"use client"` wrappers
+  supplying copy and recovery links; `src/app/global-error.tsx` keeps its own
+  `<html>`/`<body>`, global stylesheet import and theme script. Show only the
+  error digest, never raw server messages. Preserve Next 16's `retry` prop
+  (`{ error, retry }`), not the older `reset` convention.
+- Route files exist for root, `facilities`, `facilities/[slug]`, `contact`,
+  `planner` and `admin` loading/error boundaries, plus `app/admin/not-found.tsx`
+  for invalid admin entities and missing saved plans. That admin 404 renders
+  inside `AdminShell`; the disabled-dashboard `notFound()` in
+  `src/app/admin/layout.tsx` must still resolve to the public root 404 with no
+  admin chrome. `src/proxy.ts` lets `/admin` requests through to the layout so
+  the public 404 renders (unknown/oversized paths may still get the plain 404).
+  With `cacheComponents`, streamed `notFound()` responses can carry HTTP 200
+  plus `noindex`; verify behaviour in a production build with
+  `ADMIN_DASHBOARD_OPEN` unset and set to `true`.
+
+## Testing
+
+- Stack: **Vitest 4** + **jsdom 27** + **React Testing Library**,
+  `@testing-library/user-event`, `@testing-library/jest-dom` and
+  `@vitest/coverage-v8`, pinned for Node 20. Playwright/E2E is deferred to a
+  follow-up branch. Do not add Jest.
+- Config: `vitest.config.mts`, setup `vitest.setup.ts`, shared builders
+  `tests/factories/planner.ts` and fixtures `tests/fixtures/catalog.ts`.
+  `server-only` is aliased to `tests/stubs/server-only.ts`; tests must pass
+  without a live database or `.env` values (mock Prisma/data/headers when
+  needed).
+- Co-locate tests beside source as `*.test.ts` / `*.test.tsx`. Cover pure
+  domain rules in `src/lib/planner*/`, reducer/migrations/storage, route
+  registry/access/coverage, report/PDF, planner components and admin/contact
+  actions. Prefer accessible queries (`getByRole`, `getByLabelText`) and
+  visible outcomes/callbacks over class names or snapshots. Use explicit IDs
+  in fixtures and no wall-clock/random values. Async Server Components are
+  verified by `npm run build` + manual checks, not Vitest; do not add one
+  trivial test per wrapper/static file.
+- Coverage is scoped in `vitest.config.mts` to core logic, route/access,
+  report, error/loading primitives and planner state, with global thresholds
+  (statements/lines/functions 90, branches 80). Catalog invariant tests check
+  IDs, asset/setup/room/department/bed-class references and price/source CSV
+  coverage without hard-coding baseline counts.
+- `"use client"` boundary note: tests import client components directly; use
+  `fireEvent` for numeric inputs/selects when `userEvent` timing is flaky and
+  scope duplicate labels with `getAllBy*`. Add `coverage/**` to ESLint ignores
+  (already configured); don't lint generated coverage output.
+
 ## Next.js 16 constraints in this repo
 
 `next.config.ts` enables `cacheComponents` and `partialPrefetching`.
@@ -327,7 +446,11 @@ Run lint, type-check and build before considering a change finished.
   `Math.random()` and `crypto.randomUUID()` must not run in render or module
   scope. Use static constants or generate values in event handlers.
 - Runtime data reads (`cookies()`, `headers()`, `searchParams`) need a
-  `<Suspense>` boundary.
+  `<Suspense>` boundary. `connection()` keeps admin/request-time pages dynamic.
+- `error.tsx`/`global-error.tsx` must be Client Components; `global-error.tsx`
+  needs its own document, stylesheet import and theme script. Keep
+  `notFound()` inside `admin/layout.tsx` for the disabled admin guard so it
+  resolves to the public root 404.
 - `generateStaticParams` must return at least one param.
 - `"use client"` is declared at the interactive boundary
   (`building-planner.tsx`); components imported by it inherit the client graph.
@@ -354,7 +477,12 @@ Run lint, type-check and build before considering a change finished.
 
 ## Verification checklist for planner changes
 
-- `/planner` and `/planner/hotels` render and the header/footer links work.
+- `/planner/hospitals`, `/planner/hotels` and `/planner/universities` render,
+  `/planner` redirects to `/planner/hospitals`, and header/footer links work.
+- Clicking a planner sidebar step changes the URL to
+  `/planner/<vertical>/<step>` (for example `/planner/hospitals/staffing`),
+  direct loads and reloads open that step, browser back/forward restores the
+  previous step, and admin plan editing leaves its admin URL untouched.
 - Adding a room places it on the chosen floor and resets the dropdown.
 - The sticky **You are here** card follows the floor and room in view, its floor
   and room pickers jump to the target, previous/next floor stop at the ends, and
@@ -425,10 +553,21 @@ Run lint, type-check and build before considering a change finished.
 - Admin **Staffing departments**, **HR roles** and **Department staffing**
   create, edit and delete records; rooms expose the default staffing department;
   deleting a department leaves no dangling role ids or room defaults.
-- Reloading restores the saved building; Reset clears it. The two planners keep
-  separate saved plans.
+- Reloading restores the saved building; Reset clears it. Each vertical keeps a
+  separate saved plan.
 - Load example replaces the building after confirmation.
 - Empty states, mobile stacking and dark mode look correct.
+- Route registry tests pass and every new route/action/admin entity has a
+  unique ID, pattern and permission key. Planner steps/tabs/actions carry the
+  vertical-scoped route IDs; do not reuse `planner.healthcare` IDs for hotel or
+  university features.
+- Loading/error boundaries render with accessible `role="status"`/`role="alert"`,
+  digest references and working retry/links. Unknown public URLs show the public
+  404; enabled admin unknown/missing routes show the admin 404 inside
+  `AdminShell`; disabled admin returns the public root 404 without admin chrome.
+- `npm test`, `npm run test:coverage`, `npm run lint`, `npx tsc --noEmit` and
+  `npm run build` pass. After deleting `.next`, run `npx next typegen` (or the
+  build) before `npx tsc --noEmit` so generated route types exist.
 - No hydration warnings and no synchronous random IDs during prerender.
 
 <!-- BEGIN:nextjs-agent-upgrade -->

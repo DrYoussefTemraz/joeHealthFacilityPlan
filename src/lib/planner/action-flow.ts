@@ -103,8 +103,8 @@ export function nextActionNodePosition(
   const x = 32 + column * 224;
   const y = 32 + row * 168;
   return {
-    x: snapToGrid(clamp(x, 0, ACTION_CANVAS_WIDTH - width)),
-    y: snapToGrid(clamp(y, 0, ACTION_CANVAS_HEIGHT - height)),
+    x: clamp(snapToGrid(x), 0, ACTION_CANVAS_WIDTH - width),
+    y: clamp(snapToGrid(y), 0, ACTION_CANVAS_HEIGHT - height),
   };
 }
 
@@ -132,11 +132,15 @@ export function tidyActionFlow(flow: ActionFlow): ActionFlow {
       const row = Math.floor(index / columns);
       return {
         ...node,
-        x: snapToGrid(
-          clamp(32 + column * cellWidth, 0, ACTION_CANVAS_WIDTH - width),
+        x: clamp(
+          snapToGrid(32 + column * cellWidth),
+          0,
+          ACTION_CANVAS_WIDTH - width,
         ),
-        y: snapToGrid(
-          clamp(32 + row * cellHeight, 0, ACTION_CANVAS_HEIGHT - height),
+        y: clamp(
+          snapToGrid(32 + row * cellHeight),
+          0,
+          ACTION_CANVAS_HEIGHT - height,
         ),
       };
     }),

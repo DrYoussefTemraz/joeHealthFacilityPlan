@@ -48,7 +48,11 @@ import { PlannerSaveBar } from "./planner-save-bar";
 import { PlannerStepFooter } from "./planner-step-footer";
 import { PlannerStepIntro } from "./planner-step-intro";
 import { PlannerStepNav } from "./planner-step-nav";
-import { getPlannerStepIndex, getPlannerSteps } from "./planner-steps";
+import {
+  getPlannerStepIndex,
+  getPlannerSteps,
+  type PlannerStepId,
+} from "./planner-steps";
 import { ReviewStep } from "./review-step";
 import { ServiceSchedule } from "./service-schedule";
 import {
@@ -74,6 +78,8 @@ type BuildingPlannerProps = {
   mode?: "planner" | "admin";
   /** Database-saved plan loaded by the server for this browser (or admin). */
   initialPlan?: SavedPlannerPlan | null;
+  /** Step supplied by a section URL such as `/planner/hospitals/staffing`. */
+  initialStep?: PlannerStepId;
 };
 
 export function BuildingPlanner({
@@ -83,6 +89,7 @@ export function BuildingPlanner({
   disclaimer,
   mode = "planner",
   initialPlan = null,
+  initialStep,
 }: BuildingPlannerProps) {
   const { building, hydrated, status, actions } = useBuildingPlan({
     defaultBuildingName,
@@ -206,6 +213,9 @@ export function BuildingPlanner({
     openLayoutForFloor,
     resetSelection,
   } = usePlannerStepNavigation({
+    vertical: catalog.vertical,
+    initialStep,
+    syncUrl: mode === "planner",
     building,
     hydrated,
     sortedFloors,
@@ -528,6 +538,7 @@ export function BuildingPlanner({
   return (
     <div>
       <PlannerProjectHeader
+        vertical={catalog.vertical}
         name={building.name}
         hydrated={hydrated}
         disclaimer={disclaimer}
@@ -537,6 +548,7 @@ export function BuildingPlanner({
         onReset={resetBuilding}
       >
         <PlannerSaveBar
+          vertical={catalog.vertical}
           mode={mode}
           persistence={persistence}
           onComplete={() => void completePlan()}

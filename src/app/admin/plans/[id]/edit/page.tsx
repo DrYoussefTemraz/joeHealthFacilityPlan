@@ -8,6 +8,7 @@ import { AdminBanner } from "@/components/admin/banner";
 import { DeletePlanForm } from "@/components/admin/delete-plan-form";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { BuildingPlanner } from "@/components/planner/building-planner";
+import { AdminPlanDetailSkeleton } from "@/components/loading/route-skeletons";
 import { getAdminPlan, plannerVerticalLabel } from "@/lib/admin/plans";
 import { getPlannerCatalog } from "@/lib/data";
 import { plannerVerticals } from "@/lib/planner-verticals";
@@ -20,7 +21,7 @@ export default function AdminPlanEditPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <Suspense fallback={<EditLoading />}>
+    <Suspense fallback={<AdminPlanDetailSkeleton />}>
       <AdminPlanEditContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -196,15 +197,6 @@ async function AdminPlanEditContent({
           initialPlan={plan}
         />
       </section>
-    </div>
-  );
-}
-
-function EditLoading() {
-  return (
-    <div className="space-y-4">
-      <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-      <div className="h-96 animate-pulse rounded-2xl border border-border bg-card" />
     </div>
   );
 }

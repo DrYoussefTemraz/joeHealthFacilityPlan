@@ -10,6 +10,10 @@ import type {
   StaffingSummary,
 } from "@/lib/planner";
 import { getVerticalFeatures } from "@/lib/planner";
+import {
+  getPlannerSummaryRouteId,
+  type PlannerSummaryTabId,
+} from "@/lib/routes/registry";
 import type {
   AccessibilitySummary,
   DesignRequirementSummary,
@@ -58,16 +62,7 @@ type PlannerSummaryProps = {
   idPrefix?: string;
 };
 
-type SummaryTab =
-  | "capacity"
-  | "costs"
-  | "services"
-  | "hr"
-  | "design"
-  | "ipc"
-  | "specialties"
-  | "accessibility"
-  | "glossary";
+type SummaryTab = PlannerSummaryTabId;
 
 export function PlannerSummary({
   summary,
@@ -88,40 +83,42 @@ export function PlannerSummary({
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
   const features = getVerticalFeatures(vertical);
-  const tabs: Array<{ id: SummaryTab; label: string; icon: IconName }> = [
-    { id: "capacity", label: "Capacity", icon: "gauge" },
-    { id: "costs", label: "Costs", icon: "budget" },
+  type TabDefinition = {
+    id: SummaryTab;
+    routeId: string;
+    label: string;
+    icon: IconName;
+  };
+  const defineTab = (
+    id: SummaryTab,
+    label: string,
+    icon: IconName,
+  ): TabDefinition => ({
+    id,
+    routeId: getPlannerSummaryRouteId(vertical, id),
+    label,
+    icon,
+  });
+  const tabs: TabDefinition[] = [
+    defineTab("capacity", "Capacity", "gauge"),
+    defineTab("costs", "Costs", "budget"),
     ...(serviceSummary
-      ? [{ id: "services" as const, label: "Services", icon: "stethoscope" as const }]
+      ? [defineTab("services", "Services", "stethoscope")]
       : []),
-    ...(staffing
-      ? [{ id: "hr" as const, label: "Staffing", icon: "users" as const }]
-      : []),
+    ...(staffing ? [defineTab("hr", "Staffing", "users")] : []),
     ...(designRequirementSummary
-      ? [{ id: "design" as const, label: "Design", icon: "blueprint" as const }]
+      ? [defineTab("design", "Design", "blueprint")]
       : []),
     ...(infectionControlSummary
-      ? [{ id: "ipc" as const, label: "IPC", icon: "shield" as const }]
+      ? [defineTab("ipc", "IPC", "shield")]
       : []),
     ...(universityCoverage && universityFields && onToggleUniversityProgram
-      ? [
-          {
-            id: "specialties" as const,
-            label: "Specialties & labs",
-            icon: "graduation-cap" as const,
-          },
-        ]
+      ? [defineTab("specialties", "Specialties & labs", "graduation-cap")]
       : []),
     ...(accessibilitySummary
-      ? [
-          {
-            id: "accessibility" as const,
-            label: "Accessibility",
-            icon: "accessibility" as const,
-          },
-        ]
+      ? [defineTab("accessibility", "Accessibility", "accessibility")]
       : []),
-    { id: "glossary", label: "Glossary", icon: "book-open" },
+    defineTab("glossary", "Glossary", "book-open"),
   ];
   const selectedTab = tabs.some((tab) => tab.id === activeTab)
     ? activeTab
@@ -141,6 +138,7 @@ export function PlannerSummary({
               key={tab.id}
               type="button"
               role="tab"
+              data-route-id={tab.routeId}
               aria-selected={selected}
               aria-controls={`${idPrefix}-panel-${tab.id}`}
               id={`${idPrefix}-tab-${tab.id}`}
