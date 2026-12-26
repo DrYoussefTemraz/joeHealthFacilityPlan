@@ -32,7 +32,7 @@ export function PlannerProjectHeader({
   children,
 }: PlannerProjectHeaderProps) {
   return (
-    <div className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div className="mt-8 rounded-2xl border border-t-2 border-border border-t-brand bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <label className="min-w-0 flex-1">
           <span className="text-xs font-medium text-muted-foreground">

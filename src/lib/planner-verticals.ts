@@ -19,6 +19,13 @@ export interface PlannerActionPlanContent {
   printSubtitle: string;
 }
 
+export interface PlannerThemeContent {
+  /** Short label shown inside the planner switcher. */
+  switcherLabel: string;
+  /** Brand accent used in exported PDF reports; mirrors the UI palette. */
+  pdfAccent: string;
+}
+
 export interface PlannerVerticalContent {
   vertical: PlannerVertical;
   href: string;
@@ -34,6 +41,7 @@ export interface PlannerVerticalContent {
   infectionControlDisclaimer: string;
   /** Wording shown beside the iHFG room design requirements. */
   designRequirementDisclaimer: string;
+  theme: PlannerThemeContent;
   actionPlan: PlannerActionPlanContent;
 }
 
@@ -50,7 +58,7 @@ export const plannerVerticals: Record<
     vertical: "healthcare",
     href: "/planner/hospitals",
     label: "Hospital planner",
-    eyebrow: "Interactive planning tool",
+    eyebrow: "Hospital planning",
     title: "Build a virtual hospital",
     description:
       "Add rooms floor by floor, equip each one with the devices, equipment and furniture it needs, and assign the clinical and support services delivered there. The building, totals, service schedule and bill of materials update as you go.",
@@ -79,6 +87,10 @@ export const plannerVerticals: Record<
       "Preliminary planning prompts only, not clinical, commissioning or regulatory approval. Each measure shows its confidence and last-verified date; confirm it against current national guidance and the facility's local infection-control policy before design or procurement.",
     designRequirementDisclaimer:
       "iHFG-derived planning prompts, not a room data sheet, design approval or procurement specification. Critical means the source provision is Mandatory; Priority 1 and 2 map to Recommended and Optional. Confirm every line against the project Schedule of Accommodation, the current iHFG edition and local authority requirements.",
+    theme: {
+      switcherLabel: "Hospitals",
+      pdfAccent: "#0f6b65",
+    },
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",
@@ -92,7 +104,7 @@ export const plannerVerticals: Record<
     vertical: "hospitality",
     href: "/planner/hotels",
     label: "Hotel planner",
-    eyebrow: "Interactive planning tool",
+    eyebrow: "Hospitality planning",
     title: "Build a virtual hotel",
     description:
       "Add guest rooms and back-of-house spaces floor by floor, then equip each one with the devices, equipment, guest furniture, public furniture and machines it needs. The property, totals and bill of materials update as you go.",
@@ -121,6 +133,10 @@ export const plannerVerticals: Record<
       "Infection prevention and control measures are not modelled for the hotel planner.",
     designRequirementDisclaimer:
       "iHFG room design requirements are not modelled for the hotel planner.",
+    theme: {
+      switcherLabel: "Hotels",
+      pdfAccent: "#8a4a2b",
+    },
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",
@@ -134,7 +150,7 @@ export const plannerVerticals: Record<
     vertical: "universities",
     href: "/planner/universities",
     label: "University planner",
-    eyebrow: "Interactive planning tool",
+    eyebrow: "Campus planning",
     title: "Build a virtual university",
     description:
       "Add teaching halls, classrooms, libraries, student services and medical, computing and business labs floor by floor. Equip each space, tick the programmes you offer to check lab coverage, and track student seats, bathrooms, accessibility and estimated asset cost as the campus grows.",
@@ -163,6 +179,10 @@ export const plannerVerticals: Record<
       "Infection prevention and control measures are not modelled for the university planner.",
     designRequirementDisclaimer:
       "iHFG room design requirements are not modelled for the university planner.",
+    theme: {
+      switcherLabel: "Universities",
+      pdfAccent: "#4338ca",
+    },
     actionPlan: {
       eyebrow: "Customer deliverable",
       title: "Plan of action",

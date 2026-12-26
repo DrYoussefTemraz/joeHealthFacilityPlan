@@ -15,8 +15,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The planner catalogs are prerendered from a remote Neon database. On a
+  // cold compute or a slow link, the default 54-second `use cache` fill
+  // timeout rejects a legitimate hospital-catalog load before Prisma can
+  // finish. Give cache fills a bounded longer window without removing the
+  // timeout entirely (build prerenders are clamped to 90% of the static page
+  // generation timeout).
+  staticPageGenerationTimeout: 600,
   experimental: {
     agentUpgrade: "security",
+    useCacheTimeout: 600,
   },
   cacheComponents: true,
   partialPrefetching: true,

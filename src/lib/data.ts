@@ -58,8 +58,39 @@ type BedClassRecord = Prisma.BedClassGetPayload<Record<string, never>>;
 type RoomRecord = Prisma.RoomTemplateGetPayload<{
   include: { recommendedSetup: true };
 }>;
+const serviceTemplateSelect = {
+  id: true,
+  name: true,
+  category: true,
+  serviceFamily: true,
+  specialtyCode: true,
+  subspecialty: true,
+  departmentCode: true,
+  departmentType: true,
+  serviceSetting: true,
+  unit: true,
+  description: true,
+  durationMinutes: true,
+  prepInstructions: true,
+  planningUnit: true,
+  staffRoles: true,
+  equipmentGroup: true,
+  isClinical: true,
+  isBillable: true,
+  priceStatus: true,
+  chargeCode: true,
+  chargeAmountEgp: true,
+  chargeCurrency: true,
+  isRoomBased: true,
+  roomCategories: true,
+  roomTemplateIds: true,
+  arabicName: true,
+  synonyms: true,
+  dataQuality: true,
+} satisfies Prisma.ServiceTemplateSelect;
+
 type ServiceTemplateRecord = Prisma.ServiceTemplateGetPayload<{
-  include: { specialty: true; department: true };
+  select: typeof serviceTemplateSelect;
 }>;
 type ServiceSpecialtyRecord = Prisma.ServiceSpecialtyGetPayload<
   Record<string, never>
@@ -80,10 +111,30 @@ type InfectionControlRecord = Prisma.InfectionControlMeasureGetPayload<{
   include: { sources: true };
 }>;
 type InfectionControlSourceRecord = InfectionControlRecord["sources"][number];
-type DesignRequirementRecord = Prisma.DesignRequirementGetPayload<{
-  include: { sources: true };
-}>;
-type DesignRequirementSourceRecord = DesignRequirementRecord["sources"][number];
+type DesignRequirementRecord = Prisma.DesignRequirementGetPayload<
+  Record<string, never>
+>;
+const designRequirementSourceLinkSelect = {
+  requirementId: true,
+  sourceId: true,
+  role: true,
+  sectionOrQuote: true,
+  verificationNote: true,
+  verifiedOn: true,
+} satisfies Prisma.DesignRequirementSourceSelect;
+type DesignRequirementSourceLinkRecord =
+  Prisma.DesignRequirementSourceGetPayload<{
+    select: typeof designRequirementSourceLinkSelect;
+  }>;
+type DesignRequirementSourceMetaRecord = {
+  sourceId: string;
+  sourceTitle: string;
+  publisher: string;
+  year: number;
+  url: string | null;
+  region: string | null;
+  guidanceType: string;
+};
 type StaffingDepartmentRecord = Prisma.StaffingDepartmentGetPayload<
   Record<string, never>
 >;
@@ -402,7 +453,11 @@ function toServiceCategory(
   };
 }
 
-function toServiceTemplate(row: ServiceTemplateRecord): ServiceTemplate {
+function toServiceTemplate(
+  row: ServiceTemplateRecord,
+  specialtyNames: Map<string, string>,
+  departmentNames: Map<string, string>,
+): ServiceTemplate {
   return {
     id: row.id,
     code: row.id,
@@ -410,10 +465,10 @@ function toServiceTemplate(row: ServiceTemplateRecord): ServiceTemplate {
     category: row.category,
     serviceFamily: row.serviceFamily as ServiceFamily,
     specialtyCode: row.specialtyCode,
-    specialty: row.specialty.name,
+    specialty: specialtyNames.get(row.specialtyCode) ?? row.specialtyCode,
     subspecialty: row.subspecialty ?? undefined,
     departmentCode: row.departmentCode,
-    department: row.department.name,
+    department: departmentNames.get(row.departmentCode) ?? row.departmentCode,
     departmentType: row.departmentType as ServiceDepartmentType,
     serviceSetting: row.serviceSetting,
     unit: row.unit,
@@ -515,26 +570,57 @@ function toInfectionControlMeasure(
 }
 
 function toDesignRequirementSource(
-  row: DesignRequirementSourceRecord,
+  meta: DesignRequirementSourceMetaRecord,
+  link: DesignRequirementSourceLinkRecord,
 ): DesignRequirementSource {
   return {
-    sourceId: row.sourceId,
-    role: row.role as DesignRequirementSource["role"],
-    sourceTitle: row.sourceTitle,
-    publisher: row.publisher,
-    year: row.year,
-    url: row.url ?? undefined,
-    region: row.region ?? undefined,
+    sourceId: link.sourceId,
+    role: link.role as DesignRequirementSource["role"],
+    sourceTitle: meta.sourceTitle,
+    publisher: meta.publisher,
+    year: meta.year,
+    url: meta.url ?? undefined,
+    region: meta.region ?? undefined,
     guidanceType:
-      row.guidanceType as DesignRequirementSource["guidanceType"],
-    sectionOrQuote: row.sectionOrQuote ?? undefined,
-    verifiedOn: row.verifiedOn.toISOString().slice(0, 10),
-    verificationNote: row.verificationNote ?? undefined,
+      meta.guidanceType as DesignRequirementSource["guidanceType"],
+    sectionOrQuote: link.sectionOrQuote ?? undefined,
+    verifiedOn: link.verifiedOn.toISOString().slice(0, 10),
+    verificationNote: link.verificationNote ?? undefined,
   };
+}
+
+/**
+ * Design requirement sources repeat the same citation metadata (title, URL,
+ * publisher) for every requirement they cite. The catalog fetches that
+ * metadata once per source and only transfers the per-requirement link columns,
+ * which cuts several megabytes from the remote database response.
+ */
+function groupDesignRequirementSources(
+  links: DesignRequirementSourceLinkRecord[],
+  metaBySourceId: Map<string, DesignRequirementSourceMetaRecord>,
+): Map<string, DesignRequirementSource[]> {
+  const grouped = new Map<string, DesignRequirementSource[]>();
+
+  for (const link of links) {
+    const meta = metaBySourceId.get(link.sourceId);
+    if (!meta) {
+      continue;
+    }
+    const source = toDesignRequirementSource(meta, link);
+    const existing = grouped.get(link.requirementId);
+    if (existing) {
+      existing.push(source);
+    } else {
+      grouped.set(link.requirementId, [source]);
+    }
+  }
+
+  return grouped;
 }
 
 function toDesignRequirement(
   row: DesignRequirementRecord,
+  sources: DesignRequirementSource[],
 ): DesignRequirement {
   return {
     requirementId: row.requirementId,
@@ -559,7 +645,7 @@ function toDesignRequirement(
     lastVerifiedAt: row.lastVerifiedAt.toISOString().slice(0, 10),
     primarySourceId: row.primarySourceId,
     sortOrder: row.sortOrder,
-    sources: row.sources.map(toDesignRequirementSource),
+    sources,
   };
 }
 
@@ -657,38 +743,42 @@ export async function getPlannerCatalog(
   const isHealthcare = vertical === "healthcare";
   const isUniversities = vertical === "universities";
 
-  const [
-    assetRows,
-    bedClassRows,
-    roomRows,
-    presetRows,
-    serviceRows,
-    specialtyRows,
-    departmentRows,
-    serviceCategoryRows,
-    staffingDepartmentRows,
-    staffRoleRows,
-    staffingLineRows,
-    infectionControlRows,
-    designRequirementRows,
-    universityFieldRows,
-    universityProgramRows,
-  ] = await Promise.all([
-    prisma.assetTemplate.findMany({
-      where,
-      orderBy: { sortOrder: "asc" },
-    }),
-    prisma.bedClass.findMany({
-      where,
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    }),
-    prisma.roomTemplate.findMany({
-      where,
-      orderBy: { sortOrder: "asc" },
-      include: {
-        recommendedSetup: { orderBy: { sortOrder: "asc" } },
-      },
-    }),
+  // Run at most four queries at once. Opening every catalog query in a single
+  // wave can exhaust Neon's connection limit and hit Prisma's connect timeout,
+  // especially for the healthcare catalog which has the most tables.
+  const [assetRows, bedClassRows, roomRows, designSourceMetaRows] =
+    await Promise.all([
+      prisma.assetTemplate.findMany({
+        where,
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.bedClass.findMany({
+        where,
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      }),
+      prisma.roomTemplate.findMany({
+        where,
+        orderBy: { sortOrder: "asc" },
+        include: {
+          recommendedSetup: { orderBy: { sortOrder: "asc" } },
+        },
+      }),
+      isHealthcare
+        ? prisma.designRequirementSource.groupBy({
+            by: [
+              "sourceId",
+              "sourceTitle",
+              "publisher",
+              "year",
+              "url",
+              "region",
+              "guidanceType",
+            ],
+          })
+        : Promise.resolve([] as DesignRequirementSourceMetaRecord[]),
+    ]);
+
+  const [presetRows, staffingDepartmentRows, staffRoleRows] = await Promise.all([
     prisma.buildingPreset.findMany({
       where,
       orderBy: { sortOrder: "asc" },
@@ -700,28 +790,6 @@ export async function getPlannerCatalog(
         },
       },
     }),
-    isHealthcare
-      ? prisma.serviceTemplate.findMany({
-          where: { vertical, isActive: true },
-          orderBy: [{ departmentCode: "asc" }, { sortOrder: "asc" }],
-          include: { specialty: true, department: true },
-        })
-      : Promise.resolve([] as ServiceTemplateRecord[]),
-    isHealthcare
-      ? prisma.serviceSpecialty.findMany({
-          orderBy: { sortOrder: "asc" },
-        })
-      : Promise.resolve([] as ServiceSpecialtyRecord[]),
-    isHealthcare
-      ? prisma.serviceDepartment.findMany({
-          orderBy: { sortOrder: "asc" },
-        })
-      : Promise.resolve([] as ServiceDepartmentRecord[]),
-    isHealthcare
-      ? prisma.serviceCategoryDef.findMany({
-          orderBy: { sortOrder: "asc" },
-        })
-      : Promise.resolve([] as ServiceCategoryRecord[]),
     prisma.staffingDepartment.findMany({
       where,
       orderBy: { sortOrder: "asc" },
@@ -730,6 +798,14 @@ export async function getPlannerCatalog(
       where,
       orderBy: { sortOrder: "asc" },
     }),
+  ]);
+
+  const [
+    staffingLineRows,
+    infectionControlRows,
+    designRequirementRows,
+    designSourceLinkRows,
+  ] = await Promise.all([
     prisma.staffingLine.findMany({
       where,
       orderBy: [{ departmentId: "asc" }, { sortOrder: "asc" }],
@@ -749,24 +825,77 @@ export async function getPlannerCatalog(
       ? prisma.designRequirement.findMany({
           where,
           orderBy: [{ scope: "asc" }, { sortOrder: "asc" }],
-          include: {
-            sources: {
-              orderBy: [{ role: "asc" }, { sourceId: "asc" }],
-            },
-          },
         })
       : Promise.resolve([] as DesignRequirementRecord[]),
-    isUniversities
-      ? prisma.universityField.findMany({
-          orderBy: { sortOrder: "asc" },
+    isHealthcare
+      ? prisma.designRequirementSource.findMany({
+          where: { requirement: { vertical } },
+          select: designRequirementSourceLinkSelect,
+          orderBy: [
+            { requirementId: "asc" },
+            { role: "asc" },
+            { sourceId: "asc" },
+          ],
         })
-      : Promise.resolve([] as UniversityFieldRecord[]),
-    isUniversities
-      ? prisma.universityProgram.findMany({
-          orderBy: { sortOrder: "asc" },
-        })
-      : Promise.resolve([] as UniversityProgramRecord[]),
+      : Promise.resolve([] as DesignRequirementSourceLinkRecord[]),
   ]);
+
+  const [
+    serviceRows,
+    specialtyRows,
+    departmentRows,
+    serviceCategoryRows,
+  ] = isHealthcare
+    ? await Promise.all([
+        prisma.serviceTemplate.findMany({
+          where: { vertical, isActive: true },
+          select: serviceTemplateSelect,
+          orderBy: [{ departmentCode: "asc" }, { sortOrder: "asc" }],
+        }),
+        prisma.serviceSpecialty.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
+        prisma.serviceDepartment.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
+        prisma.serviceCategoryDef.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
+      ])
+    : [
+        [] as ServiceTemplateRecord[],
+        [] as ServiceSpecialtyRecord[],
+        [] as ServiceDepartmentRecord[],
+        [] as ServiceCategoryRecord[],
+      ];
+
+  const [universityFieldRows, universityProgramRows] = isUniversities
+    ? await Promise.all([
+        prisma.universityField.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
+        prisma.universityProgram.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
+      ])
+    : [
+        [] as UniversityFieldRecord[],
+        [] as UniversityProgramRecord[],
+      ];
+
+  const specialtyNames = new Map(
+    specialtyRows.map((row) => [row.code, row.name]),
+  );
+  const departmentNames = new Map(
+    departmentRows.map((row) => [row.code, row.name]),
+  );
+  const designSourceMetaBySourceId = new Map(
+    designSourceMetaRows.map((row) => [row.sourceId, row]),
+  );
+  const designSourcesByRequirementId = groupDesignRequirementSources(
+    designSourceLinkRows,
+    designSourceMetaBySourceId,
+  );
 
   return {
     vertical,
@@ -774,7 +903,9 @@ export async function getPlannerCatalog(
     bedClasses: bedClassRows.map(toBedClass),
     roomTemplates: roomRows.map(toRoom),
     buildingPresets: presetRows.map(toPreset),
-    serviceTemplates: serviceRows.map(toServiceTemplate),
+    serviceTemplates: serviceRows.map((row) =>
+      toServiceTemplate(row, specialtyNames, departmentNames),
+    ),
     serviceSpecialties: specialtyRows.map(toServiceSpecialty),
     serviceDepartments: departmentRows.map(toServiceDepartment),
     serviceCategories: serviceCategoryRows.map(toServiceCategory),
@@ -784,7 +915,12 @@ export async function getPlannerCatalog(
     infectionControlMeasures: infectionControlRows.map(
       toInfectionControlMeasure,
     ),
-    designRequirements: designRequirementRows.map(toDesignRequirement),
+    designRequirements: designRequirementRows.map((row) =>
+      toDesignRequirement(
+        row,
+        designSourcesByRequirementId.get(row.requirementId) ?? [],
+      ),
+    ),
     universityFields: universityFieldRows.map(toUniversityField),
     universityPrograms: universityProgramRows.map(toUniversityProgram),
   };

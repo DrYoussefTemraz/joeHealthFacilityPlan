@@ -50,6 +50,159 @@
   --crit-soft: #2e1414;
 }
 
+/*
+ * Planner vertical themes. Scoped token overrides let the shared planner
+ * components adopt each vertical's palette without per-component colour logic.
+ * Status colours stay global so warnings and critical states mean the same
+ * thing in every planner.
+ */
+[data-planner-vertical="healthcare"] {
+  --background: #f4f9f8;
+  --foreground: #0f1f2a;
+  --muted: #e9f3f1;
+  --muted-foreground: #4b5f6b;
+  --card: #ffffff;
+  --border: #d3e3e0;
+  --input: #6f858d;
+  --brand: #0f6b65;
+  --brand-foreground: #ffffff;
+  --brand-soft: #dff2ef;
+}
+
+[data-planner-vertical="hospitality"] {
+  --background: #fbf7f2;
+  --foreground: #2b1e16;
+  --muted: #f5ede4;
+  --muted-foreground: #6c584b;
+  --card: #fffdfa;
+  --border: #e7dacd;
+  --input: #8c7768;
+  --brand: #8a4a2b;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f8ebe1;
+}
+
+[data-planner-vertical="universities"] {
+  --background: #f6f6fc;
+  --foreground: #17182f;
+  --muted: #eeeef8;
+  --muted-foreground: #5c5d7a;
+  --card: #ffffff;
+  --border: #dcdcee;
+  --input: #7a7b9b;
+  --brand: #4338ca;
+  --brand-foreground: #ffffff;
+  --brand-soft: #e9e8fb;
+}
+
+[data-theme="dark"] [data-planner-vertical="healthcare"] {
+  --background: #08161b;
+  --foreground: #e6f0f1;
+  --muted: #0f2228;
+  --muted-foreground: #9eb7bc;
+  --card: #0c1c21;
+  --border: #1e353d;
+  --input: #6f8a92;
+  --brand: #5eead4;
+  --brand-foreground: #042f2e;
+  --brand-soft: #0c2e2c;
+}
+
+[data-theme="dark"] [data-planner-vertical="hospitality"] {
+  --background: #15100c;
+  --foreground: #f2e9df;
+  --muted: #211811;
+  --muted-foreground: #c0ad9d;
+  --card: #1c1510;
+  --border: #38291f;
+  --input: #8c7667;
+  --brand: #f0b685;
+  --brand-foreground: #35190b;
+  --brand-soft: #332116;
+}
+
+[data-theme="dark"] [data-planner-vertical="universities"] {
+  --background: #0b0c18;
+  --foreground: #e8e8f5;
+  --muted: #14152a;
+  --muted-foreground: #a7a8c4;
+  --card: #111225;
+  --border: #292b49;
+  --input: #7a7d9f;
+  --brand: #a5b4fc;
+  --brand-foreground: #1e1b4b;
+  --brand-soft: #1e1d3d;
+}
+
+/* Tab accents stay tied to each vertical even while another one is active. */
+.planner-switcher-link {
+  --planner-tab-accent: var(--brand);
+  --planner-tab-soft: var(--brand-soft);
+  color: var(--muted-foreground);
+}
+
+.planner-switcher-link[data-planner-tab="healthcare"] {
+  --planner-tab-accent: #0f6b65;
+  --planner-tab-soft: #dff2ef;
+}
+
+.planner-switcher-link[data-planner-tab="hospitality"] {
+  --planner-tab-accent: #8a4a2b;
+  --planner-tab-soft: #f8ebe1;
+}
+
+.planner-switcher-link[data-planner-tab="universities"] {
+  --planner-tab-accent: #4338ca;
+  --planner-tab-soft: #e9e8fb;
+}
+
+[data-theme="dark"] .planner-switcher-link[data-planner-tab="healthcare"] {
+  --planner-tab-accent: #5eead4;
+  --planner-tab-soft: #0c2e2c;
+}
+
+[data-theme="dark"] .planner-switcher-link[data-planner-tab="hospitality"] {
+  --planner-tab-accent: #f0b685;
+  --planner-tab-soft: #332116;
+}
+
+[data-theme="dark"] .planner-switcher-link[data-planner-tab="universities"] {
+  --planner-tab-accent: #a5b4fc;
+  --planner-tab-soft: #1e1d3d;
+}
+
+.planner-switcher-link:not([aria-current="page"]):hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.planner-switcher-link[aria-current="page"] {
+  background-color: var(--planner-tab-soft);
+  color: var(--planner-tab-accent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--planner-tab-accent) 28%, transparent);
+}
+
+.planner-switcher-link:focus-visible {
+  outline: 2px solid var(--planner-tab-accent);
+  outline-offset: 2px;
+}
+
+.planner-masthead {
+  background:
+    radial-gradient(
+      120% 120% at 100% 0%,
+      color-mix(in srgb, var(--brand) 16%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--brand-soft) 72%, var(--card)) 0%,
+      var(--card) 64%
+    );
+  border-color: color-mix(in srgb, var(--brand) 22%, var(--border));
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

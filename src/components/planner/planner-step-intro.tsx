@@ -33,7 +33,7 @@ export function PlannerStepIntro({
       <div className="flex min-w-0 items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground shadow-sm ring-1 ring-brand/20"
         >
           <Icon
             name={getPlannerStepIcon(step.id, vertical)}

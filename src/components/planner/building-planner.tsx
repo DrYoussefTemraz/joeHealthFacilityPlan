@@ -536,7 +536,7 @@ export function BuildingPlanner({
   );
 
   return (
-    <div>
+    <div data-planner-vertical={catalog.vertical}>
       <PlannerProjectHeader
         vertical={catalog.vertical}
         name={building.name}

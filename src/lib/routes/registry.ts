@@ -431,6 +431,21 @@ export function getPlannerRouteHref(vertical: PlannerVertical | string): string 
   return getRouteHref(getPlannerRouteId(vertical));
 }
 
+/** Resolves a planner parent route id back to its vertical, for nav theming. */
+export function getPlannerVerticalForRouteId(
+  routeId: string | null | undefined,
+): PlannerVertical | null {
+  if (!routeId) {
+    return null;
+  }
+  for (const vertical of PLANNER_VERTICAL_ORDER) {
+    if (PLANNER_ROUTE_IDS[vertical] === routeId) {
+      return vertical;
+    }
+  }
+  return null;
+}
+
 export function getPlannerStepRouteId(
   vertical: PlannerVertical | string,
   step: PlannerStepRouteId,

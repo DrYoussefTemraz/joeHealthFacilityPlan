@@ -19,7 +19,7 @@ export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
   return (
     <nav
       aria-label="Planner type"
-      className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1 text-sm font-medium"
+      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1 text-xs font-semibold shadow-sm backdrop-blur sm:rounded-full sm:text-sm"
     >
       {PLANNER_VERTICAL_ORDER.map((vertical) => {
         const option = plannerVerticals[vertical];
@@ -30,18 +30,16 @@ export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
           <Link
             key={routeId}
             href={getPlannerRouteHref(vertical)}
+            data-planner-tab={vertical}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-              active
-                ? "bg-brand-soft text-brand ring-1 ring-brand/20"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
+            title={option.label}
+            className="planner-switcher-link inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors"
           >
             <Icon
               name={plannerVerticalIcons[vertical]}
               className="size-3.5 shrink-0"
             />
-            {option.label}
+            {option.theme.switcherLabel}
           </Link>
         );
       })}

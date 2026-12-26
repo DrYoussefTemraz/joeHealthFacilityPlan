@@ -18,6 +18,7 @@ import {
   getPlannerStepHref,
   getPlannerStepRouteId,
   getPlannerSummaryRouteId,
+  getPlannerVerticalForRouteId,
   getRouteById,
   getRouteByPattern,
   getRouteHref,
@@ -338,6 +339,16 @@ describe("route lookup and matching", () => {
     );
     expect(getActiveNavRouteId("/facilities/general")).toBe("public.facilities");
     expect(getActiveNavRouteId("/contact")).toBe("public.contact");
+  });
+
+  it("maps active planner route ids back to their vertical for nav theming", () => {
+    for (const vertical of PLANNER_VERTICAL_ORDER) {
+      expect(getPlannerVerticalForRouteId(getPlannerRouteId(vertical))).toBe(
+        vertical,
+      );
+    }
+    expect(getPlannerVerticalForRouteId("public.facilities")).toBeNull();
+    expect(getPlannerVerticalForRouteId(null)).toBeNull();
   });
 });
 

@@ -614,6 +614,12 @@ export function PlanPdfDocument({
 }) {
   const vertical = report.vertical;
   const content = plannerVerticals[vertical];
+  const accent = content.theme.pdfAccent;
+  const accentSectionTitle = [
+    styles.sectionTitle,
+    { color: accent, borderBottomColor: accent },
+  ];
+  const accentStepNumber = [styles.stepNumber, { color: accent }];
   const summary = report.summary;
   const site = report.site;
   const totalAssetCost = report.billOfMaterials.reduce(
@@ -656,7 +662,7 @@ export function PlanPdfDocument({
       creator="JoeHealthPlan"
     >
       <Page size="A4" style={styles.coverPage}>
-        <Text style={styles.coverBrand}>
+        <Text style={[styles.coverBrand, { color: accent }]}>
           JoeHealthPlan · {verticalLabel(vertical)}
         </Text>
         <Text style={styles.coverTitle}>{en(meta.name)}</Text>
@@ -664,7 +670,7 @@ export function PlanPdfDocument({
           Preliminary facility plan · {verticalStatus(meta)} · revision{" "}
           {meta.revision}
         </Text>
-        <View style={styles.coverRule} />
+        <View style={[styles.coverRule, { backgroundColor: accent }]} />
 
         <View style={styles.metaGrid}>
           <MetaItem label="Planner" value={verticalLabel(vertical)} />
@@ -783,7 +789,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>1. Executive summary</Text>
+          <Text style={accentSectionTitle}>1. Executive summary</Text>
           <Text style={styles.paragraph}>
             {en(meta.name)} is a {verticalNoun(vertical)} plan with{" "}
             {summary.floorCount}{" "}
@@ -888,7 +894,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>2. Site & building limits</Text>
+          <Text style={accentSectionTitle}>2. Site & building limits</Text>
           <DataTablePdf
             columns={[
               { width: 245, children: "Measure" },
@@ -1016,7 +1022,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>3. Floor schedule</Text>
+          <Text style={accentSectionTitle}>3. Floor schedule</Text>
           <DataTablePdf
             columns={[
               { width: 118, children: "Floor" },
@@ -1077,7 +1083,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>
+          <Text style={accentSectionTitle}>
             4. Room schedule ({report.rooms.length})
           </Text>
           <DataTablePdf
@@ -1118,7 +1124,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>
+          <Text style={accentSectionTitle}>
             5. Room detail appendix
           </Text>
           {report.rooms.length === 0 ? (
@@ -1265,7 +1271,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>6. Staffing and HR</Text>
+          <Text style={accentSectionTitle}>6. Staffing and HR</Text>
           <Text style={styles.paragraph}>
             The plan includes {report.staffing.departmentCount} staffing{" "}
             {report.staffing.departmentCount === 1
@@ -1411,7 +1417,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>7. Bill of materials</Text>
+          <Text style={accentSectionTitle}>7. Bill of materials</Text>
           <Text style={styles.paragraph}>
             {report.billOfMaterials.length} item lines ·{" "}
             {summary.assetQuantity} total quantities · preliminary estimated
@@ -1460,7 +1466,7 @@ export function PlanPdfDocument({
 
         {report.serviceSummary && servicesNumber !== null ? (
           <View style={styles.section} minPresenceAhead={140}>
-            <Text style={styles.sectionTitle}>
+            <Text style={accentSectionTitle}>
               {servicesNumber}. Healthcare services
             </Text>
             <Text style={styles.paragraph}>
@@ -1510,7 +1516,7 @@ export function PlanPdfDocument({
 
         {designNumber !== null ? (
           <View style={styles.section} minPresenceAhead={140}>
-            <Text style={styles.sectionTitle}>
+            <Text style={accentSectionTitle}>
               {designNumber}. Design requirements &amp; infection control
             </Text>
             {report.designRequirements ? (
@@ -1615,7 +1621,7 @@ export function PlanPdfDocument({
 
         {report.universityCoverage && universityNumber !== null ? (
           <View style={styles.section} minPresenceAhead={140}>
-            <Text style={styles.sectionTitle}>
+            <Text style={accentSectionTitle}>
               {universityNumber}. University programme coverage
             </Text>
             <Text style={styles.paragraph}>
@@ -1665,7 +1671,7 @@ export function PlanPdfDocument({
         ) : null}
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>
+          <Text style={accentSectionTitle}>
             {accessibilityNumber}. Bathrooms &amp; accessibility
           </Text>
           <View style={styles.metricRow}>
@@ -1715,7 +1721,7 @@ export function PlanPdfDocument({
         </View>
 
         <View style={styles.section} minPresenceAhead={140}>
-          <Text style={styles.sectionTitle}>
+          <Text style={accentSectionTitle}>
             {actionNumber}. Plan of action
           </Text>
           {report.actionFlow.nodes.length === 0 ? (
@@ -1727,7 +1733,7 @@ export function PlanPdfDocument({
               <Text style={styles.subTitle}>Steps and shapes</Text>
               {report.actionFlow.nodes.map((node, index) => (
                 <Text key={node.id} style={styles.listItem}>
-                  <Text style={styles.stepNumber}>{index + 1}. </Text>
+                  <Text style={accentStepNumber}>{index + 1}. </Text>
                   [{en(node.kindLabel)}] {en(node.text)}
                 </Text>
               ))}

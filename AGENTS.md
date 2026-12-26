@@ -54,6 +54,16 @@ Run lint, type-check and build before considering a change finished.
 - Facilities, capital projects and the planner catalog come from Postgres
   (Neon) through Prisma (`src/lib/db.ts`). Capabilities and contact details are
   still static copy.
+- Runtime Prisma queries use `DATABASE_URL_POOLED` when set, falling back to
+  `DATABASE_URL`; `src/lib/database-url.ts` adds `connect_timeout=15`,
+  `pool_timeout=15`, `connection_limit=3` and `pgbouncer=true` on pooler hosts.
+  Migrations and seeds still use the direct `DATABASE_URL` through the Prisma
+  CLI. `getPlannerCatalog()` runs catalog queries in batches of at most four,
+  selects only used service columns and fetches repeated design-requirement
+  source metadata once before joining it back onto requirement links.
+- `next.config.ts` raises `staticPageGenerationTimeout` and
+  `experimental.useCacheTimeout` to 600 seconds so cold remote-Neon catalog
+  fills do not trip the default 54-second `"use cache"` prerender timeout.
 - Pages and components must not import fixtures or Prisma directly. Extend the
   accessors in `src/lib/data.ts` and keep the return types in
   `src/lib/types.ts` stable.
@@ -467,6 +477,16 @@ Run lint, type-check and build before considering a change finished.
 - Use the semantic Tailwind tokens from `src/app/globals.css`: `bg-background`,
   `bg-card`, `bg-muted`, `border-border`, `text-foreground`,
   `text-muted-foreground`, `text-brand`, `bg-brand-soft`, `text-crit`, etc.
+- Planner vertical themes are scoped by `data-planner-vertical` on the planner
+  shell and workspace root, with light/dark token overrides in
+  `src/app/globals.css`. Do not hard-code per-vertical colours in planner
+  components; use the scoped tokens and the `planner-switcher-link` /
+  `planner-masthead` classes. The switcher short labels and PDF accent live in
+  `plannerVerticals[vertical].theme`. The active planner link in `site-nav.tsx`
+  also receives `data-planner-vertical` so its selected pill matches the
+  planner, while the rest of the site chrome stays neutral. A new vertical
+  needs its palette tokens, PDF accent, motif in `planner-motifs.tsx` and theme
+  test coverage.
 - Match the existing visual language: `rounded-2xl` cards, `border-border`,
   compact badges, `text-sm`/`text-xs` helper copy and a single brand accent.
 - Prefer native controls (`select`, `input`, `details`, `button`) for

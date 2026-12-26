@@ -2,8 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { PlannerMotif } from "@/components/planner/planner-motifs";
 import { PlannerStepFooter } from "@/components/planner/planner-step-footer";
 import { PlannerStepNav } from "@/components/planner/planner-step-nav";
+import { PlannerSwitcher } from "@/components/planner/planner-switcher";
 import {
   describeStepStatus,
   formatRemainingSteps,
@@ -11,7 +13,14 @@ import {
   type PlannerStepId,
   type PlannerStepStatus,
 } from "@/components/planner/planner-steps";
-import { getPlannerStepRouteId } from "@/lib/routes/registry";
+import {
+  PLANNER_VERTICAL_ORDER,
+  plannerVerticals,
+} from "@/lib/planner-verticals";
+import {
+  getPlannerRouteHref,
+  getPlannerStepRouteId,
+} from "@/lib/routes/registry";
 import type { PlannerVertical } from "@/lib/types";
 
 function makeStatuses(
@@ -98,6 +107,61 @@ describe("PlannerStepNav", () => {
     expect(stepButtons[2]?.getAttribute("data-route-id")).toBe(
       "planner.universities.step.rooms",
     );
+  });
+});
+
+describe("planner theme identities", () => {
+  it("gives every planner a distinct switcher label, eyebrow and PDF accent", () => {
+    const labels = PLANNER_VERTICAL_ORDER.map(
+      (vertical) => plannerVerticals[vertical].theme.switcherLabel,
+    );
+    const accents = PLANNER_VERTICAL_ORDER.map(
+      (vertical) => plannerVerticals[vertical].theme.pdfAccent,
+    );
+
+    expect(new Set(labels).size).toBe(PLANNER_VERTICAL_ORDER.length);
+    expect(new Set(accents).size).toBe(PLANNER_VERTICAL_ORDER.length);
+    for (const accent of accents) {
+      expect(accent).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    expect(
+      PLANNER_VERTICAL_ORDER.map(
+        (vertical) => plannerVerticals[vertical].eyebrow,
+      ),
+    ).toEqual(["Hospital planning", "Hospitality planning", "Campus planning"]);
+  });
+
+  it("renders a themed switcher with per-vertical tabs and active state", () => {
+    render(<PlannerSwitcher current="hospitality" />);
+
+    const nav = screen.getByRole("navigation", { name: "Planner type" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Hospitals",
+      "Hotels",
+      "Universities",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      PLANNER_VERTICAL_ORDER.map(getPlannerRouteHref),
+    );
+    expect(
+      links.map((link) => link.getAttribute("data-planner-tab")),
+    ).toEqual(PLANNER_VERTICAL_ORDER);
+    expect(links[1]).toHaveAttribute("aria-current", "page");
+    expect(links[0]).not.toHaveAttribute("aria-current");
+    expect(links[2]).not.toHaveAttribute("aria-current");
+  });
+
+  it("renders one decorative motif per planner", () => {
+    for (const vertical of PLANNER_VERTICAL_ORDER) {
+      const { container, unmount } = render(
+        <PlannerMotif vertical={vertical} className="h-auto w-full" />,
+      );
+      const motif = container.querySelector("svg");
+      expect(motif).toHaveAttribute("data-planner-motif", vertical);
+      expect(motif).toHaveAttribute("aria-hidden", "true");
+      unmount();
+    }
   });
 });
 

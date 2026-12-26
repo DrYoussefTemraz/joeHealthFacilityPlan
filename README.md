@@ -70,6 +70,14 @@ actions, so access to the hospital planner never grants a hotel or university
 child feature. `/planner` is registered as `planner.legacy` and redirected in
 `next.config.ts`.
 
+Each planner has its own visual theme scoped to the workspace: clinical teal
+for hospitals, warm terracotta for hotels and academic indigo for universities.
+The palettes are token overrides keyed by `data-planner-vertical` in
+`src/app/globals.css`, so the shared planner components keep working unchanged
+and light/dark mode stays supported. The active planner tab in the site
+navigation also adopts the matching accent; the rest of the site header/footer
+stays neutral. Exported PDF reports use the matching accent colour.
+
 Planner steps are addressable sections under their vertical:
 `/planner/hospitals/site`, `/planner/hospitals/floors`,
 `/planner/hospitals/rooms`, `/planner/hospitals/staffing`,
@@ -134,8 +142,9 @@ src/
       building-planner.tsx        Client boundary: state, localStorage and example loading
       building-reducer.ts         Pure reducer for rooms, floors and placed assets
       planner-shell.tsx           Shared page frame for all three planner verticals
+      planner-motifs.tsx          Decorative inline-SVG motif per planner theme
       planner-section-route.tsx   Server entry for `/planner/<vertical>/<section>` URLs
-      planner-switcher.tsx        Tabs linking the hospital and hotel planners
+      planner-switcher.tsx        Themed tabs linking the three planners
       planner-location-card.tsx   Sticky "You are here" floor and room navigator
       floor-card.tsx              Floor section and grouped add-room dropdown
       room-card.tsx               Room header, item lists and quantity controls
@@ -154,6 +163,7 @@ src/
     types.ts                      Domain types (Facility, Zone, CapitalProject, planner, ...)
     data.ts                       Cached read layer + review-request mutation
     db.ts                         Prisma client singleton
+    database-url.ts               Runtime Neon pooled URL + pool parameters
     review-request.ts             Topic options and shared form state types
     fixtures/
       facilities.ts               Portfolio seed data (not read by pages)
@@ -335,8 +345,11 @@ vertical; do not mix a hospital department into a hotel role.
 ### Local database setup
 
 1. Copy `.env.example` to `.env` and paste the Neon **direct** (non-pooler)
-   connection string into `DATABASE_URL`. Keep the pooled string for the
-   deployed runtime, but migrations and seeds use the direct one. `.env` is
+   connection string into `DATABASE_URL` for migrations and seeds. Paste the
+   **pooled** (pooler) string into `DATABASE_URL_POOLED`; the app's runtime
+   Prisma client prefers it and falls back to `DATABASE_URL`. Runtime queries
+   add `connect_timeout=15`, `pool_timeout=15`, `connection_limit=3` and
+   `pgbouncer=true` on pooler hosts (`src/lib/database-url.ts`). `.env` is
    gitignored; never commit real credentials.
 2. Apply the migrations and seed the reference data:
 
@@ -367,6 +380,10 @@ are only inserted when a vertical has none, so admin edits are preserved.
   rooms and presets come back in the same order as the fixtures.
 - `"use cache"` cannot serialize Prisma records, `BigInt` or `Date`; the
   mappers in `src/lib/data.ts` convert to domain shapes first.
+- `getPlannerCatalog()` runs its queries in small batches instead of one large
+  `Promise.all`, projects only the service columns the planner uses, and merges
+  repeated design-requirement citation metadata from one deduplicated lookup
+  so the hospital catalog stays within Neon's connection and transfer limits.
 
 ## Review requests
 
