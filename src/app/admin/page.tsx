@@ -129,14 +129,6 @@ async function OverviewContent() {
         }
       />
 
-      <AdminBanner variant="warning" title="This dashboard has no login yet">
-        It is open in development and returns 404 in production unless
-        <code className="mx-1 rounded bg-background/60 px-1 py-0.5 text-xs">
-          ADMIN_DASHBOARD_OPEN=true
-        </code>
-        is set. Do not expose it until users and roles exist.
-      </AdminBanner>
-
       <section aria-label="Record counts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => (
           <Link

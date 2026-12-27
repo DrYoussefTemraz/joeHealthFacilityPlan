@@ -31,8 +31,8 @@ export type AppRouteDefinition = {
   permission: string;
   /**
    * True when the route is available without authentication/permission
-   * checks. Permission-scoped areas (planners, admin, APIs) are false; the
-   * no-context access default still allows them until a role policy lands.
+   * checks. Permission-scoped areas (planners, admin, APIs) are false and
+   * deny by default without a permission context (see `src/lib/routes/access.ts`).
    */
   public: boolean;
   /** Canonical route id when this entry is a legacy URL redirect. */
@@ -309,6 +309,115 @@ export const APP_ROUTES: AppRouteDefinition[] = [
     public: true,
   },
 
+  // Authentication and account routes.
+  {
+    id: "public.login",
+    pattern: "/login",
+    kind: "page",
+    permission: "public.login.read",
+    public: true,
+  },
+  {
+    id: "public.signup",
+    pattern: "/signup",
+    kind: "page",
+    permission: "public.signup.read",
+    public: true,
+  },
+  {
+    id: "public.invite",
+    pattern: "/invite/[token]",
+    kind: "page",
+    permission: "public.invite.read",
+    public: true,
+  },
+  {
+    id: "public.auth.signup",
+    pattern: "action:auth/signup",
+    kind: "action",
+    parentId: "public.signup",
+    permission: "public.signup.submit",
+    public: true,
+  },
+  {
+    id: "public.auth.accept-invite",
+    pattern: "action:auth/accept-invite",
+    kind: "action",
+    parentId: "public.invite",
+    permission: "public.invite.accept",
+    public: true,
+  },
+  {
+    id: "api.auth",
+    pattern: "/api/auth/[...nextauth]",
+    kind: "api",
+    permission: "public.auth",
+    public: true,
+  },
+  {
+    id: "public.forgot-password",
+    pattern: "/forgot-password",
+    kind: "page",
+    parentId: "public.login",
+    permission: "public.forgot-password.read",
+    public: true,
+  },
+  {
+    id: "public.auth.forgot-password",
+    pattern: "action:auth/forgot-password",
+    kind: "action",
+    parentId: "public.forgot-password",
+    permission: "public.forgot-password.submit",
+    public: true,
+  },
+  {
+    id: "public.reset-password",
+    pattern: "/reset-password/[token]",
+    kind: "page",
+    parentId: "public.login",
+    permission: "public.reset-password.read",
+    public: true,
+  },
+  {
+    id: "public.auth.reset-password",
+    pattern: "action:auth/reset-password",
+    kind: "action",
+    parentId: "public.reset-password",
+    permission: "public.reset-password.submit",
+    public: true,
+  },
+  {
+    id: "account",
+    pattern: "/account",
+    kind: "page",
+    permission: "account.read",
+    public: false,
+  },
+  {
+    id: "account.change-password",
+    pattern: "action:auth/change-password",
+    kind: "action",
+    parentId: "account",
+    permission: "account.read",
+    public: false,
+  },
+  {
+    id: "account.pending",
+    pattern: "/pending",
+    kind: "page",
+    parentId: "account",
+    permission: "account.read",
+    public: false,
+  },
+  {
+    id: "account.signout",
+    pattern: "action:auth/signout",
+    kind: "action",
+    parentId: "account",
+    permission: "account.read",
+    public: false,
+  },
+
   // Planner verticals, their child steps/tabs/actions and the legacy redirect.
   ...plannerVerticalRoutes(),
   {
@@ -387,6 +496,72 @@ export const APP_ROUTES: AppRouteDefinition[] = [
     public: false,
   },
 
+  // Super-admin user and invitation management.
+  {
+    id: "admin.users",
+    pattern: "/admin/users",
+    kind: "page",
+    parentId: "admin.overview",
+    permission: "admin.users.read",
+    public: false,
+  },
+  {
+    id: "admin.users.update",
+    pattern: "action:admin/users/update",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.update",
+    public: false,
+  },
+  {
+    id: "admin.users.invite",
+    pattern: "action:admin/users/invite",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.invite",
+    public: false,
+  },
+  {
+    id: "admin.users.revoke-invite",
+    pattern: "action:admin/users/revoke-invite",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.invite",
+    public: false,
+  },
+  {
+    id: "admin.users.reset-password",
+    pattern: "action:admin/users/reset-password",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.update",
+    public: false,
+  },
+  {
+    id: "admin.users.reset-request-link",
+    pattern: "action:admin/users/reset-request-link",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.update",
+    public: false,
+  },
+  {
+    id: "admin.users.dismiss-reset-request",
+    pattern: "action:admin/users/dismiss-reset-request",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.update",
+    public: false,
+  },
+  {
+    id: "admin.users.revoke-sessions",
+    pattern: "action:admin/users/revoke-sessions",
+    kind: "action",
+    parentId: "admin.users",
+    permission: "admin.users.update",
+    public: false,
+  },
+
   ...adminEntityRoutes(),
 ];
 
@@ -418,6 +593,39 @@ export function getRouteHref(routeId: string): string {
     throw new Error(`Route "${routeId}" is not a URL route`);
   }
   return route.pattern;
+}
+
+/**
+ * Planner verticals discovered from the route registry's top-level planner
+ * page routes. User-management checkboxes, vertical validation and permission
+ * grants use this list so a newly registered planner becomes grantable without
+ * hard-coding it in auth code or the database schema.
+ */
+export function getPlannerVerticals(): PlannerVertical[] {
+  const verticals: PlannerVertical[] = [];
+
+  for (const route of APP_ROUTES) {
+    if (
+      route.kind !== "page" ||
+      route.parentId ||
+      route.id === PLANNER_LEGACY_ROUTE_ID ||
+      !route.pattern.startsWith("/planner/")
+    ) {
+      continue;
+    }
+
+    const match = /^planner\.([^.]+)\.access$/.exec(route.permission);
+    if (!match) {
+      continue;
+    }
+
+    const vertical = match[1] as PlannerVertical;
+    if (!verticals.includes(vertical)) {
+      verticals.push(vertical);
+    }
+  }
+
+  return verticals;
 }
 
 export function getPlannerRouteId(vertical: PlannerVertical | string): string {

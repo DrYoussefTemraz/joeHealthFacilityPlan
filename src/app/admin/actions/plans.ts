@@ -23,11 +23,11 @@ function text(formData: FormData, key: string): string {
 export async function saveAdminPlanAction(
   input: AdminSavePlanInput,
 ): Promise<PlannerPlanSaveResult> {
-  if (!isAdminDashboardEnabled()) {
+  if (!(await isAdminDashboardEnabled())) {
     return {
       ok: false,
       reason: "error",
-      message: "The admin dashboard is disabled in this environment.",
+      message: "Admin access is required.",
     };
   }
 
@@ -51,7 +51,7 @@ export async function updateAdminPlanMetaFormAction(
     redirect("/admin/plans");
   }
 
-  if (!isAdminDashboardEnabled()) {
+  if (!(await isAdminDashboardEnabled())) {
     redirect("/admin/plans");
   }
 
@@ -87,7 +87,7 @@ export async function deleteAdminPlanAction(formData: FormData): Promise<void> {
     redirect("/admin/plans");
   }
 
-  if (!isAdminDashboardEnabled()) {
+  if (!(await isAdminDashboardEnabled())) {
     redirect("/admin/plans");
   }
 

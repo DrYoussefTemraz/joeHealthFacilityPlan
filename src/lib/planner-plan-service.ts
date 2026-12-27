@@ -90,7 +90,7 @@ function conflictFromRow(
 
 export async function saveOwnedPlan(
   input: SavePlannerPlanInput,
-  options: { complete?: boolean } = {},
+  options: { complete?: boolean; ownerUserId?: string | null } = {},
 ): Promise<PlannerPlanSaveResult> {
   if (!isPlannerVertical(input.vertical)) {
     return { ok: false, reason: "error", message: "Unknown planner type." };
@@ -114,33 +114,35 @@ export async function saveOwnedPlan(
     };
   }
 
-  const token = await readPlanToken();
+  const ownerUserId = options.ownerUserId ?? null;
+  const token = ownerUserId ? null : await readPlanToken();
   const tokenHash = token ? hashPlanToken(token) : null;
   const shouldFork = Boolean(input.fork && input.planId);
   const planId = input.planId ?? null;
+  if (planId && !ownerUserId && !tokenHash) {
+    return {
+      ok: false,
+      reason: "error",
+      message: "Save this plan from the browser that created it.",
+    };
+  }
   const ownerName = cleanOptionalText(input.ownerName, 160);
   const ownerEmail = cleanOptionalText(input.ownerEmail, 254);
 
   try {
     if (planId && !shouldFork) {
-      if (!tokenHash) {
-        return {
-          ok: false,
-          reason: "error",
-          message: "Save this plan from the browser that created it.",
-        };
-      }
-
       const existing = await getPlanRecordById(planId);
-      if (
-        !existing ||
-        existing.editTokenHash !== tokenHash ||
-        existing.vertical !== input.vertical
-      ) {
+      const ownerMatches = ownerUserId
+        ? existing?.ownerUserId === ownerUserId
+        : Boolean(tokenHash && existing?.editTokenHash === tokenHash);
+
+      if (!existing || !ownerMatches || existing.vertical !== input.vertical) {
         return {
           ok: false,
           reason: "error",
-          message: "This plan is no longer available in this browser.",
+          message: ownerUserId
+            ? "This plan is not available in your account."
+            : "This plan is no longer available in this browser.",
         };
       }
 
@@ -168,11 +170,17 @@ export async function saveOwnedPlan(
       };
 
       const updated = await prisma.plannerPlan.updateMany({
-        where: {
-          id: existing.id,
-          editTokenHash: tokenHash,
-          revision: existing.revision,
-        },
+        where: ownerUserId
+          ? {
+              id: existing.id,
+              ownerUserId,
+              revision: existing.revision,
+            }
+          : {
+              id: existing.id,
+              editTokenHash: tokenHash,
+              revision: existing.revision,
+            },
         data,
       });
 
@@ -204,39 +212,35 @@ export async function saveOwnedPlan(
     let sourceOwnerEmail: string | null = null;
 
     if (shouldFork && planId) {
-      if (!tokenHash) {
-        return {
-          ok: false,
-          reason: "error",
-          message: "Save this plan from the browser that created it.",
-        };
-      }
-
       const source = await getPlanRecordById(planId);
-      if (
-        !source ||
-        source.editTokenHash !== tokenHash ||
-        source.vertical !== input.vertical
-      ) {
+      const sourceMatches = ownerUserId
+        ? source?.ownerUserId === ownerUserId
+        : Boolean(tokenHash && source?.editTokenHash === tokenHash);
+
+      if (!source || !sourceMatches || source.vertical !== input.vertical) {
         return {
           ok: false,
           reason: "error",
-          message: "The original plan is no longer available in this browser.",
+          message: ownerUserId
+            ? "The original plan is not available in your account."
+            : "The original plan is no longer available in this browser.",
         };
       }
       sourceOwnerName = source.ownerName;
       sourceOwnerEmail = source.ownerEmail;
     }
 
-    let planToken: string;
-    if (shouldFork) {
-      planToken = createPlanToken();
-      await setPlanCookie(planToken);
-    } else if (token) {
-      planToken = token;
-    } else {
-      planToken = createPlanToken();
-      await setPlanCookie(planToken);
+    let planToken: string | null = null;
+    if (!ownerUserId) {
+      if (shouldFork) {
+        planToken = createPlanToken();
+        await setPlanCookie(planToken);
+      } else if (token) {
+        planToken = token;
+      } else {
+        planToken = createPlanToken();
+        await setPlanCookie(planToken);
+      }
     }
 
     const completed = Boolean(options.complete);
@@ -257,11 +261,12 @@ export async function saveOwnedPlan(
             : shouldFork
               ? sourceOwnerEmail
               : null,
+        ownerUserId,
         data: serializeBuilding(building),
         summary: serializeSummary(summary),
         revision: 1,
         lastEditedBy: "planner",
-        editTokenHash: hashPlanToken(planToken),
+        editTokenHash: planToken ? hashPlanToken(planToken) : null,
         completedAt: completed ? new Date() : null,
       },
     });

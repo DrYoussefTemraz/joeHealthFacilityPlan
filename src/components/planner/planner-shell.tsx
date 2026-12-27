@@ -1,6 +1,17 @@
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+
 import { Icon } from "@/components/icons";
 import { PlannerWorkspaceSkeleton } from "@/components/loading/route-skeletons";
+import {
+  canExplorePlanner,
+  canWritePlannerVertical,
+  type PlannerLocalReason,
+} from "@/lib/auth/roles";
+import { getViewer } from "@/lib/auth/viewer";
 import { plannerVerticals } from "@/lib/planner-verticals";
+import { getSavedPlanForViewer } from "@/lib/planner-plans";
 import type { PlannerCatalog, PlannerVertical } from "@/lib/types";
 
 import { BuildingPlanner } from "./building-planner";
@@ -8,9 +19,6 @@ import { PlannerMotif } from "./planner-motifs";
 import { plannerVerticalIcons } from "./planner-icons";
 import type { PlannerStepId } from "./planner-steps";
 import { PlannerSwitcher } from "./planner-switcher";
-import { Suspense } from "react";
-
-import { getCurrentBrowserSavedPlan } from "@/lib/planner-plans";
 
 type PlannerShellProps = {
   vertical: PlannerVertical;
@@ -28,7 +36,32 @@ async function SavedPlannerWorkspace({
   catalog: PlannerCatalog;
   initialStep?: PlannerStepId;
 }) {
-  const initialPlan = await getCurrentBrowserSavedPlan(vertical);
+  await connection();
+  const viewer = await getViewer();
+
+  if (viewer && !canExplorePlanner(viewer, vertical)) {
+    if (viewer.status === "suspended") {
+      redirect("/pending");
+    }
+    redirect("/account?denied=planner");
+  }
+
+  const canWrite = canWritePlannerVertical(viewer, vertical);
+  const localOnly = !canWrite;
+  const localReason: PlannerLocalReason | undefined = canWrite
+    ? undefined
+    : !viewer
+      ? "guest"
+      : viewer.status === "pending"
+        ? "pending"
+        : viewer.role === "admin"
+          ? "admin"
+          : "unapproved";
+
+  const initialPlan =
+    canWrite && viewer
+      ? await getSavedPlanForViewer(vertical, viewer.id)
+      : null;
 
   return (
     <BuildingPlanner
@@ -39,6 +72,8 @@ async function SavedPlannerWorkspace({
       disclaimer={plannerVerticals[vertical].disclaimer}
       initialPlan={initialPlan}
       initialStep={initialStep}
+      localOnly={localOnly}
+      localReason={localReason}
     />
   );
 }

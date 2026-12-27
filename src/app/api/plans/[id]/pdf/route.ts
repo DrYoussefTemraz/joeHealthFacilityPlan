@@ -1,11 +1,9 @@
-import { cookies } from "next/headers";
-
-import { isAdminDashboardEnabled } from "@/lib/admin/guard";
+import { canWritePlannerVertical } from "@/lib/auth/roles";
+import { getViewer } from "@/lib/auth/viewer";
 import { getPlannerCatalog } from "@/lib/data";
 import {
-  PLANNER_COOKIE_NAME,
   getPlanRecordById,
-  hashPlanToken,
+  isPlannerVertical,
   toPlanMeta,
   toSavedPlan,
 } from "@/lib/planner-plans";
@@ -35,20 +33,25 @@ export async function GET(
 ): Promise<Response> {
   const { id } = await params;
 
+  const viewer = await getViewer();
+  if (!viewer || viewer.status !== "active") {
+    return notFound();
+  }
+
   const row = await getPlanRecordById(id);
   if (!row) {
     return notFound();
   }
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get(PLANNER_COOKIE_NAME)?.value ?? "";
-  const ownerMatches =
-    token.length >= 20 &&
-    row.editTokenHash !== null &&
-    row.editTokenHash === hashPlanToken(token);
-  const adminAllowed = isAdminDashboardEnabled();
+  const vertical = isPlannerVertical(row.vertical) ? row.vertical : null;
+  const isAdmin =
+    viewer.role === "admin" || viewer.role === "super_admin";
+  const ownsPlan =
+    Boolean(vertical) &&
+    row.ownerUserId === viewer.id &&
+    canWritePlannerVertical(viewer, vertical!);
 
-  if (!ownerMatches && !adminAllowed) {
+  if (!isAdmin && !ownsPlan) {
     return notFound();
   }
 

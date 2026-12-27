@@ -1,10 +1,30 @@
+import "server-only";
+
+import { viewerAccessContext, type AuthViewer } from "@/lib/auth/roles";
+import { getViewer } from "@/lib/auth/viewer";
+import { canAccessRoute } from "@/lib/routes/access";
+
 /**
- * The dashboard has no login yet, so production is closed by default. Set
- * ADMIN_DASHBOARD_OPEN=true only when there is a deliberate reason to expose it.
+ * The admin dashboard is protected by authentication now: only active admin
+ * and super-admin accounts can open it or call its Server Actions.
  */
-export function isAdminDashboardEnabled(): boolean {
-  return (
-    process.env.NODE_ENV !== "production" ||
-    process.env.ADMIN_DASHBOARD_OPEN === "true"
+export async function isAdminDashboardEnabled(): Promise<boolean> {
+  const viewer = await getViewer();
+  return Boolean(
+    viewer &&
+      viewer.status === "active" &&
+      canAccessRoute("admin.overview", viewerAccessContext(viewer)),
   );
+}
+
+export async function getAdminViewer(): Promise<AuthViewer | null> {
+  const viewer = await getViewer();
+  if (
+    !viewer ||
+    viewer.status !== "active" ||
+    !canAccessRoute("admin.overview", viewerAccessContext(viewer))
+  ) {
+    return null;
+  }
+  return viewer;
 }

@@ -11,38 +11,68 @@ import { adminEntityIcons, adminGroupIcons } from "./admin-icons";
 import { AdminNav, type AdminNavGroup } from "./admin-nav";
 
 const plansRoute = getRouteById("admin.plans");
+const usersRoute = getRouteById("admin.users");
 
-const navGroups: AdminNavGroup[] = [
-  {
-    group: "Saved plans",
-    icon: "file-text",
-    links: plansRoute
-      ? [
-          {
-            routeId: plansRoute.id,
-            href: plansRoute.pattern,
-            label: "Planner plans",
-            icon: "file-text",
-          },
-        ]
-      : [],
-  },
-  ...adminNavGroups.map((entry) => ({
-    group: entry.group,
-    icon: adminGroupIcons[entry.group],
-    links: entry.entities.map((entity) => {
-      const routeId = getAdminEntityRouteId(entity.key);
-      return {
-        routeId,
-        href: getRouteHref(routeId),
-        label: entity.label,
-        icon: adminEntityIcons[entity.key as keyof typeof adminEntityIcons],
-      };
-    }),
-  })),
-];
+export function buildAdminNavGroups(options: {
+  canManageUsers: boolean;
+}): AdminNavGroup[] {
+  const groups: AdminNavGroup[] = [
+    {
+      group: "Saved plans",
+      icon: "file-text",
+      links: plansRoute
+        ? [
+            {
+              routeId: plansRoute.id,
+              href: plansRoute.pattern,
+              label: "Planner plans",
+              icon: "file-text",
+            },
+          ]
+        : [],
+    },
+    ...adminNavGroups.map((entry) => ({
+      group: entry.group,
+      icon: adminGroupIcons[entry.group],
+      links: entry.entities.map((entity) => {
+        const routeId = getAdminEntityRouteId(entity.key);
+        return {
+          routeId,
+          href: getRouteHref(routeId),
+          label: entity.label,
+          icon: adminEntityIcons[entity.key as keyof typeof adminEntityIcons],
+        };
+      }),
+    })),
+  ];
 
-export function AdminShell({ children }: { children: ReactNode }) {
+  if (options.canManageUsers && usersRoute) {
+    groups.push({
+      group: "Users & access",
+      icon: "users",
+      links: [
+        {
+          routeId: usersRoute.id,
+          href: usersRoute.pattern,
+          label: "Users & invitations",
+          icon: "users",
+        },
+      ],
+    });
+  }
+
+  return groups;
+}
+
+export function AdminShell({
+  children,
+  canManageUsers = false,
+}: {
+  children: ReactNode;
+  canManageUsers?: boolean;
+}) {
+  const navGroups = buildAdminNavGroups({ canManageUsers });
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-10">
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">

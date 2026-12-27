@@ -91,7 +91,7 @@ beforeEach(() => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   });
   mocks.isAdminDashboardEnabled.mockReset();
-  mocks.isAdminDashboardEnabled.mockReturnValue(true);
+  mocks.isAdminDashboardEnabled.mockResolvedValue(true);
   mocks.getAdminEntity.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -106,10 +106,10 @@ describe("saveRecordAction", () => {
   };
 
   it("returns an error when the dashboard is disabled or the entity is unknown", async () => {
-    mocks.isAdminDashboardEnabled.mockReturnValueOnce(false);
+    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
     expect(await saveRecordAction(state(), formData(validForm))).toEqual({
       status: "error",
-      message: "The admin dashboard is disabled in this environment.",
+      message: "Admin access is required.",
     });
 
     mocks.getAdminEntity.mockReturnValueOnce(null);
@@ -340,7 +340,7 @@ describe("deleteRecordAction", () => {
     const entity = makeEntity();
     mocks.getAdminEntity.mockReturnValue(entity);
 
-    mocks.isAdminDashboardEnabled.mockReturnValueOnce(false);
+    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
     await expect(
       deleteRecordAction(formData({ __entity: "rooms", __id: "1" })),
     ).rejects.toThrow(

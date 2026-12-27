@@ -19,6 +19,7 @@ import {
   getPlannerStepRouteId,
   getPlannerSummaryRouteId,
   getPlannerVerticalForRouteId,
+  getPlannerVerticals,
   getRouteById,
   getRouteByPattern,
   getRouteHref,
@@ -167,6 +168,10 @@ describe("route registry invariants", () => {
       .toBe("planner.hospitality.summary.hr");
     expect(getRouteById(getPlannerActionRouteId("universities", "save"))?.permission)
       .toBe("planner.universities.action.save");
+  });
+
+  it("discovers grantable planner verticals from registered planner routes", () => {
+    expect(getPlannerVerticals()).toEqual(PLANNER_VERTICAL_ORDER);
   });
 
   it("rejects unknown planner verticals", () => {

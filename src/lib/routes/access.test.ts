@@ -57,12 +57,21 @@ describe("route access contract", () => {
     expect(canAccessRoute("public.contact", { permissions: [] })).toBe(true);
   });
 
-  it("preserves current open access when no access context is supplied", () => {
-    expect(canAccessRoute("admin.overview")).toBe(true);
-    expect(canAccessRoute("admin.overview", null)).toBe(true);
-    expect(canAccessRoute("admin.overview", {})).toBe(true);
-    expect(canAccessRoute("planner.healthcare")).toBe(true);
+  it("denies protected routes by default when no access context is supplied", () => {
+    expect(canAccessRoute("admin.overview")).toBe(false);
+    expect(canAccessRoute("admin.overview", null)).toBe(false);
+    expect(canAccessRoute("admin.overview", {})).toBe(false);
+    expect(canAccessRoute("planner.healthcare")).toBe(false);
     expect(canAccessRoute(getPlannerStepRouteId("hospitality", "staffing"))).toBe(
+      false,
+    );
+    expect(canAccessRoute("public.home")).toBe(true);
+    expect(canAccessRoute("public.login")).toBe(true);
+    expect(canAccessRoute("public.signup")).toBe(true);
+    expect(canAccessRoute("public.invite")).toBe(true);
+    expect(canAccessRoute("api.auth")).toBe(true);
+    expect(canAccessPermission("admin.plans.read")).toBe(false);
+    expect(canAccessPermission("account.read", { permissions: ["account.read"] })).toBe(
       true,
     );
   });

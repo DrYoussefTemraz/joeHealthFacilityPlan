@@ -21,6 +21,7 @@ import {
   summarizeStaffing,
   summarizeUniversityCoverage,
 } from "@/lib/planner";
+import type { PlannerLocalReason } from "@/lib/auth/roles";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
   BuildingPlan,
@@ -80,6 +81,10 @@ type BuildingPlannerProps = {
   initialPlan?: SavedPlannerPlan | null;
   /** Step supplied by a section URL such as `/planner/hospitals/staffing`. */
   initialStep?: PlannerStepId;
+  /** Guest, pending or unapproved accounts explore and autosave locally only. */
+  localOnly?: boolean;
+  /** Copy variant explaining why the planner is local-only. */
+  localReason?: PlannerLocalReason;
 };
 
 export function BuildingPlanner({
@@ -90,6 +95,8 @@ export function BuildingPlanner({
   mode = "planner",
   initialPlan = null,
   initialStep,
+  localOnly = false,
+  localReason,
 }: BuildingPlannerProps) {
   const { building, hydrated, status, actions } = useBuildingPlan({
     defaultBuildingName,
@@ -102,12 +109,14 @@ export function BuildingPlanner({
     building,
     hydrated,
     applyBuilding: actions.replaceBuilding,
+    localOnly,
+    storageKey,
   });
   const [legacyDraft, setLegacyDraft] = useState<BuildingPlan | null>(null);
   const [legacyBusy, setLegacyBusy] = useState(false);
 
   useEffect(() => {
-    if (mode !== "planner" || initialPlan) {
+    if (mode !== "planner" || initialPlan || localOnly) {
       return;
     }
 
@@ -118,7 +127,7 @@ export function BuildingPlanner({
 
     const timer = window.setTimeout(() => setLegacyDraft(stored), 0);
     return () => window.clearTimeout(timer);
-  }, [initialPlan, mode, storageKey]);
+  }, [initialPlan, localOnly, mode, storageKey]);
   const lookups = useMemo(() => createPlannerLookups(catalog), [catalog]);
   const summary = useMemo(
     () => calculateBuildingSummary(building, catalog),
@@ -379,7 +388,9 @@ export function BuildingPlanner({
     if (
       building.rooms.length > 0 &&
       !window.confirm(
-        "Reset the building? All rooms, items, the plan of action and the saved database copy will be replaced with an empty building.",
+        localOnly
+          ? "Reset the building? All rooms, items, the plan of action and the copy saved in this browser will be replaced with an empty building."
+          : "Reset the building? All rooms, items, the plan of action and the saved copy will be replaced with an empty building.",
       )
     ) {
       return;
@@ -543,6 +554,7 @@ export function BuildingPlanner({
         hydrated={hydrated}
         disclaimer={disclaimer}
         presets={catalog.buildingPresets}
+        localOnly={localOnly}
         onRename={actions.renameBuilding}
         onLoadExample={loadExample}
         onReset={resetBuilding}
@@ -551,11 +563,12 @@ export function BuildingPlanner({
           vertical={catalog.vertical}
           mode={mode}
           persistence={persistence}
+          localReason={localReason}
           onComplete={() => void completePlan()}
         />
       </PlannerProjectHeader>
 
-      {legacyDraft && mode === "planner" && !initialPlan ? (
+      {legacyDraft && mode === "planner" && !initialPlan && !localOnly ? (
         <div
           role="status"
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn"

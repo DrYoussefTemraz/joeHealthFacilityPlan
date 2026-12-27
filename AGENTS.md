@@ -358,12 +358,52 @@ Run lint, type-check and build before considering a change finished.
   `planner.healthcare`; it is implemented in `next.config.ts` `redirects()`.
 - `src/lib/routes/access.ts` provides `canAccessRoute()`,
   `canAccessPermission()`, `requireRouteAccess()`, `requirePermission()` and
-  `filterAccessibleRoutes()`. With no context these preserve today's open
-  access; a supplied permission set supports `*` and dot-segment wildcards
-  such as `planner.healthcare.*` or `admin.entity.rooms.*` without crossing
-  vertical namespaces. Roles/authentication are not built yet: when they are,
-  enforce the same registry IDs in layouts, pages, route handlers and Server
-  Actions, not only in navigation.
+  `filterAccessibleRoutes()`. Protected routes deny by default without a
+  permission context; public routes stay open. A permission set supports `*`
+  and dot-segment wildcards such as `planner.healthcare.*` or
+  `admin.entity.rooms.*` without crossing vertical namespaces. Enforce the same
+  registry IDs in layouts, pages, route handlers and Server Actions, not only
+  in navigation.
+- Authentication uses Auth.js / NextAuth v5 with the Prisma adapter, JWT
+  sessions, email/password credentials and optional Google OAuth. Role, status
+  and vertical grants live in `src/lib/auth/roles.ts`; `getViewer()` hydrates
+  the current database user on every request and treats a `sessionVersion`
+  mismatch as signed out. Never call `auth()`/`getViewer()` inside a
+  `"use cache"` function.
+- Roles: `guest` (public site plus local-only planners), `planner` (local
+  exploration everywhere, server save/PDF only in approved verticals),
+  `reviewer` (no planner/admin access until plan sharing lands), `admin`
+  (admin dashboard plus local-only planner exploration), and `super_admin`
+  (wildcard access). Self-signup creates a `pending` planner with no server
+  access; pending accounts only get `account.read` and guest planner view
+  permissions regardless of assigned role. Super admins manage users,
+  invitations, vertical grants, password-reset links and session invalidation
+  at `/admin/users`; bootstrap the first super admin from the CLI with
+  `npm run auth:bootstrap-super-admin` (never a public setup page).
+- Password recovery uses a no-email queue: `/forgot-password` records a
+  `PasswordResetRequest` only for active accounts (all roles) and returns the
+  same generic response for unknown/pending/suspended emails; repeated
+  submissions are throttled. Super admins review pending requests at
+  `/admin/users`, can create a one-time 24-hour reset link (re-checking that
+  the account is still active) or dismiss it, and copy the link manually.
+  Active signed-in users can also change or set (Google-only) a password on
+  `/account`; the change verifies the current password when present, bumps
+  `sessionVersion`, resolves pending reset tokens/requests and signs the user
+  out. Shared password-policy checks and the live requirement checklist, match
+  indicator and show/hide eye controls live in
+  `src/lib/auth/password-policy.ts`, `src/components/auth/password-field.tsx`
+  and `src/components/auth/new-password-fields.tsx`.
+- `getPlannerVerticals()` discovers grantable planner verticals from the top
+  level planner routes in the registry; user-management checkboxes, invitation
+  validation, viewer filtering and permission grants must use it instead of
+  hard-coding the vertical list.
+- Admin pages and actions require an active admin/super-admin via
+  `requireAdminPage()` / `isAdminDashboardEnabled()`; `requireSuperAdminPage()`
+  guards `/admin/users` and its actions. `src/proxy.ts` only rejects impossible
+  `/admin` path shapes.
+- Planner pages and actions enforce local-only mode for guests, pending users
+  and admins, and per-vertical write access for active planners. Reviewer
+  accounts are redirected away from planners.
 - Header/footer/nav links, planner switcher, step navigation, summary tabs and
   admin navigation derive their hrefs, labels and route IDs from the registry.
   Keep route metadata serialisable (icons are string names). When adding a
@@ -409,13 +449,12 @@ Run lint, type-check and build before considering a change finished.
 - Route files exist for root, `facilities`, `facilities/[slug]`, `contact`,
   `planner` and `admin` loading/error boundaries, plus `app/admin/not-found.tsx`
   for invalid admin entities and missing saved plans. That admin 404 renders
-  inside `AdminShell`; the disabled-dashboard `notFound()` in
-  `src/app/admin/layout.tsx` must still resolve to the public root 404 with no
-  admin chrome. `src/proxy.ts` lets `/admin` requests through to the layout so
-  the public 404 renders (unknown/oversized paths may still get the plain 404).
-  With `cacheComponents`, streamed `notFound()` responses can carry HTTP 200
-  plus `noindex`; verify behaviour in a production build with
-  `ADMIN_DASHBOARD_OPEN` unset and set to `true`.
+  inside `AdminShell`; `src/app/admin/layout.tsx` requires an active
+  admin/super-admin, sending guests to `/login` and other signed-in accounts to
+  `/pending` or `/account`. `src/proxy.ts` only rejects impossible `/admin`
+  path shapes (unknown/oversized paths may get the plain 404). With
+  `cacheComponents`, streamed `notFound()` responses can carry HTTP 200 plus
+  `noindex`; verify behaviour in a production build.
 
 ## Testing
 
@@ -583,8 +622,19 @@ Run lint, type-check and build before considering a change finished.
   university features.
 - Loading/error boundaries render with accessible `role="status"`/`role="alert"`,
   digest references and working retry/links. Unknown public URLs show the public
-  404; enabled admin unknown/missing routes show the admin 404 inside
-  `AdminShell`; disabled admin returns the public root 404 without admin chrome.
+  404; admin unknown/missing routes for an active admin show the admin 404
+  inside `AdminShell`; guests are sent to `/login` and other signed-in accounts
+  are redirected away from the admin area.
+- Auth flows work end to end: signup creates a pending planner, login sets a
+  session, `/pending` shows approval state, `/forgot-password` queues requests
+  for active accounts only with a generic response, active users can change or
+  set a password on `/account` with live policy/match/eye feedback, super-admin
+  invitations and password-reset links/request handling are one-time and
+  copyable, `/admin/users` edits roles, status, vertical grants and session
+  invalidation, and stale JWTs are rejected after role/status/password changes.
+  A guest or pending user can explore all planners local-only without server
+  save/PDF; approved planners can save and export only granted verticals;
+  admins explore planners local-only and manage plans through `/admin`.
 - `npm test`, `npm run test:coverage`, `npm run lint`, `npx tsc --noEmit` and
   `npm run build` pass. After deleting `.next`, run `npx next typegen` (or the
   build) before `npx tsc --noEmit` so generated route types exist.

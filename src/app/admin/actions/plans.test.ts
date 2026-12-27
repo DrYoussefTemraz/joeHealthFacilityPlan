@@ -46,7 +46,7 @@ beforeEach(() => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   });
   mocks.isAdminDashboardEnabled.mockReset();
-  mocks.isAdminDashboardEnabled.mockReturnValue(true);
+  mocks.isAdminDashboardEnabled.mockResolvedValue(true);
   mocks.saveAdminPlan.mockReset();
   mocks.updateAdminPlanMeta.mockReset();
   mocks.deleteAdminPlan.mockReset();
@@ -55,13 +55,13 @@ beforeEach(() => {
 
 describe("saveAdminPlanAction", () => {
   it("rejects disabled dashboards, missing input and missing ids", async () => {
-    mocks.isAdminDashboardEnabled.mockReturnValueOnce(false);
+    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
     expect(
       await saveAdminPlanAction({ id: "plan-1" } as never),
     ).toEqual({
       ok: false,
       reason: "error",
-      message: "The admin dashboard is disabled in this environment.",
+      message: "Admin access is required.",
     });
 
     expect(await saveAdminPlanAction(null as never)).toEqual({
@@ -106,7 +106,7 @@ describe("updateAdminPlanMetaFormAction", () => {
       updateAdminPlanMetaFormAction(formData({ ...validForm, __id: "  " })),
     ).rejects.toThrow("NEXT_REDIRECT:/admin/plans");
 
-    mocks.isAdminDashboardEnabled.mockReturnValueOnce(false);
+    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
     await expect(
       updateAdminPlanMetaFormAction(formData(validForm)),
     ).rejects.toThrow("NEXT_REDIRECT:/admin/plans");
@@ -158,7 +158,7 @@ describe("deleteAdminPlanAction", () => {
       "NEXT_REDIRECT:/admin/plans",
     );
 
-    mocks.isAdminDashboardEnabled.mockReturnValueOnce(false);
+    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
     await expect(
       deleteAdminPlanAction(formData({ __id: "plan-1" })),
     ).rejects.toThrow("NEXT_REDIRECT:/admin/plans");

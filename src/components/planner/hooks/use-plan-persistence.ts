@@ -15,6 +15,11 @@ import type {
   SavedPlannerPlan,
 } from "@/lib/types";
 
+import {
+  readStoredBuilding,
+  writeStoredBuilding,
+} from "../state/building-storage";
+
 export type PlanSaveState =
   | "unsaved"
   | "dirty"
@@ -32,6 +37,10 @@ type UsePlanPersistenceOptions = {
   building: BuildingPlan;
   hydrated: boolean;
   applyBuilding: (building: BuildingPlan) => void;
+  /** Guest or unapproved planner: explore and autosave in localStorage only. */
+  localOnly?: boolean;
+  /** localStorage key used when `localOnly` is true. */
+  storageKey?: string;
 };
 
 function toMeta(plan: SavedPlannerPlan): PlannerPlanMeta {
@@ -58,6 +67,7 @@ function cleanOwnerValue(value: string): string | null {
 }
 
 export type PlanPersistence = {
+  localOnly: boolean;
   meta: PlannerPlanMeta | null;
   saveState: PlanSaveState;
   errorMessage: string | null;
@@ -84,10 +94,14 @@ export function usePlanPersistence({
   building,
   hydrated,
   applyBuilding,
+  localOnly = false,
+  storageKey = "",
 }: UsePlanPersistenceOptions): PlanPersistence {
   const initialBuilding = initialPlan?.building ?? building;
   const lastSavedSerializedRef = useRef(JSON.stringify(initialBuilding));
   const buildingRef = useRef(building);
+  const [localHydrated, setLocalHydrated] = useState(!localOnly);
+  const localHydratedRef = useRef(!localOnly);
 
   const savedOwnerRef = useRef({
     name: cleanOwnerValue(initialPlan?.ownerName ?? ""),
@@ -99,7 +113,7 @@ export function usePlanPersistence({
   );
   const metaRef = useRef<PlannerPlanMeta | null>(meta);
   const [saveState, setSaveState] = useState<PlanSaveState>(
-    initialPlan ? "saved" : "unsaved",
+    localOnly || initialPlan ? "saved" : "unsaved",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [conflict, setConflictState] = useState<PlanConflict | null>(null);
@@ -174,6 +188,21 @@ export function usePlanPersistence({
     clearTimer();
     const currentBuilding = buildingRef.current;
     const serialized = JSON.stringify(currentBuilding);
+
+    if (localOnly) {
+      if (storageKey) {
+        writeStoredBuilding(storageKey, currentBuilding);
+      }
+      lastSavedSerializedRef.current = serialized;
+      savedOwnerRef.current = {
+        name: cleanOwnerValue(ownerNameRef.current),
+        email: cleanOwnerValue(ownerEmailRef.current),
+      };
+      setErrorMessage(null);
+      setSaveState("saved");
+      return true;
+    }
+
     const currentMeta = metaRef.current;
     const submittedOwnerName =
       mode === "planner" ? cleanOwnerValue(ownerNameRef.current) : undefined;
@@ -280,7 +309,30 @@ export function usePlanPersistence({
   });
 
   useEffect(() => {
+    if (!localOnly || localHydratedRef.current) {
+      return;
+    }
+
+    const stored = storageKey ? readStoredBuilding(storageKey) : null;
+    if (stored) {
+      lastSavedSerializedRef.current = JSON.stringify(stored);
+      applyBuilding(stored);
+    } else {
+      lastSavedSerializedRef.current = JSON.stringify(buildingRef.current);
+    }
+    localHydratedRef.current = true;
+    setLocalHydrated(true);
+    setSaveState("saved");
+    // Restore once per mount; later plan changes are autosaved by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!hydrated) {
+      return;
+    }
+
+    if (localOnly && !localHydrated) {
       return;
     }
 
@@ -311,7 +363,7 @@ export function usePlanPersistence({
     // scheduleAutosave and ownerDirty read refs; only the displayed inputs and
     // the building payload should trigger a new autosave.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [building, ownerName, ownerEmail, hydrated]);
+  }, [building, ownerName, ownerEmail, hydrated, localHydrated, localOnly]);
 
   useEffect(() => {
     return () => {
@@ -340,7 +392,7 @@ export function usePlanPersistence({
   }, [hasUnsavedChanges]);
 
   async function completePlan(): Promise<boolean> {
-    if (savingRef.current || conflictRef.current) {
+    if (localOnly || savingRef.current || conflictRef.current) {
       return false;
     }
     return performSaveRef.current("complete");
@@ -382,7 +434,7 @@ export function usePlanPersistence({
   async function saveAsCopy(): Promise<boolean> {
     const latest = conflictRef.current?.latest;
     const currentMeta = metaRef.current;
-    if (!latest || !currentMeta || mode !== "planner") {
+    if (localOnly || !latest || !currentMeta || mode !== "planner") {
       return false;
     }
 
@@ -449,7 +501,12 @@ export function usePlanPersistence({
   }
 
   async function importDraft(draft: BuildingPlan): Promise<boolean> {
-    if (mode !== "planner" || savingRef.current || conflictRef.current) {
+    if (
+      localOnly ||
+      mode !== "planner" ||
+      savingRef.current ||
+      conflictRef.current
+    ) {
       return false;
     }
 
@@ -518,6 +575,7 @@ export function usePlanPersistence({
   const canDownloadPdf = Boolean(meta?.id) && saveState === "saved";
 
   return {
+    localOnly,
     meta,
     saveState,
     errorMessage,

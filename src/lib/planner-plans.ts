@@ -295,6 +295,26 @@ export async function getCurrentBrowserSavedPlan(
   return getSavedPlanForToken(vertical, token);
 }
 
+/** Latest plan owned by a signed-in account for one planner vertical. */
+export async function getSavedPlanForViewer(
+  vertical: PlannerVertical,
+  ownerUserId: string,
+): Promise<SavedPlannerPlan | null> {
+  if (!ownerUserId) {
+    return null;
+  }
+
+  const row = await prisma.plannerPlan.findFirst({
+    where: {
+      vertical,
+      ownerUserId,
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return row ? toSavedPlan(row) : null;
+}
+
 export async function getPlanRecordById(
   id: string,
 ): Promise<PlannerPlanRecord | null> {

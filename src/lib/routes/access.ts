@@ -4,9 +4,9 @@ import {
 } from "./registry";
 
 /**
- * Permission-ready access contract. Real roles and sessions arrive later; the
- * default (no context) keeps today's open behaviour so every existing route
- * continues to work until a permission policy is supplied.
+ * Permission access contract. Protected routes deny by default: callers must
+ * supply the current actor's permission context (see `viewerAccessContext` in
+ * `src/lib/auth/roles.ts`). Public routes remain accessible without a context.
  */
 export type RouteAccessContext = {
   /**
@@ -81,8 +81,8 @@ export function canAccessRoute(
     return true;
   }
   if (!context) {
-    // No role layer yet: preserve current access.
-    return true;
+    // Deny by default when no permission context was supplied.
+    return false;
   }
   if (context.hasPermission) {
     return context.hasPermission(route.permission, route);
@@ -90,8 +90,8 @@ export function canAccessRoute(
   if (context.permissions) {
     return hasPermissionInSet(context.permissions, route.permission);
   }
-  // Context without a permission set also preserves current open behaviour.
-  return true;
+  // A context without a permission set has no grants.
+  return false;
 }
 
 export function canAccessPermission(
@@ -99,7 +99,7 @@ export function canAccessPermission(
   context?: RouteAccessContext | null,
 ): boolean {
   if (!context) {
-    return true;
+    return false;
   }
   if (context.hasPermission) {
     return context.hasPermission(permission, null);
@@ -107,7 +107,7 @@ export function canAccessPermission(
   if (context.permissions) {
     return hasPermissionInSet(context.permissions, permission);
   }
-  return true;
+  return false;
 }
 
 /** Server-side guard for layouts, pages, route handlers and Server Actions. */

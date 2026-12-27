@@ -184,6 +184,27 @@ describe("route registry coverage of app routes", () => {
         updateAdminPlanMetaFormAction: ["admin.plan.update-meta"],
         deleteAdminPlanAction: ["admin.plan.delete"],
       },
+      "src/app/auth/actions.ts": {
+        registerAction: ["public.auth.signup"],
+        acceptInviteAction: ["public.auth.accept-invite"],
+        requestPasswordResetAction: ["public.auth.forgot-password"],
+        resetPasswordAction: ["public.auth.reset-password"],
+        changePasswordAction: ["account.change-password"],
+        signOutAction: ["account.signout"],
+      },
+      "src/app/admin/actions/users.ts": {
+        createInvitationFormAction: ["admin.users.invite"],
+        updateUserAccessFormAction: ["admin.users.update"],
+        revokeInvitationFormAction: ["admin.users.revoke-invite"],
+        createPasswordResetFormAction: ["admin.users.reset-password"],
+        createPasswordResetRequestLinkFormAction: [
+          "admin.users.reset-request-link",
+        ],
+        dismissPasswordResetRequestFormAction: [
+          "admin.users.dismiss-reset-request",
+        ],
+        revokeUserSessionsFormAction: ["admin.users.revoke-sessions"],
+      },
     };
 
     for (const [relativeFile, functions] of Object.entries(expectedByFile)) {

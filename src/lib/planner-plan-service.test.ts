@@ -511,6 +511,77 @@ describe("saveOwnedPlan create and update", () => {
       message: "The plan could not be saved. Please try again.",
     });
   });
+
+  it("scopes signed-in owner saves to ownerUserId without browser cookies", async () => {
+    mocks.plan.create.mockImplementation(async ({ data }) => rowFromCreate(data));
+
+    const created = await saveOwnedPlan(
+      {
+        vertical: "healthcare",
+        building: validBuilding,
+        ownerName: "Signed in",
+      },
+      { ownerUserId: "user-1" },
+    );
+    expect(created.ok).toBe(true);
+    expect(mocks.cookieStore.get).not.toHaveBeenCalled();
+    expect(mocks.cookieStore.set).not.toHaveBeenCalled();
+    expect(mocks.plan.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        ownerUserId: "user-1",
+        editTokenHash: null,
+        ownerName: "Signed in",
+      }),
+    });
+
+    mocks.plan.create.mockClear();
+    mocks.plan.updateMany.mockResolvedValue({ count: 1 });
+    mocks.plan.findUnique.mockResolvedValue(
+      makeRow({ ownerUserId: "user-1", revision: 2 }),
+    );
+    const updated = await saveOwnedPlan(
+      {
+        planId: "plan-1",
+        expectedRevision: 2,
+        vertical: "healthcare",
+        building: validBuilding,
+      },
+      { ownerUserId: "user-1" },
+    );
+    expect(updated.ok).toBe(true);
+    expect(mocks.plan.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "plan-1",
+        ownerUserId: "user-1",
+        revision: 2,
+      },
+      data: expect.objectContaining({
+        name: "Clinic plan",
+        revision: { increment: 1 },
+      }),
+    });
+
+    mocks.plan.updateMany.mockClear();
+    mocks.plan.findUnique.mockResolvedValue(
+      makeRow({ ownerUserId: "someone-else", revision: 2 }),
+    );
+    expect(
+      await saveOwnedPlan(
+        {
+          planId: "plan-1",
+          expectedRevision: 2,
+          vertical: "healthcare",
+          building: validBuilding,
+        },
+        { ownerUserId: "user-1" },
+      ),
+    ).toEqual({
+      ok: false,
+      reason: "error",
+      message: "This plan is not available in your account.",
+    });
+    expect(mocks.plan.updateMany).not.toHaveBeenCalled();
+  });
 });
 
 describe("saveAdminPlan", () => {

@@ -68,10 +68,10 @@ export async function saveRecordAction(
   _previousState: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
-  if (!isAdminDashboardEnabled()) {
+  if (!(await isAdminDashboardEnabled())) {
     return {
       status: "error",
-      message: "The admin dashboard is disabled in this environment.",
+      message: "Admin access is required.",
     };
   }
 
@@ -175,7 +175,7 @@ export async function deleteRecordAction(formData: FormData): Promise<void> {
     redirect("/admin");
   }
 
-  if (!isAdminDashboardEnabled() || !entity.allowRemove || !entity.remove) {
+  if (!(await isAdminDashboardEnabled()) || !entity.allowRemove || !entity.remove) {
     redirect(`/admin/${entity.key}?error=${encodeURIComponent("This record cannot be deleted here.")}`);
   }
 

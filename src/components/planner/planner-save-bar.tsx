@@ -1,9 +1,12 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
 import { Icon } from "@/components/icons";
+import type { PlannerLocalReason } from "@/lib/auth/roles";
 import { getPlannerActionRouteId } from "@/lib/routes/registry";
 import type { PlannerPlanMeta, PlannerVertical } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 import type { PlanPersistence, PlanSaveState } from "./hooks/use-plan-persistence";
 
@@ -11,8 +14,42 @@ type PlannerSaveBarProps = {
   vertical: PlannerVertical;
   mode: "planner" | "admin";
   persistence: PlanPersistence;
+  localReason?: PlannerLocalReason;
   onComplete: () => void;
 };
+
+function localNotice(reason: PlannerLocalReason | undefined): {
+  text: string;
+  href: string;
+  linkLabel: string;
+} {
+  if (reason === "pending") {
+    return {
+      text: "Your account is awaiting approval, so this plan is saved only in this browser. Once a super admin approves this planner, you can save to your account and export PDFs.",
+      href: "/pending",
+      linkLabel: "View approval status",
+    };
+  }
+  if (reason === "unapproved") {
+    return {
+      text: "Your account is not approved for this planner yet, so this plan is saved only in this browser. Ask a super admin for vertical access to save to your account, share or export PDFs.",
+      href: "/account",
+      linkLabel: "View your access",
+    };
+  }
+  if (reason === "admin") {
+    return {
+      text: "Admin accounts explore planners locally. This plan is saved only in this browser; edit saved plans and run the admin workflow from the admin dashboard.",
+      href: "/admin",
+      linkLabel: "Open admin dashboard",
+    };
+  }
+  return {
+    text: "Guest mode: this plan is saved only in this browser. Sign in with an approved planner account to save to the database, share or export PDFs.",
+    href: "/login",
+    linkLabel: "Sign in",
+  };
+}
 
 const stateStyles: Record<
   PlanSaveState,
@@ -85,9 +122,11 @@ export function PlannerSaveBar({
   vertical,
   mode,
   persistence,
+  localReason,
   onComplete,
 }: PlannerSaveBarProps) {
   const {
+    localOnly,
     meta,
     saveState,
     errorMessage,
@@ -106,9 +145,24 @@ export function PlannerSaveBar({
   const state = stateStyles[saveState];
   const isCompleted = meta?.status === "completed";
   const busy = saveState === "saving";
+  const notice = localOnly ? localNotice(localReason) : null;
+  const statusLabel = localOnly
+    ? saveState === "saved"
+      ? "Saved in this browser"
+      : saveState === "saving"
+        ? "Saving locally…"
+        : saveState === "unsaved"
+          ? "Local draft"
+          : state.label
+    : isCompleted && saveState === "saved"
+      ? "Completed"
+      : state.label;
 
   return (
-    <div className="space-y-3" aria-label="Database save status">
+    <div
+      className="space-y-3"
+      aria-label={localOnly ? "Browser save status" : "Database save status"}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -119,29 +173,42 @@ export function PlannerSaveBar({
                 aria-hidden="true"
                 className={`size-1.5 rounded-full ${state.dotClassName}`}
               />
-              {isCompleted && saveState === "saved" ? "Completed" : state.label}
+              {statusLabel}
             </span>
-            {meta ? (
+            {meta && !localOnly ? (
               <span className="text-xs text-muted-foreground">
                 {metaDetail(meta)}
               </span>
             ) : null}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {mode === "admin"
-              ? "Admin override mode: saving updates this plan and records you as the last editor."
-              : "Autosaved to the database for this browser. Add owner details so the planning office can follow up."}
+            {notice ? (
+              <>
+                {notice.text}{" "}
+                <Link
+                  href={notice.href}
+                  className="font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  {notice.linkLabel}
+                </Link>
+                .
+              </>
+            ) : mode === "admin" ? (
+              "Admin override mode: saving updates this plan and records you as the last editor."
+            ) : (
+              "Autosaved to the database for your account. Add owner details so the planning office can follow up."
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {saveState === "error" ? (
+          {!localOnly && saveState === "error" ? (
             <Button variant="secondary" size="sm" onClick={retrySave}>
               Retry save
             </Button>
           ) : null}
 
-          {mode === "planner" && !isCompleted ? (
+          {!localOnly && mode === "planner" && !isCompleted ? (
             <Button
               size="sm"
               data-route-id={getPlannerActionRouteId(vertical, "complete")}
@@ -154,34 +221,36 @@ export function PlannerSaveBar({
             </Button>
           ) : null}
 
-          {canDownloadPdf && pdfHref ? (
-            <a
-              href={pdfHref}
-              download
-              data-route-id={getPlannerActionRouteId(vertical, "export-pdf")}
-              className="inline-flex items-center justify-center rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <Icon name="download" className="mr-1.5 size-4" />
-              Download PDF
-            </a>
-          ) : (
-            <span
-              aria-disabled="true"
-              title={
-                mode === "admin"
-                  ? "The plan is not saved yet."
-                  : "Save your latest changes before downloading the PDF."
-              }
-              className="inline-flex cursor-not-allowed items-center justify-center rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-semibold text-muted-foreground opacity-70"
-            >
-              <Icon name="download" className="mr-1.5 size-4" />
-              Download PDF
-            </span>
-          )}
+          {!localOnly ? (
+            canDownloadPdf && pdfHref ? (
+              <a
+                href={pdfHref}
+                download
+                data-route-id={getPlannerActionRouteId(vertical, "export-pdf")}
+                className="inline-flex items-center justify-center rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <Icon name="download" className="mr-1.5 size-4" />
+                Download PDF
+              </a>
+            ) : (
+              <span
+                aria-disabled="true"
+                title={
+                  mode === "admin"
+                    ? "The plan is not saved yet."
+                    : "Save your latest changes before downloading the PDF."
+                }
+                className="inline-flex cursor-not-allowed items-center justify-center rounded-full border border-border bg-muted/40 px-3 py-1.5 text-xs font-semibold text-muted-foreground opacity-70"
+              >
+                <Icon name="download" className="mr-1.5 size-4" />
+                Download PDF
+              </span>
+            )
+          ) : null}
         </div>
       </div>
 
-      {mode === "planner" ? (
+      {mode === "planner" && !localOnly ? (
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="block">
             <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -211,7 +280,7 @@ export function PlannerSaveBar({
         </div>
       ) : null}
 
-      {errorMessage ? (
+      {!localOnly && errorMessage ? (
         <p
           role="alert"
           className="rounded-xl border border-crit/40 bg-crit-soft px-3 py-2 text-xs text-crit"
@@ -220,7 +289,7 @@ export function PlannerSaveBar({
         </p>
       ) : null}
 
-      {conflict && saveState === "conflict" ? (
+      {!localOnly && conflict && saveState === "conflict" ? (
         <div
           role="alert"
           className="rounded-xl border border-crit/40 bg-crit-soft/70 p-3 text-xs text-crit"
@@ -246,7 +315,7 @@ export function PlannerSaveBar({
         </div>
       ) : null}
 
-      {meta?.adminNotes ? (
+      {meta?.adminNotes && !localOnly ? (
         <div className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">Admin notes: </span>
           {meta.adminNotes}

@@ -408,14 +408,64 @@ npm run db:studio
 Open the `ReviewRequest` model. For production, add an authenticated admin page
 or a notification email instead of exposing the table.
 
+## Authentication and access
+
+Authentication uses Auth.js / NextAuth v5 with the Prisma adapter, JWT sessions,
+email-and-password credentials and optional Google OAuth (`AUTH_GOOGLE_ID` /
+`AUTH_GOOGLE_SECRET`). Every request hydrates the current user, role, status and
+planner vertical grants from Postgres in `getViewer()`, so super-admin changes
+take effect immediately; a `sessionVersion` mismatch invalidates stale tokens.
+
+Account types:
+
+- **Guest**: public pages and local-only exploration of every planner
+  (localStorage autosave). No server save, sharing, PDF export or comments.
+- **Planner**: local exploration everywhere; server save and PDF export only in
+  the verticals granted by a super admin. Self-signup creates a `pending`
+  planner with no vertical grants until approved.
+- **Reviewer / client**: read-only access to shared plans when plan sharing is
+  added; no planner or admin access.
+- **Admin**: admin dashboard content, catalog, facility and plan management.
+- **Super admin**: wildcard access to all current and future planners, user
+  approval, role assignment, vertical grants, invitations, password-reset links
+  and session invalidation.
+
+Bootstrap the first super admin from the CLI (never a public setup page):
+
+```bash
+BOOTSTRAP_SUPER_ADMIN_EMAIL="you@example.com" \
+BOOTSTRAP_SUPER_ADMIN_PASSWORD="a-long-password-123" \
+npm run auth:bootstrap-super-admin
+```
+
+Super admins manage users and invitations at `/admin/users`, where one-time
+invitation links (7 days) and password-reset links (24 hours) are generated for
+manual copying until an email provider is added.
+
+Password recovery and change:
+
+- Active accounts of any role can submit `/forgot-password` (linked from
+  `/login`). Unknown, pending and suspended emails receive the same generic
+  confirmation, no email is enumerated, and repeat submissions are throttled.
+- The request appears in the **Password reset requests** queue at
+  `/admin/users`, visible only to super admins. The super admin can **Create
+  reset link** (re-checking that the account is still active) or **Dismiss**
+  it, then send the one-time 24-hour link manually. Using the link resolves any
+  pending request and invalidates existing sessions.
+- Active signed-in users can change their password from `/account` (or set a
+  first password for a Google-only account after entering their current one
+  when present). The form includes live policy requirements, confirm-password
+  matching and show/hide eye controls; a successful change signs out every
+  session, including the current one.
+
 ## Admin dashboard
 
-`/admin` is a request-time dashboard for reference data and inbox review. It is
-enabled in development and closed in production unless
-`ADMIN_DASHBOARD_OPEN=true`. Invalid entity keys and missing saved plans show
-the admin-scoped 404 (`src/app/admin/not-found.tsx`) inside the admin shell,
-while the disabled production guard renders the public root 404 without admin
-chrome. The **Staffing** group contains three entities:
+`/admin` is a request-time dashboard for reference data and inbox review. It
+requires an active admin or super-admin account; guests are sent to `/login`
+and other signed-in accounts to `/account` or `/pending`. The **Users & access**
+group is shown to super admins only. Invalid entity keys and missing saved plans
+show the admin-scoped 404 (`src/app/admin/not-found.tsx`) inside the admin
+shell. The **Staffing** group contains three entities:
 **Staffing departments**, **HR roles** and **Department staffing**. Rooms also
 gain a **Default staffing department** field. Edits invalidate the matching
 `planner-catalog-<vertical>` tag.
@@ -738,12 +788,13 @@ worth knowing before you add code:
 
 1. Add Server Actions for facilities, zones and projects, and invalidate the
    matching `cacheTag`s after each mutation.
-2. Persist `BuildingPlan` records in Postgres (a `Plan` table keyed by user)
-   instead of leaving them in one browser's localStorage.
-3. Add an authenticated admin view (or a notification email) for review
+2. Add an authenticated admin view (or a notification email) for review
    requests, and keep the list uncached.
-4. Add auth and per-site permissions before exposing write endpoints.
+3. Add plan sharing links, plan-scoped reviewer access and plan-level comments
+   (reviewer accounts exist but currently have no plan access).
+4. Add outbound email delivery for invitations, password resets and review
+   requests so copyable one-time links become automatic emails.
 5. Track history per project (phase transitions, budget revisions) instead of
    the single `progressPct` snapshot.
-6. Add plan versioning and comments for design reviews, plus export to CSV or
-   PDF for the bill of materials.
+6. Add plan versioning, plus export to CSV for the bill of materials (PDF export
+   already exists for server-saved plans).

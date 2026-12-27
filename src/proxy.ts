@@ -8,19 +8,11 @@ function notFound() {
 }
 
 export function proxy(request: NextRequest) {
-  // The dashboard has no login yet. Keep it closed in production unless it is
-  // deliberately opened. Let the admin layout handle the closure so the
-  // public root 404 renders instead of a plain proxy response.
-  if (
-    process.env.NODE_ENV === "production" &&
-    process.env.ADMIN_DASHBOARD_OPEN !== "true"
-  ) {
-    return NextResponse.next();
-  }
-
   const segments = request.nextUrl.pathname.split("/").filter(Boolean);
 
   // The matcher limits this to /admin paths, so segments[0] is "admin".
+  // Authentication and role checks live in src/app/admin/layout.tsx and each
+  // Server Action; this proxy only rejects path shapes that can never exist.
   if (segments.length > 1) {
     if (segments[1] === "plans") {
       // /admin/plans, /admin/plans/[id] and /admin/plans/[id]/edit.

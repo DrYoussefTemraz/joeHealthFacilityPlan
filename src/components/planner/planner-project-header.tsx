@@ -13,6 +13,8 @@ type PlannerProjectHeaderProps = {
   hydrated: boolean;
   disclaimer: string;
   presets: BuildingPreset[];
+  /** Guest/pending/unapproved mode saves only in this browser. */
+  localOnly?: boolean;
   onRename: (name: string) => void;
   onLoadExample: (presetId: string) => void;
   onReset: () => void;
@@ -26,6 +28,7 @@ export function PlannerProjectHeader({
   hydrated,
   disclaimer,
   presets,
+  localOnly = false,
   onRename,
   onLoadExample,
   onReset,
@@ -76,9 +79,13 @@ export function PlannerProjectHeader({
       </div>
 
       <p className="mt-2 text-xs text-muted-foreground">
-        {hydrated
-          ? "Your plan is saved automatically to the database. "
-          : "Loading your saved plan… "}
+        {localOnly
+          ? hydrated
+            ? "Your plan is saved automatically in this browser. "
+            : "Loading your local draft… "
+          : hydrated
+            ? "Your plan is saved automatically to your account. "
+            : "Loading your saved plan… "}
         {disclaimer}
       </p>
 

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminShellSkeleton } from "@/components/loading/route-skeletons";
-import { isAdminDashboardEnabled } from "@/lib/admin/guard";
+import { requireAdminPage } from "@/lib/auth/guards";
+import { isSuperAdmin } from "@/lib/auth/roles";
 
 export const metadata: Metadata = {
   title: "Admin dashboard",
@@ -25,11 +25,13 @@ async function AdminFrame({ children }: { children: ReactNode }) {
   // Admin reads are request-time only; never prerender dashboard data.
   await connection();
 
-  if (!isAdminDashboardEnabled()) {
-    notFound();
-  }
+  const viewer = await requireAdminPage("/admin");
 
-  return <AdminShell>{children}</AdminShell>;
+  return (
+    <AdminShell canManageUsers={isSuperAdmin(viewer)}>
+      {children}
+    </AdminShell>
+  );
 }
 
 export const instant = false;
