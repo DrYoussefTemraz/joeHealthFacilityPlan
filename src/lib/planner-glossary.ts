@@ -228,6 +228,31 @@ export const designRequirementGlossary = {
     definition:
       "Below minimum is a warning against the mapped iHFG minimum or, for an unmapped room, the template target. Within range meets the minimum and does not exceed the template target. Above typical is informational only, not a compliance failure.",
   },
+  gaharEgyCode: {
+    label: "GAHAR-EgyCode room specification",
+    definition:
+      "A healthcare-only reference row from the Egyptian design standards for hospitals and health facilities, Part 1: General Hospitals (2nd edition). Each row records the code match type, minimum area and basis, minimum side, sanitary, utility, furniture, equipment and other requirements, and the code clause and page. It sits beside the iHFG room data sheet and does not replace it.",
+  },
+  egyCodeMatchType: {
+    label: "GAHAR-EgyCode match type",
+    definition:
+      "Direct means the code has a clause for the room. Partial means the closest related clause was used and should be verified before relying on it. Not found means no clause was located in Part 1, so no fields were filled from other standards. New marks a room type proposed by the code that is not yet a planner template.",
+  },
+  egyCodeAreaBasis: {
+    label: "GAHAR-EgyCode area basis",
+    definition:
+      "The code states whether a minimum area applies to the room or scales per bed, patient, newborn or incubator. The planner scales per-bed bases with the room's effective bed count and respects any single-room, two-bed or floor minimum stated in the code. Reference-only bases depend on units the planner does not model, such as staff or sampling points.",
+  },
+  egyCodeAreaStatus: {
+    label: "GAHAR-EgyCode area status",
+    definition:
+      "Below minimum is a warning against the resolved Egyptian code minimum. Meets minimum is at or above it. Reference means the code states a minimum whose basis cannot be checked from the room alone. Not specified means no room-level minimum could be compared. This status is shown beside the iHFG status and does not change the planner's iHFG area of record.",
+  },
+  egyCodeNewRooms: {
+    label: "Code-proposed new rooms",
+    definition:
+      "The 96 room types in the Egyptian code that are not yet templates in the JoeHealthPlan healthcare catalogue. They are listed for planning reference; adding them as usable rooms needs setups, priced assets, staffing and floor rules.",
+  },
 } as const;
 
 export const plannerGlossaryGroups = [

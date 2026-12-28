@@ -8,6 +8,7 @@ export * from "./accessibility";
 export * from "./features";
 export * from "./university";
 export * from "./design-requirements";
+export * from "./egycode";
 export * from "./floor-rules";
 export * from "./infection-control";
 export * from "./non-room";

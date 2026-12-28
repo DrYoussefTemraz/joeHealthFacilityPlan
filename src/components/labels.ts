@@ -10,6 +10,8 @@ import type {
   DesignRequirementPriority,
   DesignRequirementSection,
   DesignRequirementStage,
+  EgyCodeAreaStatus,
+  EgyCodeMatchType,
   FacilityStatus,
   FacilityType,
   FloorKind,
@@ -591,5 +593,39 @@ export const roomAreaStatusVariants: Record<RoomAreaStatus, BadgeVariant> = {
   "below-minimum": "crit",
   "within-range": "good",
   "above-recommended": "neutral",
+};
+
+export const egyCodeMatchTypeLabels: Record<EgyCodeMatchType, string> = {
+  direct: "Direct match",
+  partial: "Partial match",
+  "not-found": "Not found",
+  new: "New code room",
+};
+
+export const egyCodeMatchTypeVariants: Record<
+  EgyCodeMatchType,
+  BadgeVariant
+> = {
+  direct: "good",
+  partial: "warn",
+  "not-found": "neutral",
+  new: "brand",
+};
+
+export const egyCodeAreaStatusLabels: Record<EgyCodeAreaStatus, string> = {
+  "not-specified": "No code minimum",
+  reference: "Reference only",
+  "below-minimum": "Below code minimum",
+  "meets-minimum": "Meets code minimum",
+};
+
+export const egyCodeAreaStatusVariants: Record<
+  EgyCodeAreaStatus,
+  BadgeVariant
+> = {
+  "not-specified": "neutral",
+  reference: "warn",
+  "below-minimum": "crit",
+  "meets-minimum": "good",
 };
 

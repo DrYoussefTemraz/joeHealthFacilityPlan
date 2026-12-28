@@ -546,6 +546,69 @@ model DesignRequirementSource {
   @@index([sourceId])
 }
 
+// ---------------------------------------------------------------------------
+// GAHAR-EgyCode room specifications (healthcare-only reference data)
+// ---------------------------------------------------------------------------
+
+model EgyCodeRoomSpec {
+  id                     String  @id
+  // Matches a RoomTemplate id for the 135 app rooms; null for the 96 new rooms
+  // proposed by the code that are not yet planner templates.
+  roomTemplateId         String?
+  kind                   String
+  category               String
+  nameEn                 String
+  nameAr                 String
+  // "direct" | "partial" | "not-found" | "new"
+  matchType              String
+  codeMinAreaSqm         Float?
+  areaBasis              String?
+  // "room" | "bed" | "other" | "none"
+  areaBasisType          String
+  areaRateSqm            Float?
+  areaFloorSqm           Float?
+  singleRoomMinAreaSqm   Float?
+  doubleRoomMinAreaSqm   Float?
+  codeMinSideM           Float?
+  patientBeds            Int?
+  sanitaryRequirements   String?
+  codeUtilities          String?
+  codeEquipmentFurniture String?
+  codeOtherRequirements  String?
+  codeSpecification      String?
+  codeClause             String?
+  codePage               String?
+  reviewNote             String?
+  sortOrder              Int     @default(0)
+
+  @@index([roomTemplateId])
+  @@index([kind])
+  @@index([category])
+}
+
+model EgyCodeGeneralRule {
+  id          String  @id
+  topic       String
+  appliesTo   String
+  requirement String
+  codeClause  String?
+  codePage    String?
+  sortOrder   Int     @default(0)
+
+  @@index([topic])
+}
+
+model EgyCodeFinish {
+  id              String  @id
+  spaceType       String
+  floorCriteria   String
+  wallCriteria    String
+  ceilingCriteria String
+  codeClause      String?
+  codePage        String?
+  sortOrder       Int     @default(0)
+}
+
 model ReviewRequest {
   id        String   @id @default(cuid())
   name      String

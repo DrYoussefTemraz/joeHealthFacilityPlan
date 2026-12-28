@@ -1,0 +1,23 @@
+id,space_type,floor_criteria,wall_criteria,ceiling_criteria,code_clause,code_page,sort_order
+gahar-finish-1-entrances-and-corridors,Entrances and corridors,"disinfectable, impact resistant",impact resistant,sound insulating,4.4.2-4.4.4,110-112,0
+gahar-finish-2-waiting-areas,Waiting areas,"disinfectable, impact resistant",impact resistant,sound insulating,4.4.2-4.4.4,110-112,1
+gahar-finish-3-patient-rooms,Patient rooms,"disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal, impact resistant",no criterion marked,4.4.2-4.4.4,110-112,2
+gahar-finish-4-ward-isolation-and-protective-rooms,Ward isolation and protective rooms,"disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, impact resistant, seamless","disinfectable, anti-bacterial/fungal, seamless, sound insulating",4.4.2-4.4.4,110-112,3
+gahar-finish-5-icu-and-its-isolation-rooms,ICU and its isolation rooms,"disinfectable, anti-bacterial/fungal, seamless, antistatic dissipative","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless, sound insulating",4.4.2-4.4.4,110-112,4
+gahar-finish-6-x-ray-rooms,X-ray rooms,"disinfectable, anti-bacterial/fungal, antistatic dissipative","disinfectable, radiation proof",no criterion marked,4.4.2-4.4.4,110-112,5
+gahar-finish-7-mri-rooms,MRI rooms,"disinfectable, anti-bacterial/fungal, antistatic dissipative","disinfectable, sound insulating, radiation proof",sound insulating,4.4.2-4.4.4,110-112,6
+gahar-finish-8-operating-theatres,Operating theatres,"disinfectable, anti-bacterial/fungal, seamless, antistatic conductive","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless",4.4.2-4.4.4,110-112,7
+gahar-finish-9-lithotripsy-rooms,Lithotripsy rooms,,"disinfectable, anti-bacterial/fungal, sound insulating",,4.4.2-4.4.4,110-112,8
+gahar-finish-10-delivery-rooms,Delivery rooms,"disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal, seamless, sound insulating","disinfectable, anti-bacterial/fungal, sound insulating",4.4.2-4.4.4,110-112,9
+gahar-finish-11-endoscopy-and-dialysis,Endoscopy and dialysis,"disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal",4.4.2-4.4.4,110-112,10
+gahar-finish-12-exam-and-treatment-rooms,Exam and treatment rooms,"disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal, sound insulating","disinfectable, sound insulating",4.4.2-4.4.4,110-112,11
+gahar-finish-13-clean-utility-and-linen,Clean utility and linen,disinfectable,"disinfectable, anti-bacterial/fungal",no criterion marked,4.4.2-4.4.4,110-112,12
+gahar-finish-14-waste-rooms,Waste rooms,"disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless",4.4.2-4.4.4,110-112,13
+gahar-finish-15-toilets,Toilets,"disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal",anti-bacterial/fungal,4.4.2-4.4.4,110-112,14
+gahar-finish-16-kitchen,Kitchen,"disinfectable, anti-bacterial/fungal, impact resistant","disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal",4.4.2-4.4.4,110-112,15
+gahar-finish-17-laundry,Laundry,"disinfectable, anti-bacterial/fungal, impact resistant","disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal",4.4.2-4.4.4,110-112,16
+gahar-finish-18-cssd,CSSD,"disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless",4.4.2-4.4.4,110-112,17
+gahar-finish-19-stores,Stores,impact resistant,impact resistant,no criterion marked,4.4.2-4.4.4,110-112,18
+gahar-finish-20-pharmacy,Pharmacy,"disinfectable, anti-bacterial/fungal",disinfectable,no criterion marked,4.4.2-4.4.4,110-112,19
+gahar-finish-21-laboratories,Laboratories,"disinfectable, anti-bacterial/fungal","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal",4.4.2-4.4.4,110-112,20
+gahar-finish-22-clinical-pharmacy,Clinical pharmacy,"disinfectable, anti-bacterial/fungal, seamless, antistatic dissipative","disinfectable, anti-bacterial/fungal, seamless","disinfectable, anti-bacterial/fungal, seamless",4.4.2-4.4.4,110-112,21

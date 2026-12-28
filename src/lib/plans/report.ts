@@ -16,6 +16,7 @@ import {
   isRoomAccessible,
   summarizeAccessibility,
   summarizeDesignRequirements,
+  summarizeEgyCode,
   summarizeInfectionControl,
   summarizeStaffing,
   summarizeUniversityCoverage,
@@ -29,6 +30,8 @@ import type {
   BuildingPlan,
   DesignRequirementRoomSummary,
   DesignRequirementSummary,
+  EgyCodeRoomSummary,
+  EgyCodeSummary,
   FloorKind,
   InfectionControlRoomSummary,
   InfectionControlSummary,
@@ -88,6 +91,7 @@ export interface PlanReportRoom {
   staffingDepartmentName: string | null;
   areaAssessment: RoomAreaAssessment | null;
   design: DesignRequirementRoomSummary | null;
+  egyCode: EgyCodeRoomSummary | null;
   ipc: InfectionControlRoomSummary | null;
   assets: PlanReportRoomAsset[];
   services: PlanReportRoomService[];
@@ -138,6 +142,7 @@ export interface PlanReport {
   accessibility: AccessibilitySummary;
   universityCoverage: UniversityCoverageSummary | null;
   designRequirements: DesignRequirementSummary | null;
+  egyCode: EgyCodeSummary | null;
   infectionControl: InfectionControlSummary | null;
   actionFlow: {
     nodes: PlanReportActionNode[];
@@ -174,6 +179,10 @@ export function buildPlanReport(
     catalog.vertical === "healthcare"
       ? summarizeDesignRequirements(building, catalog)
       : null;
+  const egyCode =
+    catalog.vertical === "healthcare"
+      ? summarizeEgyCode(building, catalog)
+      : null;
   const infectionControl =
     catalog.vertical === "healthcare"
       ? summarizeInfectionControl(building, catalog)
@@ -181,6 +190,9 @@ export function buildPlanReport(
 
   const designByRoom = new Map(
     (designRequirements?.rooms ?? []).map((room) => [room.roomId, room]),
+  );
+  const egyCodeByRoom = new Map(
+    (egyCode?.rooms ?? []).map((room) => [room.roomId, room]),
   );
   const ipcByRoom = new Map(
     (infectionControl?.rooms ?? []).map((room) => [room.roomId, room]),
@@ -299,6 +311,7 @@ export function buildPlanReport(
       staffingDepartmentName,
       areaAssessment,
       design: designByRoom.get(room.id) ?? null,
+      egyCode: egyCodeByRoom.get(room.id) ?? null,
       ipc: ipcByRoom.get(room.id) ?? null,
       assets,
       services,
@@ -391,6 +404,7 @@ export function buildPlanReport(
     accessibility,
     universityCoverage,
     designRequirements,
+    egyCode,
     infectionControl,
     actionFlow: { nodes: actionNodes, edges: actionEdges },
   };

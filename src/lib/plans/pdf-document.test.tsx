@@ -76,6 +76,42 @@ function makeReport() {
         bathroomType: "ensuite",
       }),
     ],
+    egyCodeRoomSpecs: [
+      {
+        id: "room-er",
+        roomTemplateId: "room-er",
+        kind: "app-room",
+        category: "emergency-trauma",
+        nameEn: "Emergency room",
+        nameAr: "غرفة طوارئ",
+        matchType: "direct",
+        codeMinAreaSqm: 40,
+        areaBasis: "per room",
+        areaBasisType: "room",
+        codeClause: "1.1.2.3",
+        codePage: "4",
+        sortOrder: 0,
+      },
+    ],
+    egyCodeGeneralRules: [
+      {
+        id: "gahar-rule-1",
+        topic: "Doors",
+        appliesTo: "Rooms used by patients",
+        requirement: "≥1.20 m",
+        sortOrder: 0,
+      },
+    ],
+    egyCodeFinishes: [
+      {
+        id: "gahar-finish-1-patient-rooms",
+        spaceType: "Patient rooms",
+        floorCriteria: "disinfectable",
+        wallCriteria: "impact resistant",
+        ceilingCriteria: "",
+        sortOrder: 0,
+      },
+    ],
   });
   const building = makeBuildingPlan({
     name: "Clinic plan \u2014 phase 1",

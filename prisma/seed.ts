@@ -932,6 +932,374 @@ function loadDesignRequirements(catalog: PlannerCatalog) {
   return { requirements };
 }
 
+// ---------------------------------------------------------------------------
+// GAHAR-EgyCode room specifications (healthcare-only reference)
+// ---------------------------------------------------------------------------
+
+const EGY_CODE_ROOM_SPEC_COLUMNS = [
+  "source_room_id",
+  "room_template_id",
+  "kind",
+  "category",
+  "name_en",
+  "name_ar",
+  "match_type",
+  "code_min_area_sqm",
+  "area_basis",
+  "area_basis_type",
+  "area_rate_sqm",
+  "area_floor_sqm",
+  "single_room_min_area_sqm",
+  "double_room_min_area_sqm",
+  "code_min_side_m",
+  "patient_beds",
+  "sanitary_requirements",
+  "code_utilities",
+  "code_equipment_furniture",
+  "code_other_requirements",
+  "code_specification",
+  "code_clause",
+  "code_page",
+  "review_note",
+  "sort_order",
+];
+
+const EGY_CODE_RULE_COLUMNS = [
+  "id",
+  "topic",
+  "applies_to",
+  "requirement",
+  "code_clause",
+  "code_page",
+  "sort_order",
+];
+
+const EGY_CODE_FINISH_COLUMNS = [
+  "id",
+  "space_type",
+  "floor_criteria",
+  "wall_criteria",
+  "ceiling_criteria",
+  "code_clause",
+  "code_page",
+  "sort_order",
+];
+
+const EGY_CODE_MATCH_TYPES = new Set(["direct", "partial", "not-found", "new"]);
+const EGY_CODE_AREA_BASIS_TYPES = new Set(["room", "bed", "other", "none"]);
+
+function optionalCsvNumber(
+  value: string | undefined,
+  label: string,
+  rowLabel: string,
+  options: { integer?: boolean; max?: number; allowZero?: boolean } = {},
+): number | null {
+  const raw = optionalCsvValue(value);
+  if (raw === null) {
+    return null;
+  }
+  const parsed = Number(raw);
+  if (
+    !Number.isFinite(parsed) ||
+    (options.allowZero ? parsed < 0 : parsed <= 0) ||
+    parsed > (options.max ?? 5000) ||
+    (options.integer && !Number.isInteger(parsed))
+  ) {
+    throw new Error(`${rowLabel} has invalid ${label} "${raw}"`);
+  }
+  return parsed;
+}
+
+function loadEgyCodeReference(catalog: PlannerCatalog) {
+  const dataDir = resolve(process.cwd(), "prisma/data");
+  const roomRows = parseCsv(
+    readFileSync(resolve(dataDir, "gahar-egycode-room-specs.csv"), "utf8"),
+  );
+  const ruleRows = parseCsv(
+    readFileSync(resolve(dataDir, "gahar-egycode-general-rules.csv"), "utf8"),
+  );
+  const finishRows = parseCsv(
+    readFileSync(resolve(dataDir, "gahar-egycode-finishes.csv"), "utf8"),
+  );
+
+  requireColumns(
+    roomRows,
+    "gahar-egycode-room-specs.csv",
+    EGY_CODE_ROOM_SPEC_COLUMNS,
+  );
+  requireColumns(
+    ruleRows,
+    "gahar-egycode-general-rules.csv",
+    EGY_CODE_RULE_COLUMNS,
+  );
+  requireColumns(
+    finishRows,
+    "gahar-egycode-finishes.csv",
+    EGY_CODE_FINISH_COLUMNS,
+  );
+
+  const templateById = new Map(
+    catalog.roomTemplates.map((room) => [room.id, room]),
+  );
+  const categories = new Set(
+    catalog.roomTemplates.map((room) => room.category as string),
+  );
+  const seenAppRooms = new Set<string>();
+  const specs: Prisma.EgyCodeRoomSpecCreateManyInput[] = [];
+
+  for (const [index, row] of roomRows.entries()) {
+    const rowLabel = `GAHAR-EgyCode room spec row ${index + 2}`;
+    const id = requiredCsvValue(row.source_room_id, "source_room_id", rowLabel);
+    const kind = requiredCsvValue(row.kind, "kind", rowLabel);
+    if (kind !== "app-room" && kind !== "new-room") {
+      throw new Error(`GAHAR-EgyCode "${id}" has invalid kind "${kind}"`);
+    }
+    const roomTemplateId = optionalCsvValue(row.room_template_id);
+    if (kind === "app-room") {
+      if (!roomTemplateId) {
+        throw new Error(
+          `GAHAR-EgyCode app-room "${id}" must reference a room template`,
+        );
+      }
+      const template = templateById.get(roomTemplateId);
+      if (!template) {
+        throw new Error(
+          `GAHAR-EgyCode room "${id}" references unknown room template "${roomTemplateId}"`,
+        );
+      }
+      if (roomTemplateId !== id) {
+        throw new Error(
+          `GAHAR-EgyCode app-room "${id}" must use its template id as source id`,
+        );
+      }
+      if (seenAppRooms.has(roomTemplateId)) {
+        throw new Error(
+          `Duplicate GAHAR-EgyCode row for room template "${roomTemplateId}"`,
+        );
+      }
+      seenAppRooms.add(roomTemplateId);
+    } else if (roomTemplateId) {
+      throw new Error(
+        `GAHAR-EgyCode new-room "${id}" must leave room_template_id blank`,
+      );
+    } else if (!/^NEW-\d{3}$/.test(id)) {
+      throw new Error(
+        `GAHAR-EgyCode new-room "${id}" is not a NEW-### identifier`,
+      );
+    }
+
+    const category = requiredCsvValue(row.category, "category", rowLabel);
+    if (!categories.has(category)) {
+      throw new Error(
+        `GAHAR-EgyCode "${id}" has unknown room category "${category}"`,
+      );
+    }
+    if (kind === "app-room") {
+      const template = templateById.get(roomTemplateId!)!;
+      if (template.category !== category) {
+        throw new Error(
+          `GAHAR-EgyCode "${id}" category "${category}" does not match the room template category "${template.category}"`,
+        );
+      }
+    }
+
+    const matchType = requiredCsvValue(
+      row.match_type,
+      "match_type",
+      rowLabel,
+    );
+    if (!EGY_CODE_MATCH_TYPES.has(matchType)) {
+      throw new Error(`GAHAR-EgyCode "${id}" has invalid match_type "${matchType}"`);
+    }
+    if (kind === "new-room" && matchType !== "new") {
+      throw new Error(`GAHAR-EgyCode new-room "${id}" must use match_type "new"`);
+    }
+    if (kind === "app-room" && matchType === "new") {
+      throw new Error(`GAHAR-EgyCode app-room "${id}" cannot use match_type "new"`);
+    }
+    if (matchType === "not-found" && optionalCsvValue(row.code_clause)) {
+      throw new Error(
+        `GAHAR-EgyCode not-found room "${id}" must leave code_clause blank`,
+      );
+    }
+
+    const areaBasisType = requiredCsvValue(
+      row.area_basis_type,
+      "area_basis_type",
+      rowLabel,
+    );
+    if (!EGY_CODE_AREA_BASIS_TYPES.has(areaBasisType)) {
+      throw new Error(
+        `GAHAR-EgyCode "${id}" has invalid area_basis_type "${areaBasisType}"`,
+      );
+    }
+    const codeMinAreaSqm = optionalCsvNumber(
+      row.code_min_area_sqm,
+      "code_min_area_sqm",
+      rowLabel,
+    );
+    if (areaBasisType === "none" && codeMinAreaSqm !== null) {
+      throw new Error(
+        `GAHAR-EgyCode "${id}" has area_basis_type "none" but states an area`,
+      );
+    }
+    if (areaBasisType !== "none" && codeMinAreaSqm === null) {
+      throw new Error(
+        `GAHAR-EgyCode "${id}" has area_basis_type "${areaBasisType}" without code_min_area_sqm`,
+      );
+    }
+    const areaRateSqm = optionalCsvNumber(
+      row.area_rate_sqm,
+      "area_rate_sqm",
+      rowLabel,
+    );
+    if (areaBasisType === "bed" && areaRateSqm === null) {
+      throw new Error(
+        `GAHAR-EgyCode "${id}" has area_basis_type "bed" without area_rate_sqm`,
+      );
+    }
+    if (areaBasisType !== "bed" && areaRateSqm !== null) {
+      throw new Error(
+        `GAHAR-EgyCode "${id}" has area_rate_sqm outside a per-bed rule`,
+      );
+    }
+
+    const sortOrder = Number(row.sort_order);
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+      throw new Error(`GAHAR-EgyCode "${id}" has invalid sort_order`);
+    }
+
+    specs.push({
+      id,
+      roomTemplateId: roomTemplateId ?? null,
+      kind,
+      category,
+      nameEn: requiredCsvValue(row.name_en, "name_en", rowLabel),
+      nameAr: row.name_ar.trim(),
+      matchType,
+      codeMinAreaSqm,
+      areaBasis: optionalCsvValue(row.area_basis),
+      areaBasisType,
+      areaRateSqm,
+      areaFloorSqm: optionalCsvNumber(
+        row.area_floor_sqm,
+        "area_floor_sqm",
+        rowLabel,
+      ),
+      singleRoomMinAreaSqm: optionalCsvNumber(
+        row.single_room_min_area_sqm,
+        "single_room_min_area_sqm",
+        rowLabel,
+      ),
+      doubleRoomMinAreaSqm: optionalCsvNumber(
+        row.double_room_min_area_sqm,
+        "double_room_min_area_sqm",
+        rowLabel,
+      ),
+      codeMinSideM: optionalCsvNumber(
+        row.code_min_side_m,
+        "code_min_side_m",
+        rowLabel,
+        { max: 100 },
+      ),
+      patientBeds: optionalCsvNumber(
+        row.patient_beds,
+        "patient_beds",
+        rowLabel,
+        { integer: true, max: 200, allowZero: true },
+      ),
+      sanitaryRequirements: optionalCsvValue(row.sanitary_requirements),
+      codeUtilities: optionalCsvValue(row.code_utilities),
+      codeEquipmentFurniture: optionalCsvValue(row.code_equipment_furniture),
+      codeOtherRequirements: optionalCsvValue(row.code_other_requirements),
+      codeSpecification: optionalCsvValue(row.code_specification),
+      codeClause: optionalCsvValue(row.code_clause),
+      codePage: optionalCsvValue(row.code_page),
+      reviewNote: optionalCsvValue(row.review_note),
+      sortOrder,
+    });
+  }
+
+  for (const room of catalog.roomTemplates) {
+    if (!seenAppRooms.has(room.id)) {
+      throw new Error(
+        `Missing GAHAR-EgyCode room spec row for room template "${room.id}"`,
+      );
+    }
+  }
+
+  const generalRules: Prisma.EgyCodeGeneralRuleCreateManyInput[] = [];
+  const seenRuleIds = new Set<string>();
+  for (const [index, row] of ruleRows.entries()) {
+    const rowLabel = `GAHAR-EgyCode general rule row ${index + 2}`;
+    const id = requiredCsvValue(row.id, "id", rowLabel);
+    if (!/^gahar-rule-\d+$/.test(id)) {
+      throw new Error(`GAHAR-EgyCode rule "${id}" is not a kebab-case rule id`);
+    }
+    if (seenRuleIds.has(id)) {
+      throw new Error(`Duplicate GAHAR-EgyCode general rule id "${id}"`);
+    }
+    seenRuleIds.add(id);
+    const sortOrder = Number(row.sort_order);
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+      throw new Error(`GAHAR-EgyCode rule "${id}" has invalid sort_order`);
+    }
+    generalRules.push({
+      id,
+      topic: requiredCsvValue(row.topic, "topic", rowLabel),
+      appliesTo: requiredCsvValue(row.applies_to, "applies_to", rowLabel),
+      requirement: requiredCsvValue(row.requirement, "requirement", rowLabel),
+      codeClause: optionalCsvValue(row.code_clause),
+      codePage: optionalCsvValue(row.code_page),
+      sortOrder,
+    });
+  }
+
+  const finishes: Prisma.EgyCodeFinishCreateManyInput[] = [];
+  const seenFinishIds = new Set<string>();
+  for (const [index, row] of finishRows.entries()) {
+    const rowLabel = `GAHAR-EgyCode finish row ${index + 2}`;
+    const id = requiredCsvValue(row.id, "id", rowLabel);
+    if (!/^gahar-finish-\d+-[a-z0-9-]+$/.test(id)) {
+      throw new Error(`GAHAR-EgyCode finish "${id}" is not a kebab-case finish id`);
+    }
+    if (seenFinishIds.has(id)) {
+      throw new Error(`Duplicate GAHAR-EgyCode finish id "${id}"`);
+    }
+    seenFinishIds.add(id);
+    const sortOrder = Number(row.sort_order);
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+      throw new Error(`GAHAR-EgyCode finish "${id}" has invalid sort_order`);
+    }
+    const floorCriteria = optionalCsvValue(row.floor_criteria) ?? "";
+    const wallCriteria = optionalCsvValue(row.wall_criteria) ?? "";
+    const ceilingCriteria = optionalCsvValue(row.ceiling_criteria) ?? "";
+    if (!floorCriteria && !wallCriteria && !ceilingCriteria) {
+      throw new Error(
+        `GAHAR-EgyCode finish "${id}" must state at least one finish criterion`,
+      );
+    }
+    finishes.push({
+      id,
+      spaceType: requiredCsvValue(row.space_type, "space_type", rowLabel),
+      floorCriteria,
+      wallCriteria,
+      ceilingCriteria,
+      codeClause: optionalCsvValue(row.code_clause),
+      codePage: optionalCsvValue(row.code_page),
+      sortOrder,
+    });
+  }
+
+  if (generalRules.length === 0) {
+    throw new Error("GAHAR-EgyCode general rules CSV has no rows");
+  }
+  if (finishes.length === 0) {
+    throw new Error("GAHAR-EgyCode finishes CSV has no rows");
+  }
+
+  return { specs, generalRules, finishes };
+}
 
 const IPC_MEASURE_COLUMNS = [
   "measure_id",
@@ -1886,6 +2254,7 @@ async function seedCatalog() {
   const infectionControl = loadInfectionControl(plannerCatalog);
   const design = loadDesignRequirements(plannerCatalog);
   const ihfgRoomMap = loadIhfgRoomMap(plannerCatalog);
+  const egyCode = loadEgyCodeReference(plannerCatalog);
 
   for (const catalog of catalogs) {
     for (const room of catalog.roomTemplates) {
@@ -1947,6 +2316,9 @@ async function seedCatalog() {
       await tx.infectionControlMeasure.deleteMany();
       await tx.designRequirementSource.deleteMany();
       await tx.designRequirement.deleteMany();
+      await tx.egyCodeRoomSpec.deleteMany();
+      await tx.egyCodeGeneralRule.deleteMany();
+      await tx.egyCodeFinish.deleteMany();
       await tx.presetRoomAsset.deleteMany();
       await tx.presetRoom.deleteMany();
       await tx.presetFloor.deleteMany();
@@ -2349,6 +2721,12 @@ async function seedCatalog() {
           })),
         ),
       });
+
+      // GAHAR-EgyCode room specifications, general rules and finish criteria
+      // are healthcare-only seed-owned reference data.
+      await tx.egyCodeRoomSpec.createMany({ data: egyCode.specs });
+      await tx.egyCodeGeneralRule.createMany({ data: egyCode.generalRules });
+      await tx.egyCodeFinish.createMany({ data: egyCode.finishes });
     },
     { maxWait: 30_000, timeout: 900_000 },
   );
@@ -2403,6 +2781,9 @@ async function main() {
     infectionControlSources,
     designRequirements,
     designRequirementSources,
+    egyCodeRoomSpecs,
+    egyCodeGeneralRules,
+    egyCodeFinishes,
     staffingDepartments,
     staffRoles,
     staffingLines,
@@ -2422,6 +2803,9 @@ async function main() {
     prisma.infectionControlSource.count(),
     prisma.designRequirement.count(),
     prisma.designRequirementSource.count(),
+    prisma.egyCodeRoomSpec.count(),
+    prisma.egyCodeGeneralRule.count(),
+    prisma.egyCodeFinish.count(),
     prisma.staffingDepartment.count(),
     prisma.staffRole.count(),
     prisma.staffingLine.count(),
@@ -2439,6 +2823,9 @@ async function main() {
     infectionControlSources,
     designRequirements,
     designRequirementSources,
+    egyCodeRoomSpecs,
+    egyCodeGeneralRules,
+    egyCodeFinishes,
     staffingDepartments,
     staffRoles,
     staffingLines,

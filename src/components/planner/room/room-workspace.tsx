@@ -2,7 +2,11 @@
 
 import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icons";
-import { roomCategoryLabels } from "@/components/labels";
+import {
+  egyCodeMatchTypeLabels,
+  egyCodeMatchTypeVariants,
+  roomCategoryLabels,
+} from "@/components/labels";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
@@ -15,6 +19,7 @@ import {
   getRoomStudentSeats,
   getVerticalFeatures,
   isRoomTemplateAllowedOnFloor,
+  resolveRoomEgyCodeSpec,
   type PlannerLookups,
 } from "@/lib/planner";
 import type { Floor, PlacedRoom, PlannerCatalog } from "@/lib/types";
@@ -97,6 +102,10 @@ export function RoomWorkspace({
             );
             const unclassified =
               features.beds && bedCount > 0 && !bedClass;
+            const egyCodeSpec =
+              catalog.vertical === "healthcare"
+                ? resolveRoomEgyCodeSpec(catalog, template)
+                : undefined;
             const selected = room.id === selectedRoomId;
 
             return (
@@ -176,6 +185,13 @@ export function RoomWorkspace({
                           </Badge>
                         ) : null}
                       </>
+                    ) : null}
+                    {egyCodeSpec ? (
+                      <Badge
+                        variant={egyCodeMatchTypeVariants[egyCodeSpec.matchType]}
+                      >
+                        {`GAHAR: ${egyCodeMatchTypeLabels[egyCodeSpec.matchType]}`}
+                      </Badge>
                     ) : null}
                     {incompatible ? (
                       <Badge variant="crit">Wrong floor</Badge>

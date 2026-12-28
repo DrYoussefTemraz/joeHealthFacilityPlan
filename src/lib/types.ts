@@ -1025,6 +1025,122 @@ export interface DesignRequirementSummary {
   sources: DesignRequirementSourceSummary[];
 }
 
+/* GAHAR-EgyCode room specifications (healthcare-only reference) */
+
+export type EgyCodeMatchType = "direct" | "partial" | "not-found" | "new";
+
+export type EgyCodeAreaBasisType = "room" | "bed" | "other" | "none";
+
+export type EgyCodeAreaStatus =
+  | "not-specified"
+  | "reference"
+  | "below-minimum"
+  | "meets-minimum";
+
+/**
+ * One GAHAR-EgyCode room specification row. App-room rows map to an existing
+ * healthcare RoomTemplate; new-room rows are code-proposed rooms not yet in
+ * the planner catalogue (NEW-001..NEW-096).
+ */
+export interface EgyCodeRoomSpec {
+  id: string;
+  roomTemplateId?: string;
+  kind: "app-room" | "new-room";
+  category: RoomCategory;
+  nameEn: string;
+  nameAr: string;
+  matchType: EgyCodeMatchType;
+  codeMinAreaSqm?: number;
+  areaBasis?: string;
+  areaBasisType: EgyCodeAreaBasisType;
+  areaRateSqm?: number;
+  areaFloorSqm?: number;
+  singleRoomMinAreaSqm?: number;
+  doubleRoomMinAreaSqm?: number;
+  codeMinSideM?: number;
+  patientBeds?: number;
+  sanitaryRequirements?: string;
+  codeUtilities?: string;
+  codeEquipmentFurniture?: string;
+  codeOtherRequirements?: string;
+  codeSpecification?: string;
+  codeClause?: string;
+  codePage?: string;
+  reviewNote?: string;
+  sortOrder: number;
+}
+
+export interface EgyCodeGeneralRule {
+  id: string;
+  topic: string;
+  appliesTo: string;
+  requirement: string;
+  codeClause?: string;
+  codePage?: string;
+  sortOrder: number;
+}
+
+export interface EgyCodeFinish {
+  id: string;
+  spaceType: string;
+  floorCriteria: string;
+  wallCriteria: string;
+  ceilingCriteria: string;
+  codeClause?: string;
+  codePage?: string;
+  sortOrder: number;
+}
+
+/** Comparison of a placed room area with the GAHAR-EgyCode room minimum. */
+export interface EgyCodeAreaAssessment {
+  status: EgyCodeAreaStatus;
+  areaSqm: number;
+  /** Effective minimum after applying the code's bed-count rule. */
+  minimumAreaSqm?: number;
+  /** Numeric minimum printed in the code for its stated basis. */
+  statedMinimumAreaSqm?: number;
+  basisType: EgyCodeAreaBasisType;
+  /** Verbatim area basis and condition text from the code row. */
+  basisText?: string;
+  bedCount: number;
+  message: string;
+}
+
+export interface EgyCodeRoomSummary {
+  roomId: string;
+  roomName: string;
+  templateId: string;
+  category: RoomCategory;
+  specId?: string;
+  nameEn?: string;
+  nameAr?: string;
+  matchType?: EgyCodeMatchType;
+  area: EgyCodeAreaAssessment;
+  codeMinSideM?: number;
+  codeClause?: string;
+  codePage?: string;
+  reviewNote?: string;
+}
+
+/** Aggregate GAHAR-EgyCode coverage for the current building plan. */
+export interface EgyCodeSummary {
+  roomCount: number;
+  mappedRoomCount: number;
+  directCount: number;
+  partialCount: number;
+  notFoundCount: number;
+  missingSpecCount: number;
+  belowMinimumCount: number;
+  referenceOnlyCount: number;
+  newRoomCount: number;
+  generalRuleCount: number;
+  finishCount: number;
+  rooms: EgyCodeRoomSummary[];
+  newRoomSpecs: EgyCodeRoomSpec[];
+  generalRules: EgyCodeGeneralRule[];
+  finishes: EgyCodeFinish[];
+}
+
 /** Everything the planner needs from the data layer. */
 export interface PlannerCatalog {
   /** Selects the room/asset ordering and display wording. */
@@ -1046,6 +1162,10 @@ export interface PlannerCatalog {
   infectionControlMeasures: InfectionControlMeasure[];
   /** Healthcare-only iHFG requirements; empty for hospitality. */
   designRequirements: DesignRequirement[];
+  /** Healthcare-only GAHAR-EgyCode reference rows; empty otherwise. */
+  egyCodeRoomSpecs: EgyCodeRoomSpec[];
+  egyCodeGeneralRules: EgyCodeGeneralRule[];
+  egyCodeFinishes: EgyCodeFinish[];
   /** University-only fields; empty for the other verticals. */
   universityFields: UniversityField[];
   /** University-only programmes and required rooms; empty otherwise. */

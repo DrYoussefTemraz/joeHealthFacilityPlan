@@ -12,6 +12,8 @@ import {
   assetCategoryLabels,
   assetPriorityLabels,
   bathroomTypeLabels,
+  egyCodeAreaStatusLabels,
+  egyCodeMatchTypeLabels,
   plannerVerticalLabels,
   roomCategoryLabels,
 } from "@/components/labels";
@@ -627,8 +629,10 @@ export function PlanPdfDocument({
     0,
   );
   const hasServices = Boolean(report.serviceSummary);
+  const egyCode =
+    report.vertical === "healthcare" ? report.egyCode : null;
   const hasDesign = Boolean(
-    report.designRequirements || report.infectionControl,
+    report.designRequirements || egyCode || report.infectionControl,
   );
   const hasUniversity = Boolean(report.universityCoverage);
   const servicesNumber = hasServices ? 8 : null;
@@ -1517,7 +1521,8 @@ export function PlanPdfDocument({
         {designNumber !== null ? (
           <View style={styles.section} minPresenceAhead={140}>
             <Text style={accentSectionTitle}>
-              {designNumber}. Design requirements &amp; infection control
+              {designNumber}. Design requirements, GAHAR-EgyCode &amp;
+              infection control
             </Text>
             {report.designRequirements ? (
               <>
@@ -1569,6 +1574,80 @@ export function PlanPdfDocument({
                 ) : null}
                 <Text style={styles.muted}>
                   {en(content.designRequirementDisclaimer)}
+                </Text>
+              </>
+            ) : null}
+
+            {egyCode ? (
+              <>
+                <Text style={styles.subTitle}>
+                  GAHAR-EgyCode room reference
+                </Text>
+                <Text style={styles.paragraph}>
+                  {egyCode.mappedRoomCount} of {egyCode.roomCount} rooms have a
+                  GAHAR-EgyCode row ({egyCode.directCount} direct,{" "}
+                  {egyCode.partialCount} partial, {egyCode.notFoundCount} not
+                  found); {egyCode.belowMinimumCount} room(s) are below the
+                  resolved Egyptian code minimum area and{" "}
+                  {egyCode.referenceOnlyCount} use a reference-only basis. The
+                  reference also carries {egyCode.newRoomCount} code-proposed
+                  new room types, {egyCode.generalRuleCount} general rules and{" "}
+                  {egyCode.finishCount} finish criteria.
+                </Text>
+                <DataTablePdf
+                  columns={[
+                    { width: 180, children: "Room" },
+                    { width: 80, children: "Match" },
+                    { width: 70, align: "right", children: "Area" },
+                    { width: 85, align: "right", children: "Code minimum" },
+                    { width: 108, children: "Code status" },
+                  ]}
+                  rows={egyCode.rooms.map((room) => (
+                    <>
+                      <Cell width={180} bold>
+                        {room.roomName}
+                      </Cell>
+                      <Cell width={80}>
+                        {room.matchType
+                          ? egyCodeMatchTypeLabels[room.matchType]
+                          : "No row"}
+                      </Cell>
+                      <Cell width={70} align="right">
+                        {formatArea(room.area.areaSqm)}
+                      </Cell>
+                      <Cell width={85} align="right">
+                        {room.area.minimumAreaSqm !== undefined
+                          ? formatArea(room.area.minimumAreaSqm)
+                          : "—"}
+                      </Cell>
+                      <Cell width={108}>
+                        {egyCodeAreaStatusLabels[room.area.status]}
+                      </Cell>
+                    </>
+                  ))}
+                  emptyText="No rooms have been added to the plan."
+                />
+                {egyCode.belowMinimumCount > 0 ? (
+                  <View style={styles.critBox}>
+                    <Text style={styles.bold}>
+                      Rooms below GAHAR-EgyCode minimum area
+                    </Text>
+                    {egyCode.rooms
+                      .filter((room) => room.area.status === "below-minimum")
+                      .map((room) => (
+                        <Text key={room.roomId} style={{ marginTop: 2 }}>
+                          {en(room.roomName)}: {en(formatArea(room.area.areaSqm))}{" "}
+                          vs{" "}
+                          {room.area.minimumAreaSqm !== undefined
+                            ? en(formatArea(room.area.minimumAreaSqm))
+                            : "—"}{" "}
+                          minimum
+                        </Text>
+                      ))}
+                  </View>
+                ) : null}
+                <Text style={styles.muted}>
+                  {en(content.egyCodeDisclaimer)}
                 </Text>
               </>
             ) : null}

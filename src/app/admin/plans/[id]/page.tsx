@@ -589,7 +589,9 @@ async function AdminPlanDetailContent({
         </section>
       ) : null}
 
-      {report.designRequirements || report.infectionControl ? (
+      {report.designRequirements ||
+      report.egyCode ||
+      report.infectionControl ? (
         <section className="grid gap-4 lg:grid-cols-2">
           {report.designRequirements ? (
             <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -631,6 +633,44 @@ async function AdminPlanDetailContent({
               <p className="mt-3 text-xs text-muted-foreground">
                 Planning prompts from the iHFG room data sheets; not a design
                 approval or procurement specification.
+              </p>
+            </div>
+          ) : null}
+
+          {report.egyCode ? (
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <h2 className="text-sm font-semibold text-foreground">
+                GAHAR-EgyCode room reference
+              </h2>
+              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                <Detail
+                  label="Rooms with code row"
+                  value={`${report.egyCode.mappedRoomCount} / ${report.egyCode.roomCount}`}
+                />
+                <Detail
+                  label="Direct / Partial / Not found"
+                  value={`${report.egyCode.directCount} / ${report.egyCode.partialCount} / ${report.egyCode.notFoundCount}`}
+                />
+                <Detail
+                  label="Rooms below code minimum"
+                  value={String(report.egyCode.belowMinimumCount)}
+                />
+                <Detail
+                  label="Reference-only bases"
+                  value={String(report.egyCode.referenceOnlyCount)}
+                />
+                <Detail
+                  label="New code-proposed rooms"
+                  value={String(report.egyCode.newRoomCount)}
+                />
+                <Detail
+                  label="General rules / Finish criteria"
+                  value={`${report.egyCode.generalRuleCount} / ${report.egyCode.finishCount}`}
+                />
+              </dl>
+              <p className="mt-3 text-xs text-muted-foreground">
+                GAHAR-EgyCode room specifications shown beside the iHFG
+                requirements; not a code-compliance certification.
               </p>
             </div>
           ) : null}

@@ -51,6 +51,10 @@ export const plannerCatalog: PlannerCatalog = {
   infectionControlMeasures: [],
   // Seeded from `prisma/data/catalog-design-requirements*.csv`.
   designRequirements: [],
+  // Seeded from `prisma/data/gahar-egycode-*.csv`.
+  egyCodeRoomSpecs: [],
+  egyCodeGeneralRules: [],
+  egyCodeFinishes: [],
   universityFields: [],
   universityPrograms: [],
 };

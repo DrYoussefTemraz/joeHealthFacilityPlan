@@ -1,0 +1,13 @@
+id,topic,applies_to,requirement,code_clause,code_page,sort_order
+gahar-rule-1,Doors,Rooms used by patients,≥1.20 m,1.2.10.4 and department clauses,11-85,0
+gahar-rule-2,Doors,"Administrative, service rooms and toilets",≥1.00 m,department clauses,11-85,1
+gahar-rule-3,Corridors (patient / other),"Nursing units, ICU, outpatients, imaging, labs, physiotherapy, pharmacy",1.40 m / 1.20 m,4.2.2 table,105,2
+gahar-rule-4,Corridors (patient / other),Emergency (1.80 m triage/resuscitation route),1.50 m / 1.20 m,4.2.2 table,105,3
+gahar-rule-5,Corridors (patient / other),"Operating (2.10 m at trolley turns), endoscopy, cath lab (1.80 m at turns)",1.50 m / 1.20 m,4.2.2 table,105,4
+gahar-rule-6,Corridors (patient / other),"Delivery (2.10 m at turns), dialysis (1.50 m trolley routes)",1.40 m / 1.20 m,4.2.2 table,105,5
+gahar-rule-7,Service rooms,Minimum side of support rooms,≥1.50 m,department clauses,5-96,6
+gahar-rule-8,Ceiling height,Operating theatre / hybrid theatre,≥2.70 m / ≥3.00 m,4.4.5.3,114,7
+gahar-rule-9,Ceiling height,"Corridors, bathrooms, stores, non-medical service areas",≥2.30 m,4.4.5.3,114,8
+gahar-rule-10,Lifts,"At least 2 patient lifts; 1.10×2.10 m cab for trolleys, 1.40×2.40 m for beds; lobby 2.40×2.40 m",see detail,4.2.3.1,106,9
+gahar-rule-11,Stairs,Stair and escape stair width,≥1.20 m,4.2.3.2,106,10
+gahar-rule-12,Ramps,Slope 1:16 up to 9 m; 1:18 for 9-12 m; 1:20 for 12-15 m,see detail,4.2.3.2,106,11

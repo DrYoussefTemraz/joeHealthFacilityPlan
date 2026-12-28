@@ -135,6 +135,33 @@ Run lint, type-check and build before considering a change finished.
   RDS `Net Room Area Briefed` value as `minimumAreaSqm`; the seeded
   `defaultAreaSqm` is raised to the minimum when the original template was
   smaller, but saved room areas are never rewritten.
+- GAHAR-EgyCode room specifications are healthcare-only reference data shown
+  beside iHFG, not instead of it. The workbook
+  `src/lib/planner-data/Egyptian_Code_Room_Specifications.xlsx` is converted by
+  `scripts/gahar/import_egycode.py` into
+  `prisma/data/gahar-egycode-room-specs.csv` (135 app-room rows + 96 new-room
+  rows `NEW-001`..`NEW-096`), `gahar-egycode-general-rules.csv` and
+  `gahar-egycode-finishes.csv`. The seed validates unique IDs, categories,
+  match types, area-basis fields and full coverage of the 135 hospital room
+  templates, then replaces `EgyCodeRoomSpec`, `EgyCodeGeneralRule` and
+  `EgyCodeFinish`. `getPlannerCatalog()` returns `egyCodeRoomSpecs`,
+  `egyCodeGeneralRules` and `egyCodeFinishes` for healthcare only (empty for
+  hotel and university). `src/lib/planner/egycode.ts` owns the resolver,
+  `getEgyCodeMinimumArea()`, `getRoomEgyCodeAreaAssessment()` and
+  `summarizeEgyCode()`. Area bases are `room`, `bed`, `other` and `none`: `bed`
+  scales with the effective bed count and respects single/shared/floor
+  minimums, `room` uses the fixed minimum (plus shared-room minimum for 2+
+  beds), `other` is reference only, and `none` or `not-found` has no automatic
+  area verdict. The iHFG area assessment stays the planner's area of record;
+  GAHAR adds a separate status in Rooms & beds (room badge, room list, room
+  settings area panel and program specification card), the room's Design
+  requirements tabs in Fit-out, the Design summary card, report and PDF.
+  Room settings compare both standards and **Use minimum** applies the higher
+  of the iHFG/template and GAHAR-EgyCode room minimums, excluding reference-only
+  bases; the iHFG status remains the area of record. Adding a hospital room
+  template requires a matching GAHAR app-room CSV row or the seed fails. The 96
+  new code rooms are reference-only until setups, priced assets, staffing and
+  floor rules exist.
 - Bed-aware area rules are healthcare-only and stored on `RoomTemplate` as
   `minimumAreaBasis` (`"room"` or `"bed"`), `multiBedMinimumAreaPerBedSqm`,
   `bedAreaRuleSource` and `bedAreaRuleConfidence`. Authored defaults live in
@@ -328,12 +355,15 @@ Run lint, type-check and build before considering a change finished.
 4. Add one row for every new hospital room to
    `prisma/data/ihfg-room-map.csv`; use `unmapped` with the template area when no
    defensible RDS match exists.
-5. Add it to a preset in `presets.ts` only if the example building should show
+5. Add one GAHAR-EgyCode app-room row for every new hospital room to
+   `prisma/data/gahar-egycode-room-specs.csv` (or its source workbook); the seed
+   requires full coverage of the hospital room templates.
+6. Add it to a preset in `presets.ts` only if the example building should show
    it.
-6. Add one row for the new `id` to both
+7. Add one row for the new `id` to both
    `prisma/data/catalog-assets-priced.csv` and
    `prisma/data/catalog-assets-sources.csv`.
-7. Run `npm run db:seed` to refresh the catalog tables, then lint, type-check and
+8. Run `npm run db:seed` to refresh the catalog tables, then lint, type-check and
    build.
 
 ## Route registry, permissions and navigation
@@ -642,6 +672,18 @@ Run lint, type-check and build before considering a change finished.
   target and an unverified label. Areas below the minimum warn; areas above the
   target are informational only. The hotel planner shows no design block and no
   Design summary tab.
+- The Rooms & beds step shows GAHAR-EgyCode beside iHFG: room badges and the
+  room list show the code match/area status, room settings show both area
+  checks and **Use minimum** applies the higher applicable minimum, and the
+  program section carries the full GAHAR-EgyCode room specification. Fit-out's
+  **Design requirements** block has **iHFG** and **GAHAR-EgyCode** tabs with
+  match type, Arabic/English name, area comparison and basis, minimum side,
+  sanitary/utility/equipment/other requirements, review notes and clause/page
+  citation. The Design summary tab includes the **GAHAR-EgyCode room
+  reference** card with coverage, per-room Egyptian status, the 96 code-proposed
+  new rooms, 12 general rules and 22 finish criteria; the saved-plan page and
+  PDF include the GAHAR summary. GAHAR status never replaces the iHFG
+  area-of-record status.
 - Staffing & HR is step 4 of 6, between Rooms & beds and Fit-out. It lists
   departments auto-derived from placed rooms and departments included manually,
   reports unassigned rooms with a department picker, shows each department's

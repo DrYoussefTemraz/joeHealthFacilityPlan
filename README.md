@@ -181,12 +181,13 @@ src/
       floor-card.tsx              Floor section and grouped add-room dropdown
       room-card.tsx               Room header, item lists and quantity controls
       room-infection-control.tsx  Collapsible IPC measures and citations in a room card
-      room-design-requirements.tsx  Collapsible iHFG room design requirements and area status
+      room-design-requirements.tsx  Collapsible iHFG / GAHAR-EgyCode room reference and area status
       room-settings.tsx           Room area and staffing-department settings
       asset-picker.tsx            Searchable, category-grouped compatible-item picker
       planner-summary.tsx         Totals, category breakdown and utility requirements
       infection-control-summary-card.tsx  IPC coverage tab content
       design-requirements-summary-card.tsx  Design coverage tab content
+      egy-code-summary-card.tsx  GAHAR-EgyCode coverage, general rules and finishes tab content
       staffing-overview-card.tsx  Read-only staffing overview tab (Review and summary drawer)
       staffing-overview-content.tsx  Shared read-only departments, rooms and staff view
       staffing/staffing-workspace.tsx  Staffing & HR step: derived departments, room linkage and staff counts
@@ -203,6 +204,7 @@ src/
     planner.ts                    Barrel for the pure planner helpers
     planner/infection-control.ts  IPC baseline/override resolution and summary
     planner/design-requirements.ts  iHFG requirement resolution, area status and summary
+    planner/egycode.ts            GAHAR-EgyCode room lookup, area check and summary
     planner/staffing.ts           HR department, role and FTE summary from the plan
     planner-verticals.ts          Page copy, storage keys and defaults per vertical
     routes/
@@ -251,11 +253,15 @@ prisma/
     catalog-design-requirement-coverage.csv Generated per-room coverage audit
     ihfg-room-map.csv            Hospital room template -> iHFG RDS mapping and area
     ihfg-import-report.json      Last iHFG RDS import report
+    gahar-egycode-room-specs.csv GAHAR-EgyCode rows for 135 hospital rooms + 96 new room types
+    gahar-egycode-general-rules.csv  GAHAR-EgyCode general rules
+    gahar-egycode-finishes.csv   GAHAR-EgyCode finish criteria by space type
   schema.prisma                   Postgres schema (facilities, projects, catalog, requests)
   seed.ts                         Idempotent seed from fixtures + planner data + price overlay
   migrations/                     Applied SQL migrations
 scripts/
   ihfg/import_rds.py              One-off public iHFG RDS importer (cached, resumable)
+  gahar/import_egycode.py         Workbook -> GAHAR-EgyCode CSV importer
 tests/
   factories/planner.ts            Deterministic plan, floor, room and site builders
   fixtures/catalog.ts             Lean staffing/asset/room catalog fixtures
@@ -363,6 +369,21 @@ The public iHFG import is reproducible from `scripts/ihfg/import_rds.py`; the
 script caches pages, throttles requests and writes `ihfg-import-report.json`.
 Mapped rooms use the RDS `Net Room Area Briefed` value. Unmapped rooms keep the
 template target and are labelled as unverified rather than given an iHFG claim.
+
+GAHAR-EgyCode room specifications are also healthcare-only reference data,
+shown beside the iHFG requirements. They are extracted from
+`src/lib/planner-data/Egyptian_Code_Room_Specifications.xlsx` by
+`scripts/gahar/import_egycode.py` into `gahar-egycode-room-specs.csv`,
+`gahar-egycode-general-rules.csv` and `gahar-egycode-finishes.csv`, then seeded
+into `EgyCodeRoomSpec`, `EgyCodeGeneralRule` and `EgyCodeFinish`. The room CSV
+maps all 135 existing hospital templates (85 direct, 20 partial, 30 not found)
+and lists 96 code-proposed room types (`NEW-001`..`NEW-096`) that are not yet
+planner templates. `getPlannerCatalog("healthcare")` returns the three arrays;
+hotel and university catalogs return empty arrays. `src/lib/planner/egycode.ts`
+resolves the row for a placed room and compares its area with the Egyptian
+minimum as a second reference beside the iHFG area of record. Per-bed bases
+scale with the effective bed count, fixed-room bases respect any shared-room
+minimum, and condition-based bases are shown as reference only.
 
 Staffing data is separate from services and is stored in `StaffingDepartment`,
 `StaffRole` and `StaffingLine`. `getPlannerCatalog()` returns the three arrays
@@ -634,6 +655,22 @@ informational only, never a compliance failure. Some iHFG minima are larger than
 the original template area; the seed raises the recommended area for new rooms
 to the minimum, while saved rooms are never rewritten.
 
+In **Rooms & beds**, the room list and room card badge show the GAHAR-EgyCode
+match/area status, room settings show both the iHFG/template area check and the
+GAHAR-EgyCode area check, **Use minimum** applies the higher applicable minimum
+(reference-only bases excluded), and the program section carries the full
+GAHAR-EgyCode room specification with Arabic/English name, minimum area and
+basis, minimum side, sanitary, utility, furniture, equipment and other
+requirements, review notes and clause/page citation.
+
+In **Fit-out**, the **Design requirements** block has two standard tabs:
+**iHFG** (the existing room data sheet and area status) and **GAHAR-EgyCode**.
+The Egyptian tab shows the same code row in detail. Its area status is separate
+from the iHFG status and does not change the planner's area of record. The
+Design summary tab adds a **GAHAR-EgyCode room reference** card with coverage
+counts, per-room Egyptian area status, the 96 code-proposed new room types, the
+12 general rules and the 22 finish criteria.
+
 The minimum area also follows the room’s effective bed count. A multi-bed ICU,
 HDU or double room is compared with its per-bed rule instead of a single-bay
 minimum, and the neonatal bays scale their per-baby area. `icu-multi-bay` is the
@@ -721,11 +758,14 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
    no class.
 5. Add a row for every new hospital room to `prisma/data/ihfg-room-map.csv`; use
    `unmapped` with the template area when no defensible iHFG RDS match exists.
-6. Update `presets.ts` only if the example building should include the new room.
-7. Add one row for the new `id` to both
+6. Add a GAHAR-EgyCode row for every new hospital room to
+   `prisma/data/gahar-egycode-room-specs.csv` (or the source workbook) so the
+   seed's full-template coverage check passes.
+7. Update `presets.ts` only if the example building should include the new room.
+8. Add one row for the new `id` to both
    `prisma/data/catalog-assets-priced.csv` and
    `prisma/data/catalog-assets-sources.csv`.
-8. Verify every recommended asset ID and preset room ID resolves, then run
+9. Verify every recommended asset ID and preset room ID resolves, then run
    `npm run db:seed`, lint, type-check and build.
 
 ### Adding staffing data
@@ -777,9 +817,22 @@ Hospital data lives in `src/lib/planner-data/`; hotel data lives in
 4. Run lint, type-check and build. The public iHFG pages change over time, so
    keep the verification date and source URL with every regenerated row.
 
-Costs, utilities, room sizes, recommended setups, IPC measures and iHFG design
-requirements are planning inputs for demonstration. They are **not**
-procurement, engineering, clinical or design guidance.
+### Adding or regenerating GAHAR-EgyCode data
+
+1. Update `src/lib/planner-data/Egyptian_Code_Room_Specifications.xlsx` or
+   adjust `scripts/gahar/import_egycode.py`, then run
+   `python scripts/gahar/import_egycode.py`. The importer needs Python 3 and
+   `openpyxl`; it rewrites the three `prisma/data/gahar-egycode-*.csv` files.
+2. Review the generated CSVs, especially area-basis classifications and review
+   notes. Rows with no room-level clause stay `not-found` rather than being
+   filled from other standards.
+3. Run `npm run db:seed`. The seed validates unique IDs, categories, the
+   135-room template mapping, area-basis consistency and `NEW-###` ids.
+4. Run lint, type-check and build.
+
+Costs, utilities, room sizes, recommended setups, IPC measures, iHFG and
+GAHAR-EgyCode design references are planning inputs for demonstration. They are
+**not** procurement, engineering, clinical or design guidance.
 
 ## Testing
 

@@ -38,7 +38,9 @@ import type {
   StaffingDepartment,
 } from "@/lib/types";
 
+import { EgyCodeAreaSummary } from "./egy-code-area-summary";
 import { RoomStaffingField } from "./room-staffing-field";
+import type { RoomEgyCodeView } from "./types";
 
 type RoomSettingsProps = {
   room: PlacedRoom;
@@ -65,6 +67,8 @@ type RoomSettingsProps = {
   openSettings?: boolean;
   /** Healthcare-only live area compliance hint. */
   areaAssessment?: RoomAreaAssessment;
+  /** Healthcare-only GAHAR-EgyCode room specification and area check. */
+  egyCode?: RoomEgyCodeView;
   /** Viewer can see room settings but cannot change them. */
   readOnly?: boolean;
 };
@@ -104,6 +108,7 @@ export function RoomSettings({
   onChangeStaffingDepartment,
   openSettings = false,
   areaAssessment,
+  egyCode,
   readOnly = false,
 }: RoomSettingsProps) {
   const features = getVerticalFeatures(vertical);
@@ -164,7 +169,7 @@ export function RoomSettings({
     : null;
   const isOxygenTankAllowedOnFloor =
     oxygenRule !== null && oxygenRule.allowedFloorKinds.includes(floorKind);
-  const hint = areaAssessment
+  const baseAreaHint = areaAssessment
     ? areaAssessment.basis === "bed" &&
       areaAssessment.perBedAreaSqm !== undefined
       ? areaAssessment.minimumAreaSqm ===
@@ -183,10 +188,29 @@ export function RoomSettings({
         ? `iHFG minimum: ${formatArea(areaAssessment.minimumAreaSqm)} · template target: ${formatArea(areaAssessment.recommendedAreaSqm)}`
         : `Template target: ${formatArea(areaAssessment.recommendedAreaSqm)} · no verified room-level iHFG minimum`
     : `Template default: ${formatArea(template.defaultAreaSqm)}`;
+  const egyCodeMinimum =
+    egyCode &&
+    egyCode.area.basisType !== "other" &&
+    egyCode.area.status !== "not-specified"
+      ? egyCode.area.minimumAreaSqm
+      : undefined;
+  const egyCodeHint = egyCode
+    ? egyCode.area.basisType === "other" &&
+      egyCode.area.minimumAreaSqm !== undefined
+      ? `GAHAR-EgyCode reference minimum: ${formatArea(egyCode.area.minimumAreaSqm)} (basis not modelled)`
+      : egyCodeMinimum !== undefined
+        ? `GAHAR-EgyCode minimum: ${formatArea(egyCodeMinimum)}`
+        : "GAHAR-EgyCode: no room-level minimum"
+    : null;
+  const hint = egyCodeHint
+    ? `${baseAreaHint} · ${egyCodeHint}`
+    : baseAreaHint;
+  const effectiveMinimumAreaSqm = Math.max(
+    areaAssessment?.minimumAreaSqm ?? 0,
+    egyCodeMinimum ?? 0,
+  );
   const showMinimumAction =
-    areaAssessment !== undefined &&
-    areaAssessment.minimumAreaSqm > 0 &&
-    areaAssessment.minimumAreaSqm !== room.areaSqm;
+    effectiveMinimumAreaSqm > 0 && effectiveMinimumAreaSqm !== room.areaSqm;
 
   return (
     <Disclosure
@@ -222,11 +246,11 @@ export function RoomSettings({
             >
               Reset to template
             </Button>
-            {showMinimumAction && areaAssessment ? (
+            {showMinimumAction ? (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => onChangeArea(areaAssessment.minimumAreaSqm)}
+                onClick={() => onChangeArea(effectiveMinimumAreaSqm)}
               >
                 Use minimum
               </Button>
@@ -281,33 +305,53 @@ export function RoomSettings({
           ) : null}
         </div>
       ) : null}
-      {areaAssessment ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
-            areaAssessment.status === "below-minimum"
-              ? "border-crit/40 bg-crit-soft text-crit"
-              : "border-border bg-muted/60 text-muted-foreground"
-          }`}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={roomAreaStatusVariants[areaAssessment.status]}>
-              {roomAreaStatusLabels[areaAssessment.status]}
-            </Badge>
-            <span className="font-medium">
-              {formatArea(areaAssessment.areaSqm)}
-            </span>
-            <span>
-              {areaAssessment.source === "ihfg"
-                ? `iHFG minimum ${formatArea(areaAssessment.minimumAreaSqm)}`
-                : areaAssessment.source === "local-rule"
-                  ? `local bed minimum ${formatArea(areaAssessment.minimumAreaSqm)}`
-                  : `template target ${formatArea(areaAssessment.minimumAreaSqm)}`}
-            </span>
-          </div>
-          <p className="mt-1 leading-5">{areaAssessment.message}</p>
+      {areaAssessment || egyCode ? (
+        <div role="status" aria-live="polite" className="mt-3 space-y-2">
+          {areaAssessment ? (
+            <div
+              className={`rounded-xl border px-3 py-2 text-xs ${
+                areaAssessment.status === "below-minimum"
+                  ? "border-crit/40 bg-crit-soft text-crit"
+                  : "border-border bg-muted/60 text-muted-foreground"
+              }`}
+            >
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide">
+                iHFG / template area check
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={roomAreaStatusVariants[areaAssessment.status]}>
+                  {roomAreaStatusLabels[areaAssessment.status]}
+                </Badge>
+                <span className="font-medium">
+                  {formatArea(areaAssessment.areaSqm)}
+                </span>
+                <span>
+                  {areaAssessment.source === "ihfg"
+                    ? `iHFG minimum ${formatArea(areaAssessment.minimumAreaSqm)}`
+                    : areaAssessment.source === "local-rule"
+                      ? `local bed minimum ${formatArea(areaAssessment.minimumAreaSqm)}`
+                      : `template target ${formatArea(areaAssessment.minimumAreaSqm)}`}
+                </span>
+              </div>
+              <p className="mt-1 leading-5">{areaAssessment.message}</p>
+            </div>
+          ) : null}
+          {egyCode ? (
+            <EgyCodeAreaSummary
+              area={egyCode.area}
+              spec={egyCode.spec}
+              showHeading
+              showMatch
+            />
+          ) : null}
         </div>
+      ) : null}
+      {showMinimumAction && areaAssessment && egyCode && egyCodeMinimum !== undefined ? (
+        <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+          “Use minimum” applies the higher of the iHFG/template minimum and the
+          GAHAR-EgyCode room minimum; the iHFG status stays the planner&apos;s
+          area of record.
+        </p>
       ) : null}
 
       {features.beds ? (

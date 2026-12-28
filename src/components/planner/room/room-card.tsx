@@ -23,6 +23,7 @@ import { useRoomViewModel } from "../hooks/use-room-view-model";
 import { RoomAssetSection } from "./room-asset-section";
 import { RoomBadges } from "./room-badges";
 import { RoomDesignRequirements } from "./room-design-requirements";
+import { RoomEgyCodeProgram } from "./room-egy-code-program";
 import { RoomFooter } from "./room-footer";
 import { RoomHeader } from "./room-header";
 import { RoomInfectionControl } from "./room-infection-control";
@@ -125,6 +126,9 @@ export function RoomCard({
         areaAssessment={
           catalog.vertical === "healthcare" ? view.design.area : undefined
         }
+        egyCode={
+          catalog.vertical === "healthcare" ? view.design.egyCode : undefined
+        }
       />
       {expanded ? (
         <>
@@ -174,17 +178,33 @@ export function RoomCard({
               areaAssessment={
                 catalog.vertical === "healthcare" ? view.design.area : undefined
               }
+              egyCode={
+                catalog.vertical === "healthcare"
+                  ? view.design.egyCode
+                  : undefined
+              }
             />
           ) : null}
 
           {section === "program" ? (
-            <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
-              {catalog.vertical === "healthcare"
-                ? "Equipment, services, utilities, design requirements and infection-control prompts are in Fit-out. Staffing is in Staffing & HR."
-                : catalog.vertical === "universities"
-                  ? "Equipment and utilities are in Fit-out, staffing is in Staffing & HR, and programme coverage is in Review."
-                  : "Equipment, utilities and design prompts are in Fit-out. Staffing is in Staffing & HR."}
-            </p>
+            <>
+              {catalog.vertical === "healthcare" ? (
+                <RoomEgyCodeProgram
+                  roomName={room.name}
+                  egyCode={view.design.egyCode}
+                  disclaimer={
+                    plannerVerticals[catalog.vertical].egyCodeDisclaimer
+                  }
+                />
+              ) : null}
+              <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
+                {catalog.vertical === "healthcare"
+                  ? "Full iHFG and GAHAR-EgyCode design tabs, equipment, services, utilities and infection-control prompts are in Fit-out. Staffing is in Staffing & HR."
+                  : catalog.vertical === "universities"
+                    ? "Equipment and utilities are in Fit-out, staffing is in Staffing & HR, and programme coverage is in Review."
+                    : "Equipment, utilities and design prompts are in Fit-out. Staffing is in Staffing & HR."}
+              </p>
+            </>
           ) : null}
 
           {section !== "program" ? (
@@ -199,6 +219,9 @@ export function RoomCard({
                     disclaimer={
                       plannerVerticals[catalog.vertical]
                         .designRequirementDisclaimer
+                    }
+                    egyCodeDisclaimer={
+                      plannerVerticals[catalog.vertical].egyCodeDisclaimer
                     }
                   />
                   <RoomInfectionControl
