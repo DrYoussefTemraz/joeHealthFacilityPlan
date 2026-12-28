@@ -24,6 +24,8 @@ import {
 type StaffingDepartmentDetailProps = {
   department: StaffingDepartmentSummary;
   catalog: PlannerCatalog;
+  readOnly?: boolean;
+  canOpenRoom?: boolean;
   onChangeRoomDepartment: (roomId: string, departmentId?: string) => void;
   onOpenRoom: (roomId: string) => void;
   onSetLineCount: (lineId: string, staffCount: number) => void;
@@ -35,6 +37,8 @@ type StaffingDepartmentDetailProps = {
 export function StaffingDepartmentDetail({
   department,
   catalog,
+  readOnly = false,
+  canOpenRoom = true,
   onChangeRoomDepartment,
   onOpenRoom,
   onSetLineCount,
@@ -87,7 +91,7 @@ export function StaffingDepartmentDetail({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {department.hasOverrides ? (
+          {!readOnly && department.hasOverrides ? (
             <Button
               variant="secondary"
               size="sm"
@@ -101,7 +105,9 @@ export function StaffingDepartmentDetail({
               Reset to baseline
             </Button>
           ) : null}
-          {department.isManuallyIncluded && department.roomCount === 0 ? (
+          {!readOnly &&
+          department.isManuallyIncluded &&
+          department.roomCount === 0 ? (
             <Button
               variant="ghost"
               size="sm"
@@ -152,16 +158,19 @@ export function StaffingDepartmentDetail({
                         {room.floorName}
                       </p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onOpenRoom(room.roomId)}
-                    >
-                      Open room
-                    </Button>
+                    {canOpenRoom ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onOpenRoom(room.roomId)}
+                      >
+                        Open room
+                      </Button>
+                    ) : null}
                   </div>
                   <Select
                     className="mt-2"
+                    disabled={readOnly}
                     value={room.usesTemplateDefault ? "" : department.departmentId}
                     options={departmentOptions}
                     placeholder={
@@ -271,6 +280,7 @@ export function StaffingDepartmentDetail({
                             >
                               <Input
                                 type="number"
+                                disabled={readOnly}
                                 min={0}
                                 max={10_000}
                                 step={1}
@@ -288,7 +298,7 @@ export function StaffingDepartmentDetail({
                             <span className="min-w-14 pb-2 text-right text-xs font-semibold tabular-nums">
                               {formatFte(line.fte)} FTE
                             </span>
-                            {line.isOverridden ? (
+                            {!readOnly && line.isOverridden ? (
                               <Button
                                 variant="ghost"
                                 size="sm"

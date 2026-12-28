@@ -14,6 +14,8 @@ import {
   plannerVerticalLabel,
 } from "@/lib/admin/plans";
 import { readPage, readParam, type AdminSearchParams } from "@/lib/admin/query";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
+import { viewerCan } from "@/lib/auth/roles";
 import { formatArea, formatCurrency } from "@/lib/format";
 
 const PAGE_SIZE = 20;
@@ -59,6 +61,10 @@ async function AdminPlansContent({
   searchParams: Promise<AdminSearchParams>;
 }) {
   await connection();
+  const viewer = await requireAdminRoutePage("admin.plans", "/admin/plans");
+  const canEdit = viewerCan(viewer, "admin.plans.update");
+  const canDelete = viewerCan(viewer, "admin.plans.delete");
+  const canPdf = viewerCan(viewer, "api.plans.pdf");
 
   const query = await searchParams;
   const q = readParam(query.q).slice(0, 200);
@@ -151,24 +157,30 @@ async function AdminPlansContent({
           >
             View
           </Link>
-          <Link
-            href={`${detailHref}/edit`}
-            className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            Edit
-          </Link>
-          <a
-            href={`/api/plans/${encodeURIComponent(row.id)}/pdf`}
-            className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            PDF
-          </a>
-          <DeletePlanForm
-            id={row.id}
-            label={row.name}
-            returnTo={queryHref({ q, vertical, status, page })}
-            compact
-          />
+          {canEdit ? (
+            <Link
+              href={`${detailHref}/edit`}
+              className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Edit
+            </Link>
+          ) : null}
+          {canPdf ? (
+            <a
+              href={`/api/plans/${encodeURIComponent(row.id)}/pdf`}
+              className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              PDF
+            </a>
+          ) : null}
+          {canDelete ? (
+            <DeletePlanForm
+              id={row.id}
+              label={row.name}
+              returnTo={queryHref({ q, vertical, status, page })}
+              compact
+            />
+          ) : null}
         </div>,
       ],
     };

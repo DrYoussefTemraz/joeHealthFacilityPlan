@@ -5,8 +5,8 @@ import { Suspense } from "react";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminShellSkeleton } from "@/components/loading/route-skeletons";
-import { requireAdminPage } from "@/lib/auth/guards";
-import { isSuperAdmin } from "@/lib/auth/roles";
+import { requireAdminShellPage } from "@/lib/auth/guards";
+import { isSuperAdmin, viewerPermissions } from "@/lib/auth/roles";
 
 export const metadata: Metadata = {
   title: "Admin dashboard",
@@ -25,10 +25,13 @@ async function AdminFrame({ children }: { children: ReactNode }) {
   // Admin reads are request-time only; never prerender dashboard data.
   await connection();
 
-  const viewer = await requireAdminPage("/admin");
+  const viewer = await requireAdminShellPage("/admin");
 
   return (
-    <AdminShell canManageUsers={isSuperAdmin(viewer)}>
+    <AdminShell
+      canManageUsers={isSuperAdmin(viewer)}
+      permissions={viewerPermissions(viewer)}
+    >
       {children}
     </AdminShell>
   );

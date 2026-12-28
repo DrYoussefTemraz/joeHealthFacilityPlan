@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getPlannerRouteHref,
@@ -16,6 +16,8 @@ type UsePlannerStepNavigationOptions = {
   vertical: PlannerVertical;
   /** Step supplied by a section URL such as `/planner/hospitals/staffing`. */
   initialStep?: PlannerStepId;
+  /** Steps the current viewer may open; omitted means all steps. */
+  allowedSteps?: PlannerStepId[];
   /** Update the browser URL when the working step changes (planner pages only). */
   syncUrl?: boolean;
   building: BuildingPlan;
@@ -61,14 +63,22 @@ function writeStepUrl(
 export function usePlannerStepNavigation({
   vertical,
   initialStep,
+  allowedSteps,
   syncUrl = true,
   building,
   hydrated,
   sortedFloors,
   activateLocation,
 }: UsePlannerStepNavigationOptions) {
+  const fallbackStep = allowedSteps?.[0] ?? "site";
+  const isAllowed = useCallback(
+    (step: PlannerStepId) => !allowedSteps || allowedSteps.includes(step),
+    [allowedSteps],
+  );
   const [activeStep, setActiveStep] = useState<PlannerStepId>(
-    initialStep ?? "site",
+    initialStep && (!allowedSteps || allowedSteps.includes(initialStep))
+      ? initialStep
+      : fallbackStep,
   );
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
@@ -148,7 +158,7 @@ export function usePlannerStepNavigation({
         window.location.pathname,
       );
       if (step) {
-        setActiveStep(step);
+        setActiveStep(isAllowed(step) ? step : fallbackStep);
         return;
       }
 
@@ -159,13 +169,13 @@ export function usePlannerStepNavigation({
           ? window.location.pathname.slice(0, -1)
           : window.location.pathname;
       if (pathname === root) {
-        setActiveStep("site");
+        setActiveStep(fallbackStep);
       }
     }
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [syncUrl, vertical]);
+  }, [allowedSteps, fallbackStep, isAllowed, syncUrl, vertical]);
 
   useEffect(() => {
     function handleHashChange() {
@@ -181,6 +191,9 @@ export function usePlannerStepNavigation({
       }
 
       if (hash === "#summary") {
+        if (!isAllowed("review")) {
+          return;
+        }
         setActiveStep("review");
         if (syncUrl) {
           writeStepUrl(vertical, "review", "replace", hash);
@@ -190,6 +203,9 @@ export function usePlannerStepNavigation({
       }
 
       if (hash === "#staffing") {
+        if (!isAllowed("staffing")) {
+          return;
+        }
         setActiveStep("staffing");
         if (syncUrl) {
           writeStepUrl(vertical, "staffing", "replace", hash);
@@ -199,6 +215,9 @@ export function usePlannerStepNavigation({
       }
 
       if (hash === "#site-limits") {
+        if (!isAllowed("site")) {
+          return;
+        }
         setActiveStep("site");
         if (syncUrl) {
           writeStepUrl(vertical, "site", "replace", hash);
@@ -212,7 +231,7 @@ export function usePlannerStepNavigation({
         const room = building.rooms.find(
           (candidate) => candidate.id === roomId,
         );
-        if (room) {
+        if (room && isAllowed("rooms")) {
           setActiveStep("rooms");
           if (syncUrl) {
             writeStepUrl(vertical, "rooms", "replace", hash);
@@ -237,9 +256,12 @@ export function usePlannerStepNavigation({
 
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
-  }, [activateLocation, building.rooms, hydrated, syncUrl, vertical]);
+  }, [activateLocation, allowedSteps, building.rooms, fallbackStep, hydrated, isAllowed, syncUrl, vertical]);
 
   function goToStep(step: PlannerStepId) {
+    if (!isAllowed(step)) {
+      return;
+    }
     setActiveStep(step);
     if (syncUrl) {
       writeStepUrl(vertical, step, "push");
@@ -251,6 +273,9 @@ export function usePlannerStepNavigation({
     step: PlannerStepId,
     target: string = "planner-workspace",
   ) {
+    if (!isAllowed(step)) {
+      return;
+    }
     setActiveStep(step);
     if (syncUrl) {
       writeStepUrl(vertical, step, "push");
@@ -326,6 +351,9 @@ export function usePlannerStepNavigation({
   }
 
   function openRoomsForFloor(floorId: string) {
+    if (!isAllowed("rooms")) {
+      return;
+    }
     setActiveStep("rooms");
     if (syncUrl) {
       writeStepUrl(vertical, "rooms", "push");
@@ -338,6 +366,9 @@ export function usePlannerStepNavigation({
   }
 
   function openLayoutForFloor(floorId: string) {
+    if (!isAllowed("floors")) {
+      return;
+    }
     setActiveStep("floors");
     if (syncUrl) {
       writeStepUrl(vertical, "floors", "push");

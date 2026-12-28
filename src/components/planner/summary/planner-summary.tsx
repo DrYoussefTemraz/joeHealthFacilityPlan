@@ -40,7 +40,7 @@ import { UtilitySummaryCard } from "./utility-summary-card";
 
 type PlannerStaffingProps = {
   summary: StaffingSummary;
-  onEditStaffing: () => void;
+  onEditStaffing?: () => void;
 };
 
 type PlannerSummaryProps = {
@@ -60,6 +60,8 @@ type PlannerSummaryProps = {
   onAddUniversityRoom?: (templateId: string) => void;
   /** Prefix for tab and panel ids when the summary appears more than once. */
   idPrefix?: string;
+  /** Summary tabs the current viewer may open; omitted means all tabs. */
+  allowedTabs?: PlannerSummaryTabId[];
 };
 
 type SummaryTab = PlannerSummaryTabId;
@@ -80,6 +82,7 @@ export function PlannerSummary({
   onToggleUniversityProgram,
   onAddUniversityRoom,
   idPrefix = "summary",
+  allowedTabs,
 }: PlannerSummaryProps) {
   const [activeTab, setActiveTab] = useState<SummaryTab>("capacity");
   const features = getVerticalFeatures(vertical);
@@ -112,7 +115,7 @@ export function PlannerSummary({
     ...(infectionControlSummary
       ? [defineTab("ipc", "IPC", "shield")]
       : []),
-    ...(universityCoverage && universityFields && onToggleUniversityProgram
+    ...(universityCoverage && universityFields
       ? [defineTab("specialties", "Specialties & labs", "graduation-cap")]
       : []),
     ...(accessibilitySummary
@@ -120,9 +123,20 @@ export function PlannerSummary({
       : []),
     defineTab("glossary", "Glossary", "book-open"),
   ];
-  const selectedTab = tabs.some((tab) => tab.id === activeTab)
+  const visibleTabs = allowedTabs
+    ? tabs.filter((tab) => allowedTabs.includes(tab.id))
+    : tabs;
+  const selectedTab = visibleTabs.some((tab) => tab.id === activeTab)
     ? activeTab
-    : "capacity";
+    : (visibleTabs[0]?.id ?? "capacity");
+
+  if (visibleTabs.length === 0) {
+    return (
+      <section className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground shadow-sm">
+        No summary tabs are available for your access.
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -131,7 +145,7 @@ export function PlannerSummary({
         aria-label="Plan summary"
         className="flex flex-wrap gap-1 rounded-full border border-border bg-card p-1 text-xs font-semibold"
       >
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const selected = tab.id === selectedTab;
           return (
             <button
@@ -240,8 +254,7 @@ export function PlannerSummary({
 
         {selectedTab === "specialties" &&
         universityCoverage &&
-        universityFields &&
-        onToggleUniversityProgram ? (
+        universityFields ? (
           <UniversityCoverageCard
             fields={universityFields}
             coverage={universityCoverage}

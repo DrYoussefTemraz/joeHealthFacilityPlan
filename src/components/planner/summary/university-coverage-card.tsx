@@ -12,7 +12,7 @@ import { SummaryCard } from "./summary-card";
 type UniversityCoverageCardProps = {
   fields: UniversityField[];
   coverage: UniversityCoverageSummary;
-  onToggleProgram: (programId: string) => void;
+  onToggleProgram?: (programId: string) => void;
   onAddMissingRoom?: (templateId: string) => void;
 };
 
@@ -113,11 +113,20 @@ export function UniversityCoverageCard({
                     program.isSelected && program.missingRooms.length === 0;
                   return (
                     <li key={program.programId}>
-                      <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-border bg-background p-2.5 text-sm transition-colors hover:bg-muted/60 focus-within:ring-2 focus-within:ring-brand">
+                      <label
+                        className={`flex items-start gap-2 rounded-xl border border-border bg-background p-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-brand ${
+                          onToggleProgram
+                            ? "cursor-pointer hover:bg-muted/60"
+                            : "cursor-default"
+                        }`}
+                      >
                         <input
                           type="checkbox"
                           checked={program.isSelected}
-                          onChange={() => onToggleProgram(program.programId)}
+                          disabled={!onToggleProgram}
+                          onChange={() =>
+                            onToggleProgram?.(program.programId)
+                          }
                           className="mt-0.5 h-4 w-4 accent-brand focus-visible:outline-none"
                         />
                         <span className="min-w-0 flex-1">

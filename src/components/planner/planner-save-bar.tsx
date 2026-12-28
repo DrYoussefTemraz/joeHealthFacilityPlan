@@ -15,6 +15,10 @@ type PlannerSaveBarProps = {
   mode: "planner" | "admin";
   persistence: PlanPersistence;
   localReason?: PlannerLocalReason;
+  /** Viewer can mark the plan complete. */
+  canComplete?: boolean;
+  /** Viewer can download the PDF export. */
+  canExportPdf?: boolean;
   onComplete: () => void;
 };
 
@@ -42,6 +46,20 @@ function localNotice(reason: PlannerLocalReason | undefined): {
       text: "Admin accounts explore planners locally. This plan is saved only in this browser; edit saved plans and run the admin workflow from the admin dashboard.",
       href: "/admin",
       linkLabel: "Open admin dashboard",
+    };
+  }
+  if (reason === "readonly") {
+    return {
+      text: "Read-only access: your role can view this plan but not change or save it. Editing requires the applicable edit and save permissions.",
+      href: "/account",
+      linkLabel: "View your access",
+    };
+  }
+  if (reason === "nosave") {
+    return {
+      text: "Your role can edit this plan but not save it to your account, so changes stay in this browser only. Account saving requires the plan save permission.",
+      href: "/account",
+      linkLabel: "View your access",
     };
   }
   return {
@@ -123,6 +141,8 @@ export function PlannerSaveBar({
   mode,
   persistence,
   localReason,
+  canComplete = true,
+  canExportPdf = true,
   onComplete,
 }: PlannerSaveBarProps) {
   const {
@@ -145,23 +165,29 @@ export function PlannerSaveBar({
   const state = stateStyles[saveState];
   const isCompleted = meta?.status === "completed";
   const busy = saveState === "saving";
-  const notice = localOnly ? localNotice(localReason) : null;
-  const statusLabel = localOnly
-    ? saveState === "saved"
-      ? "Saved in this browser"
-      : saveState === "saving"
-        ? "Saving locally…"
-        : saveState === "unsaved"
-          ? "Local draft"
-          : state.label
-    : isCompleted && saveState === "saved"
-      ? "Completed"
-      : state.label;
+  const displayLocalOnly = localOnly || localReason === "readonly";
+  const notice = displayLocalOnly ? localNotice(localReason) : null;
+  const statusLabel =
+    localReason === "readonly"
+      ? "Read-only view"
+      : localOnly
+        ? saveState === "saved"
+          ? "Saved in this browser"
+          : saveState === "saving"
+            ? "Saving locally…"
+            : saveState === "unsaved"
+              ? "Local draft"
+              : state.label
+        : isCompleted && saveState === "saved"
+          ? "Completed"
+          : state.label;
 
   return (
     <div
       className="space-y-3"
-      aria-label={localOnly ? "Browser save status" : "Database save status"}
+      aria-label={
+        displayLocalOnly ? "Browser save status" : "Database save status"
+      }
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -175,7 +201,7 @@ export function PlannerSaveBar({
               />
               {statusLabel}
             </span>
-            {meta && !localOnly ? (
+            {meta && !displayLocalOnly ? (
               <span className="text-xs text-muted-foreground">
                 {metaDetail(meta)}
               </span>
@@ -202,13 +228,16 @@ export function PlannerSaveBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {!localOnly && saveState === "error" ? (
+          {!displayLocalOnly && saveState === "error" ? (
             <Button variant="secondary" size="sm" onClick={retrySave}>
               Retry save
             </Button>
           ) : null}
 
-          {!localOnly && mode === "planner" && !isCompleted ? (
+          {!displayLocalOnly &&
+          mode === "planner" &&
+          !isCompleted &&
+          canComplete ? (
             <Button
               size="sm"
               data-route-id={getPlannerActionRouteId(vertical, "complete")}
@@ -221,7 +250,7 @@ export function PlannerSaveBar({
             </Button>
           ) : null}
 
-          {!localOnly ? (
+          {canExportPdf && (!displayLocalOnly || meta || canDownloadPdf) ? (
             canDownloadPdf && pdfHref ? (
               <a
                 href={pdfHref}
@@ -250,7 +279,7 @@ export function PlannerSaveBar({
         </div>
       </div>
 
-      {mode === "planner" && !localOnly ? (
+      {mode === "planner" && !displayLocalOnly ? (
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="block">
             <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -280,7 +309,7 @@ export function PlannerSaveBar({
         </div>
       ) : null}
 
-      {!localOnly && errorMessage ? (
+      {!displayLocalOnly && errorMessage ? (
         <p
           role="alert"
           className="rounded-xl border border-crit/40 bg-crit-soft px-3 py-2 text-xs text-crit"
@@ -289,7 +318,7 @@ export function PlannerSaveBar({
         </p>
       ) : null}
 
-      {!localOnly && conflict && saveState === "conflict" ? (
+      {!displayLocalOnly && conflict && saveState === "conflict" ? (
         <div
           role="alert"
           className="rounded-xl border border-crit/40 bg-crit-soft/70 p-3 text-xs text-crit"
@@ -315,7 +344,7 @@ export function PlannerSaveBar({
         </div>
       ) : null}
 
-      {meta?.adminNotes && !localOnly ? (
+      {meta?.adminNotes && !displayLocalOnly ? (
         <div className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">Admin notes: </span>
           {meta.adminNotes}

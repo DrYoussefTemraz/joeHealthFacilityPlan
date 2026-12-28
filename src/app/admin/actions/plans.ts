@@ -3,7 +3,7 @@
 import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 
-import { isAdminDashboardEnabled } from "@/lib/admin/guard";
+import { canAccessAdminPermission } from "@/lib/admin/guard";
 import {
   deleteAdminPlan,
   saveAdminPlan,
@@ -23,7 +23,7 @@ function text(formData: FormData, key: string): string {
 export async function saveAdminPlanAction(
   input: AdminSavePlanInput,
 ): Promise<PlannerPlanSaveResult> {
-  if (!(await isAdminDashboardEnabled())) {
+  if (!(await canAccessAdminPermission("admin.plans.update"))) {
     return {
       ok: false,
       reason: "error",
@@ -51,8 +51,10 @@ export async function updateAdminPlanMetaFormAction(
     redirect("/admin/plans");
   }
 
-  if (!(await isAdminDashboardEnabled())) {
-    redirect("/admin/plans");
+  if (!(await canAccessAdminPermission("admin.plans.update"))) {
+    redirect(
+      `/admin/plans?error=${encodeURIComponent("You do not have permission to edit saved plans.")}`,
+    );
   }
 
   const rawRevision = text(formData, "__revision");
@@ -87,8 +89,12 @@ export async function deleteAdminPlanAction(formData: FormData): Promise<void> {
     redirect("/admin/plans");
   }
 
-  if (!(await isAdminDashboardEnabled())) {
-    redirect("/admin/plans");
+  if (!(await canAccessAdminPermission("admin.plans.delete"))) {
+    const returnTo = text(formData, "__return") || "/admin/plans";
+    const separator = returnTo.includes("?") ? "&" : "?";
+    redirect(
+      `${returnTo}${separator}error=${encodeURIComponent("You do not have permission to delete saved plans.")}`,
+    );
   }
 
   if (text(formData, "__password") !== ADMIN_DELETE_PASSWORD) {

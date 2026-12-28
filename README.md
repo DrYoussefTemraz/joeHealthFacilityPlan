@@ -87,11 +87,43 @@ the URL without a server reload, browser back/forward follows the step history,
 and reloading or sharing a section URL opens that step. Legacy hash deep links
 such as `#summary` and `#room-<id>` map onto the matching section URL.
 
-`src/lib/routes/access.ts` is the permission-ready guard (`canAccessRoute`,
-`requireRouteAccess`, `filterAccessibleRoutes`). With no permission context it
-preserves the current open behaviour; a supplied permission set supports `*`
+`src/lib/routes/access.ts` is the route-access guard (`canAccessRoute`,
+`requireRouteAccess`, `filterAccessibleRoutes`). Protected routes deny by
+default without a permission context; a supplied permission set supports `*`
 and dot-segment wildcards such as `planner.healthcare.*` without crossing
-namespaces. Roles and sessions are not wired yet.
+namespaces.
+
+### Users, roles and permissions
+
+Access is controlled by editable role templates plus per-user allow/deny
+overrides. The catalogue and resolution engine live in
+`src/lib/auth/permissions.ts`; persistence lives in
+`src/lib/auth/permission-store.ts`.
+
+- Capabilities are vertical-agnostic. Planner capabilities expand to concrete
+  keys per granted vertical (`planner.step.fitout` →
+  `planner.healthcare.step.fitout`) for access, step view/edit, rooms, floors,
+  staffing, fit-out, summary tabs, save/complete/export actions, action-plan
+  edit/export and reserved reviewer comments.
+- Super admins edit role templates for `guest`, `planner`, `reviewer` and
+  `admin` at `/admin/roles` and reset them to code defaults. `super_admin` is
+  always `*`; `admin.users.*` and `admin.roles.*` are super-admin-only and
+  cannot be delegated.
+- Super admins assign per-user overrides at `/admin/users` (role default,
+  allow or deny). Deny wins; planner overrides only apply inside the user's
+  granted verticals; pending and suspended accounts only resolve
+  `account.read`.
+- Guests see public pages only (home, facilities, contact, login/signup).
+  `/planner/*` redirects to `/login`; pending/suspended accounts redirect to
+  `/pending`.
+- Planners only see and edit granted verticals and permitted steps/actions.
+  Read-only steps render their real values with a single **View only** badge
+  and disabled controls; unpermitted actions are hidden or disabled.
+- Admins get the admin dashboard (except users/roles) and the PDF endpoint by
+  default, but no planner access unless a super admin grants a vertical plus
+  planner capabilities.
+- `/account` lists the viewer's effective access and links only to accessible
+  planners.
 
 Shared loading skeletons live in `src/components/loading/` and are wrapped by
 route `loading.tsx` files. Shared error UI (`ErrorState`, `RouteError`,
@@ -412,23 +444,30 @@ or a notification email instead of exposing the table.
 
 Authentication uses Auth.js / NextAuth v5 with the Prisma adapter, JWT sessions,
 email-and-password credentials and optional Google OAuth (`AUTH_GOOGLE_ID` /
-`AUTH_GOOGLE_SECRET`). Every request hydrates the current user, role, status and
-planner vertical grants from Postgres in `getViewer()`, so super-admin changes
-take effect immediately; a `sessionVersion` mismatch invalidates stale tokens.
+`AUTH_GOOGLE_SECRET`). Every request hydrates the current user, role, status,
+vertical grants, role permission template and per-user overrides from Postgres
+in `getViewer()`, so super-admin changes take effect immediately; a
+`sessionVersion` mismatch invalidates stale tokens.
 
-Account types:
+Account types and defaults (all editable per role at `/admin/roles`, with
+per-user allow/deny overrides at `/admin/users`; deny wins):
 
-- **Guest**: public pages and local-only exploration of every planner
-  (localStorage autosave). No server save, sharing, PDF export or comments.
-- **Planner**: local exploration everywhere; server save and PDF export only in
-  the verticals granted by a super admin. Self-signup creates a `pending`
-  planner with no vertical grants until approved.
-- **Reviewer / client**: read-only access to shared plans when plan sharing is
-  added; no planner or admin access.
-- **Admin**: admin dashboard content, catalog, facility and plan management.
-- **Super admin**: wildcard access to all current and future planners, user
-  approval, role assignment, vertical grants, invitations, password-reset links
-  and session invalidation.
+- **Guest**: public pages only (home, facilities, contact, login/signup); no
+  planner links and `/planner/*` redirects to `/login`.
+- **Pending / suspended**: `/account` and `/pending` only; planner URLs
+  redirect to `/pending` and no overrides apply until approved.
+- **Planner**: only the verticals granted by a super admin, and only the
+  permitted steps/actions inside each. Self-signup creates a `pending` planner
+  with no vertical grants until approved.
+- **Reviewer / client**: account access only for now; comment capabilities are
+  reserved for plan sharing in the next phase.
+- **Admin**: admin dashboard capabilities (except super-admin-only users and
+  role templates) plus the PDF endpoint; no planner access unless a super admin
+  grants a vertical and planner capabilities as overrides.
+- **Super admin**: immutable wildcard access to everything, including
+  `/admin/users` (user approval, role assignment, vertical grants, overrides,
+  invitations, password-reset links and session invalidation) and `/admin/roles`
+  (role templates).
 
 Bootstrap the first super admin from the CLI (never a public setup page):
 
@@ -438,9 +477,10 @@ BOOTSTRAP_SUPER_ADMIN_PASSWORD="a-long-password-123" \
 npm run auth:bootstrap-super-admin
 ```
 
-Super admins manage users and invitations at `/admin/users`, where one-time
-invitation links (7 days) and password-reset links (24 hours) are generated for
-manual copying until an email provider is added.
+Super admins manage users, vertical grants, permission overrides and
+invitations at `/admin/users`, where one-time invitation links (7 days) and
+password-reset links (24 hours) are generated for manual copying until an email
+provider is added. Role-wide default capabilities are edited at `/admin/roles`.
 
 Password recovery and change:
 

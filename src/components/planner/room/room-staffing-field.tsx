@@ -13,6 +13,7 @@ type RoomStaffingFieldProps = {
   room: PlacedRoom;
   template: RoomTemplate;
   staffingDepartments: StaffingDepartment[];
+  readOnly?: boolean;
   onChangeStaffingDepartment: (departmentId?: string) => void;
 };
 
@@ -20,6 +21,7 @@ export function RoomStaffingField({
   room,
   template,
   staffingDepartments,
+  readOnly = false,
   onChangeStaffingDepartment,
 }: RoomStaffingFieldProps) {
   const defaultDepartment = staffingDepartments.find(
@@ -37,6 +39,7 @@ export function RoomStaffingField({
         }
       >
         <Select
+          disabled={readOnly}
           value={room.staffingDepartmentId ?? ""}
           options={staffingDepartments.map((department) => ({
             value: department.id,
@@ -54,7 +57,7 @@ export function RoomStaffingField({
           className="max-w-md"
         />
       </Field>
-      {room.staffingDepartmentId ? (
+      {!readOnly && room.staffingDepartmentId ? (
         <Button
           variant="ghost"
           size="sm"

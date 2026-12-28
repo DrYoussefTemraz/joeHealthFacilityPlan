@@ -9,6 +9,9 @@ import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icons";
 import { AdminOverviewSkeleton } from "@/components/loading/route-skeletons";
 import { getDashboardStats } from "@/lib/admin/stats";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
+import { viewerAccessContext } from "@/lib/auth/roles";
+import { canAccessPermission } from "@/lib/routes/access";
 
 import { reviewRequestStatusLabels } from "@/lib/admin/options";
 import type { IconName } from "@/lib/types";
@@ -31,9 +34,13 @@ export default function AdminOverviewPage() {
 
 async function OverviewContent() {
   await connection();
+  const viewer = await requireAdminRoutePage("admin.overview", "/admin");
+  const context = viewerAccessContext(viewer);
+  const allowed = (permission: string) =>
+    canAccessPermission(permission, context);
   const { stats, recent } = await getDashboardStats();
 
-  const cards: Array<{
+  const allCards: Array<{
     label: string;
     value: number;
     href: string;
@@ -104,6 +111,12 @@ async function OverviewContent() {
       detail: `${stats.openReviewRequests} awaiting triage`,
     },
   ];
+  const cards = allCards.filter(
+    (card) =>
+      card.href === "/admin/plans"
+        ? allowed("admin.plans.read")
+        : allowed(`admin.entity.${card.href.split("/").pop()}.read`),
+  );
 
   return (
     <div className="space-y-6">
@@ -112,20 +125,27 @@ async function OverviewContent() {
         title="Overview"
         description="Create, edit and remove the reference data behind the public site and planners."
         actions={
-          <>
-            <Link
-              href="/admin/assets/new"
-              className="inline-flex items-center justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              New asset
-            </Link>
-            <Link
-              href="/admin/rooms/new"
-              className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              New room
-            </Link>
-          </>
+          allowed("admin.entity.assets.create") ||
+          allowed("admin.entity.rooms.create") ? (
+            <>
+              {allowed("admin.entity.assets.create") ? (
+                <Link
+                  href="/admin/assets/new"
+                  className="inline-flex items-center justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  New asset
+                </Link>
+              ) : null}
+              {allowed("admin.entity.rooms.create") ? (
+                <Link
+                  href="/admin/rooms/new"
+                  className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  New room
+                </Link>
+              ) : null}
+            </>
+          ) : null
         }
       />
 
@@ -158,65 +178,68 @@ async function OverviewContent() {
         ))}
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-foreground">
-            Latest review requests
-          </h2>
-          <Link
-            href="/admin/review-requests"
-            className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            Open inbox
-          </Link>
-        </div>
+      {allowed("admin.entity.review-requests.read") ? (
+        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Latest review requests
+            </h2>
+            <Link
+              href="/admin/review-requests"
+              className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Open inbox
+            </Link>
+          </div>
 
-        {recent.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            No review requests yet.
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border">
-            {recent.map((request) => (
-              <li
-                key={request.id}
-                className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {request.name}{" "}
-                    <span className="font-normal text-muted-foreground">
-                      · {request.email}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                    {request.message}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Badge
-                    variant={
-                      request.status === "new"
-                        ? "brand"
-                        : request.status === "closed"
-                          ? "good"
-                          : "warn"
-                    }
-                  >
-                    {reviewRequestStatusLabels[request.status] ?? request.status}
-                  </Badge>
-                  <time
-                    dateTime={request.createdAt}
-                    className="text-xs text-muted-foreground"
-                  >
-                    {formatDate(request.createdAt)}
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {recent.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              No review requests yet.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {recent.map((request) => (
+                <li
+                  key={request.id}
+                  className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      {request.name}{" "}
+                      <span className="font-normal text-muted-foreground">
+                        · {request.email}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                      {request.message}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge
+                      variant={
+                        request.status === "new"
+                          ? "brand"
+                          : request.status === "closed"
+                            ? "good"
+                            : "warn"
+                      }
+                    >
+                      {reviewRequestStatusLabels[request.status] ??
+                        request.status}
+                    </Badge>
+                    <time
+                      dateTime={request.createdAt}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {formatDate(request.createdAt)}
+                    </time>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       <AdminBanner variant="info" title="Re-seeding replaces the planner catalog">
         <code className="rounded bg-background/60 px-1 py-0.5 text-xs">

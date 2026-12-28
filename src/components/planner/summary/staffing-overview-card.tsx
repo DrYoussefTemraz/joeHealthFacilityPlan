@@ -8,7 +8,7 @@ import { SummaryCard } from "./summary-card";
 
 type StaffingOverviewCardProps = {
   summary: StaffingSummary;
-  onEditStaffing: () => void;
+  onEditStaffing?: () => void;
 };
 
 /**
@@ -24,28 +24,46 @@ export function StaffingOverviewCard({
       title="Staffing (HR)"
       icon="users"
       action={
-        <Button variant="secondary" size="sm" onClick={onEditStaffing}>
-          Edit staffing
-        </Button>
+        onEditStaffing ? (
+          <Button variant="secondary" size="sm" onClick={onEditStaffing}>
+            Edit staffing
+          </Button>
+        ) : undefined
       }
     >
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
         Read-only overview of the departments selected by your rooms, the rooms
-        included in each department and the staff counted in them. Use{" "}
-        <span className="font-medium text-foreground">Edit staffing</span> to
-        change assignments or staff counts.
+        included in each department and the staff counted in them.
+        {onEditStaffing ? (
+          <>
+            {" "}
+            Use{" "}
+            <span className="font-medium text-foreground">Edit staffing</span>{" "}
+            to change assignments or staff counts.
+          </>
+        ) : (
+          " Changing staffing requires the Staffing & HR edit permission."
+        )}
       </p>
       <StaffingOverviewContent
         summary={summary}
         unassignedAction={
-          <Button variant="secondary" size="sm" onClick={onEditStaffing}>
-            Open Staffing &amp; HR
-          </Button>
+          onEditStaffing ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onEditStaffing}
+            >
+              Open Staffing &amp; HR
+            </Button>
+          ) : undefined
         }
         emptyAction={
-          <Button size="sm" onClick={onEditStaffing}>
-            Open Staffing &amp; HR
-          </Button>
+          onEditStaffing ? (
+            <Button size="sm" onClick={onEditStaffing}>
+              Open Staffing &amp; HR
+            </Button>
+          ) : undefined
         }
       />
     </SummaryCard>

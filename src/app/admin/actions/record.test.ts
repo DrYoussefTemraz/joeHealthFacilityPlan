@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   updateTag: vi.fn(),
   redirect: vi.fn(),
   isAdminDashboardEnabled: vi.fn(),
+  canAccessAdminPermission: vi.fn(),
   getAdminEntity: vi.fn(),
 }));
 
@@ -12,6 +13,7 @@ vi.mock("next/cache", () => ({ updateTag: mocks.updateTag }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/admin/guard", () => ({
   isAdminDashboardEnabled: mocks.isAdminDashboardEnabled,
+  canAccessAdminPermission: mocks.canAccessAdminPermission,
 }));
 vi.mock("@/lib/admin/registry", () => ({
   getAdminEntity: mocks.getAdminEntity,
@@ -92,6 +94,8 @@ beforeEach(() => {
   });
   mocks.isAdminDashboardEnabled.mockReset();
   mocks.isAdminDashboardEnabled.mockResolvedValue(true);
+  mocks.canAccessAdminPermission.mockReset();
+  mocks.canAccessAdminPermission.mockResolvedValue(true);
   mocks.getAdminEntity.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -105,19 +109,23 @@ describe("saveRecordAction", () => {
     vertical: "healthcare",
   };
 
-  it("returns an error when the dashboard is disabled or the entity is unknown", async () => {
-    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
-    expect(await saveRecordAction(state(), formData(validForm))).toEqual({
-      status: "error",
-      message: "Admin access is required.",
-    });
-
+  it("returns an error when the entity is unknown or permission is denied", async () => {
     mocks.getAdminEntity.mockReturnValueOnce(null);
     expect(await saveRecordAction(state(), formData(validForm))).toEqual({
       status: "error",
       message: "Unknown record type.",
     });
     expect(mocks.getAdminEntity).toHaveBeenCalledWith("rooms");
+
+    mocks.getAdminEntity.mockReturnValueOnce(makeEntity());
+    mocks.canAccessAdminPermission.mockResolvedValueOnce(false);
+    expect(await saveRecordAction(state(), formData(validForm))).toEqual({
+      status: "error",
+      message: "Admin access is required.",
+    });
+    expect(mocks.canAccessAdminPermission).toHaveBeenCalledWith(
+      "admin.entity.rooms.create",
+    );
   });
 
   it("enforces create and edit permissions", async () => {
@@ -340,7 +348,7 @@ describe("deleteRecordAction", () => {
     const entity = makeEntity();
     mocks.getAdminEntity.mockReturnValue(entity);
 
-    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
+    mocks.canAccessAdminPermission.mockResolvedValueOnce(false);
     await expect(
       deleteRecordAction(formData({ __entity: "rooms", __id: "1" })),
     ).rejects.toThrow(

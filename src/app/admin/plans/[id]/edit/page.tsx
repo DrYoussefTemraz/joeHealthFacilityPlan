@@ -10,6 +10,8 @@ import { AdminPageHeader } from "@/components/admin/page-header";
 import { BuildingPlanner } from "@/components/planner/building-planner";
 import { AdminPlanDetailSkeleton } from "@/components/loading/route-skeletons";
 import { getAdminPlan, plannerVerticalLabel } from "@/lib/admin/plans";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
+import { viewerCan } from "@/lib/auth/roles";
 import { getPlannerCatalog } from "@/lib/data";
 import { plannerVerticals } from "@/lib/planner-verticals";
 
@@ -37,6 +39,13 @@ async function AdminPlanEditContent({
   await connection();
 
   const { id } = await params;
+  const viewer = await requireAdminRoutePage(
+    "admin.plan.edit",
+    `/admin/plans/${id}/edit`,
+  );
+  const canDelete = viewerCan(viewer, "admin.plans.delete");
+  const canPdf =
+    viewerCan(viewer, "api.plans.pdf") && viewerCan(viewer, "admin.plans.read");
   const plan = await getAdminPlan(id);
   if (!plan) {
     notFound();
@@ -68,12 +77,14 @@ async function AdminPlanEditContent({
             >
               View plan
             </Link>
-            <a
-              href={`/api/plans/${encodeURIComponent(plan.id)}/pdf`}
-              className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Download PDF
-            </a>
+            {canPdf ? (
+              <a
+                href={`/api/plans/${encodeURIComponent(plan.id)}/pdf`}
+                className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Download PDF
+              </a>
+            ) : null}
           </>
         }
       />
@@ -164,11 +175,13 @@ async function AdminPlanEditContent({
             <p className="text-xs text-muted-foreground">
               Permanently remove this saved plan and its PDF access.
             </p>
-            <DeletePlanForm
-              id={plan.id}
-              label={plan.name}
-              returnTo={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
-            />
+            {canDelete ? (
+              <DeletePlanForm
+                id={plan.id}
+                label={plan.name}
+                returnTo={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
+              />
+            ) : null}
           </div>
         </div>
       </section>
@@ -195,6 +208,7 @@ async function AdminPlanEditContent({
           disclaimer={content.disclaimer}
           mode="admin"
           initialPlan={plan}
+          canExportPdf={canPdf}
         />
       </section>
     </div>

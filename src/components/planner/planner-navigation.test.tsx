@@ -110,6 +110,72 @@ describe("PlannerStepNav", () => {
   });
 });
 
+describe("permission-filtered planner navigation", () => {
+  it("filters PlannerStepNav steps to the allowed list", () => {
+    render(
+      <PlannerStepNav
+        vertical="healthcare"
+        activeStep="rooms"
+        statuses={makeStatuses()}
+        allowedSteps={["rooms", "review"]}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Planning steps" });
+    const stepButtons = Array.from(nav.querySelectorAll("ol button"));
+    expect(
+      stepButtons.map((button) => button.getAttribute("data-route-id")),
+    ).toEqual([
+      "planner.healthcare.step.rooms",
+      "planner.healthcare.step.review",
+    ]);
+    const select = screen.getByLabelText("Choose a planning step");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("data-route-id")),
+    ).toEqual([
+      "planner.healthcare.step.rooms",
+      "planner.healthcare.step.review",
+    ]);
+  });
+
+  it("shows only allowed vertical tabs in the planner switcher", () => {
+    const { rerender } = render(
+      <PlannerSwitcher current="healthcare" allowed={["healthcare"]} />,
+    );
+    let links = within(
+      screen.getByRole("navigation", { name: "Planner type" }),
+    ).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent("Hospitals");
+    expect(links[0]).toHaveAttribute("aria-current", "page");
+
+    rerender(
+      <PlannerSwitcher
+        current="healthcare"
+        allowed={["hospitality", "universities"]}
+      />,
+    );
+    links = within(
+      screen.getByRole("navigation", { name: "Planner type" }),
+    ).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("data-planner-tab"))).toEqual([
+      "hospitality",
+      "universities",
+    ]);
+    expect(
+      links.some((link) => link.getAttribute("aria-current") === "page"),
+    ).toBe(false);
+
+    rerender(<PlannerSwitcher current="healthcare" allowed={[]} />);
+    expect(
+      screen.queryByRole("navigation", { name: "Planner type" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("planner theme identities", () => {
   it("gives every planner a distinct switcher label, eyebrow and PDF accent", () => {
     const labels = PLANNER_VERTICAL_ORDER.map(

@@ -13,6 +13,11 @@ import {
   validatePassword,
 } from "./passwords";
 import {
+  normalizeOverrides,
+  type PermissionOverride,
+} from "./permissions";
+import { replaceUserPermissionOverrides } from "./permission-store";
+import {
   isUserRole,
   type UserRole,
 } from "./roles";
@@ -223,7 +228,10 @@ export async function applyPendingInvitationToUser(
   }
 
   const role = inviteRole(invite.role) ?? "planner";
-  const verticals = role === "planner" ? validVerticals(invite.verticals) : [];
+  const verticals =
+    role === "planner" || role === "admin"
+      ? validVerticals(invite.verticals)
+      : [];
 
   const applied = await prisma.$transaction(async (tx) => {
     const claimed = await tx.invitation.updateMany({
@@ -337,7 +345,10 @@ export async function acceptInvitationWithPassword(input: {
     }
 
     const role = inviteRole(invite.role) ?? "planner";
-    const verticals = role === "planner" ? validVerticals(invite.verticals) : [];
+    const verticals =
+      role === "planner" || role === "admin"
+        ? validVerticals(invite.verticals)
+        : [];
     const passwordHash = await hashPassword(input.password);
 
     const accepted = await prisma.$transaction(async (tx) => {
@@ -434,7 +445,9 @@ export async function createInvitationRecord(input: {
   }
 
   const verticals =
-    role === "planner" ? validVerticals(input.verticals) : [];
+    role === "planner" || role === "admin"
+      ? validVerticals(input.verticals)
+      : [];
   if (role === "planner" && verticals.length === 0) {
     fieldErrors.verticals = "Choose at least one planner vertical.";
   }
@@ -523,6 +536,7 @@ export async function listUsersWithAccess(): Promise<
     verticals: PlannerVertical[];
     hasPassword: boolean;
     hasGoogle: boolean;
+    overrides: PermissionOverride[];
     createdAt: string;
     updatedAt: string;
   }>
@@ -531,6 +545,7 @@ export async function listUsersWithAccess(): Promise<
     include: {
       verticalAccess: { select: { vertical: true } },
       accounts: { select: { provider: true } },
+      permissions: { select: { permission: true, effect: true } },
     },
     orderBy: [{ status: "asc" }, { createdAt: "asc" }],
   });
@@ -547,6 +562,12 @@ export async function listUsersWithAccess(): Promise<
     verticals: validVerticals(row.verticalAccess.map((access) => access.vertical)),
     hasPassword: Boolean(row.passwordHash),
     hasGoogle: row.accounts.some((account) => account.provider === "google"),
+    overrides: normalizeOverrides(
+      row.permissions.map((entry) => ({
+        permission: entry.permission,
+        effect: entry.effect === "deny" ? "deny" : "allow",
+      })),
+    ),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
@@ -580,13 +601,18 @@ export async function revokeUserSessionsRecord(
   }
 }
 
-/** Updates role, status and planner vertical grants from the super-admin UI. */
+/**
+ * Updates role, status, planner vertical grants and per-user permission
+ * overrides from the super-admin UI. Pass `overrides: undefined` to keep the
+ * existing overrides; pass an array (possibly empty) to replace them.
+ */
 export async function updateUserAccessRecord(input: {
   userId: string;
   actorId: string;
   role: string;
   status: string;
   verticals: string[];
+  overrides?: readonly PermissionOverride[];
 }): Promise<AuthActionResult> {
   const role = isUserRole(input.role) ? input.role : null;
   const status =
@@ -601,7 +627,7 @@ export async function updateUserAccessRecord(input: {
   }
 
   const verticals =
-    role === "planner" && status === "active"
+    (role === "planner" || role === "admin") && status === "active"
       ? validVerticals(input.verticals)
       : [];
 
@@ -665,6 +691,18 @@ export async function updateUserAccessRecord(input: {
             grantedById: input.actorId,
           })),
           skipDuplicates: true,
+        });
+      }
+      if (input.overrides !== undefined) {
+        // Pending and suspended accounts are hard-gated to account.read, and
+        // super admins use the immutable wildcard, so neither can hold stored
+        // per-user permission overrides.
+        const overrides =
+          role === "super_admin" || status !== "active" ? [] : input.overrides;
+        await replaceUserPermissionOverrides(tx, {
+          userId: target.id,
+          overrides,
+          actorId: input.actorId,
         });
       }
     });

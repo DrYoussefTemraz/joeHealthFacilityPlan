@@ -42,6 +42,7 @@ type FlowCanvasProps = {
   selection: FlowSelection;
   connectMode: boolean;
   connectSourceId: string | null;
+  readOnly?: boolean;
   onConnectSourceChange: (nodeId: string | null) => void;
   onSelect: (selection: FlowSelection) => void;
   onMoveNode: (nodeId: string, x: number, y: number) => void;
@@ -72,6 +73,7 @@ export function FlowCanvas({
   selection,
   connectMode,
   connectSourceId,
+  readOnly = false,
   onConnectSourceChange,
   onSelect,
   onMoveNode,
@@ -124,6 +126,10 @@ export function FlowCanvas({
   const displayFlow: ActionFlow = { nodes: displayNodes, edges: flow.edges };
 
   function handleSelectNode(nodeId: string) {
+    if (readOnly) {
+      onSelect({ type: "node", id: nodeId });
+      return;
+    }
     if (connectMode) {
       if (!connectSourceId) {
         onConnectSourceChange(nodeId);
@@ -145,7 +151,7 @@ export function FlowCanvas({
     node: ActionFlowNode,
     event: ReactPointerEvent<HTMLDivElement>,
   ) {
-    if (connectMode) {
+    if (readOnly || connectMode) {
       return;
     }
     if (event.pointerType === "mouse" && event.button !== 0) {
@@ -211,6 +217,12 @@ export function FlowCanvas({
     node: ActionFlowNode,
     event: ReactKeyboardEvent<HTMLDivElement>,
   ) {
+    if (readOnly) {
+      if (event.key === "Escape") {
+        onSelect(null);
+      }
+      return;
+    }
     if (
       event.target instanceof HTMLTextAreaElement ||
       event.target !== event.currentTarget
@@ -375,6 +387,7 @@ export function FlowCanvas({
             selected={selection?.type === "node" && selection.id === node.id}
             isConnectSource={connectSourceId === node.id}
             connectMode={connectMode}
+            readOnly={readOnly}
             onGripPointerDown={(event) => handleGripPointerDown(node, event)}
             onSelect={() => handleSelectNode(node.id)}
             onTextChange={(text) => onTextChange(node.id, text)}
@@ -389,13 +402,15 @@ export function FlowCanvas({
               <p className="mt-1 text-xs text-muted-foreground">
                 Add a shape to start drafting the plan.
               </p>
-              <button
-                type="button"
-                onClick={() => onAddNode("process")}
-                className="mt-3 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-brand-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                Add a process step
-              </button>
+              {!readOnly ? (
+                <button
+                  type="button"
+                  onClick={() => onAddNode("process")}
+                  className="mt-3 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-brand-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  Add a process step
+                </button>
+              ) : null}
             </div>
           </div>
         ) : null}

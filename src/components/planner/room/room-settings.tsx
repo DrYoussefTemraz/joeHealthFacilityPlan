@@ -65,6 +65,8 @@ type RoomSettingsProps = {
   openSettings?: boolean;
   /** Healthcare-only live area compliance hint. */
   areaAssessment?: RoomAreaAssessment;
+  /** Viewer can see room settings but cannot change them. */
+  readOnly?: boolean;
 };
 
 function toNonNegativeNumber(value: string): number {
@@ -102,6 +104,7 @@ export function RoomSettings({
   onChangeStaffingDepartment,
   openSettings = false,
   areaAssessment,
+  readOnly = false,
 }: RoomSettingsProps) {
   const features = getVerticalFeatures(vertical);
   const bathroomType = getRoomBathroomType(room, template);
@@ -193,7 +196,7 @@ export function RoomSettings({
     >
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Room area (m²)" hint={hint}>
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             step={1}
@@ -206,25 +209,29 @@ export function RoomSettings({
             aria-label={`Room area for ${room.name}`}
           />
         </Field>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() =>
-            onChangeArea(
-              areaAssessment?.recommendedAreaSqm ?? template.defaultAreaSqm,
-            )
-          }
-        >
-          Reset to template
-        </Button>
-        {showMinimumAction && areaAssessment ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onChangeArea(areaAssessment.minimumAreaSqm)}
-          >
-            Use minimum
-          </Button>
+        {!readOnly ? (
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onChangeArea(
+                  areaAssessment?.recommendedAreaSqm ?? template.defaultAreaSqm,
+                )
+              }
+            >
+              Reset to template
+            </Button>
+            {showMinimumAction && areaAssessment ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onChangeArea(areaAssessment.minimumAreaSqm)}
+              >
+                Use minimum
+              </Button>
+            ) : null}
+          </>
         ) : null}
       </div>
       {oxygenRule ? (
@@ -238,7 +245,7 @@ export function RoomSettings({
               }
               hint={oxygenRule.detail}
             >
-              <Input
+              <Input disabled={readOnly}
                 type="number"
                 min={0}
                 step={100}
@@ -307,7 +314,7 @@ export function RoomSettings({
         <div className="mt-4 border-t border-border pt-3">
           <div className="flex flex-wrap items-end gap-3">
             <Field label={bedLabel} hint={bedHint}>
-              <Input
+              <Input disabled={readOnly}
                 type="number"
                 min={0}
                 max={maxBedCount}
@@ -334,7 +341,7 @@ export function RoomSettings({
                   : "This template has no default bed class; choose one."
               }
             >
-              <Select
+              <Select disabled={readOnly}
                 value={savedBedClassExists ? (room.bedClassId ?? "") : ""}
                 groups={bedClassGroups}
                 placeholder={
@@ -349,14 +356,16 @@ export function RoomSettings({
                 className="max-w-sm"
               />
             </Field>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onResetBeds}
-              disabled={!hasBedOverride}
-            >
-              Reset to template
-            </Button>
+            {!readOnly ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onResetBeds}
+                disabled={!hasBedOverride}
+              >
+                Reset to template
+              </Button>
+            ) : null}
           </div>
           {selectedBedClass && !selectedBedClass.includeInBedCount ? (
             <p className="mt-2 text-xs font-medium text-muted-foreground">
@@ -393,7 +402,7 @@ export function RoomSettings({
               label="Student seats"
               hint={`Template default: ${template.defaultStudentSeats ?? 0}. A count of 0 is valid.`}
             >
-              <Input
+              <Input disabled={readOnly}
                 type="number"
                 min={0}
                 step={1}
@@ -408,14 +417,16 @@ export function RoomSettings({
                 aria-label={`Student seats for ${room.name}`}
               />
             </Field>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onResetStudentSeats}
-              disabled={room.studentSeats === undefined}
-            >
-              Reset to template
-            </Button>
+            {!readOnly ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onResetStudentSeats}
+                disabled={room.studentSeats === undefined}
+              >
+                Reset to template
+              </Button>
+            ) : null}
           </div>
           {studentSeats === 0 ? (
             <p className="mt-2 text-xs text-muted-foreground">
@@ -431,7 +442,7 @@ export function RoomSettings({
             <Icon name="bath" className="size-4 text-brand" />
             Bathroom &amp; accessibility
           </p>
-          {hasBathroomOverride ? (
+          {!readOnly && hasBathroomOverride ? (
             <Button
               variant="ghost"
               size="sm"
@@ -450,7 +461,7 @@ export function RoomSettings({
             label="Bathroom"
             hint={`Template default: ${bathroomTypeLabels[templateBathroomType]}.`}
           >
-            <Select
+            <Select disabled={readOnly}
               value={room.bathroomType ?? ""}
               placeholder={`Use template default (${bathroomTypeLabels[templateBathroomType]})`}
               options={BATHROOM_TYPE_ORDER.map((type) => ({
@@ -474,6 +485,7 @@ export function RoomSettings({
           <label className="flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-brand">
             <input
               type="checkbox"
+              disabled={readOnly}
               checked={accessibleBathroom}
               onChange={(event) =>
                 onChangeAccessibleBathroom(event.currentTarget.checked)
@@ -485,6 +497,7 @@ export function RoomSettings({
           <label className="flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-brand">
             <input
               type="checkbox"
+              disabled={readOnly}
               checked={accessible}
               onChange={(event) =>
                 onChangeAccessible(event.currentTarget.checked)
@@ -506,6 +519,7 @@ export function RoomSettings({
         room={room}
         template={template}
         staffingDepartments={staffingDepartments}
+        readOnly={readOnly}
         onChangeStaffingDepartment={onChangeStaffingDepartment}
       />
     </Disclosure>

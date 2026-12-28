@@ -15,6 +15,7 @@ import type { FlowSelection } from "./types";
 type FlowInspectorProps = {
   flow: ActionFlow;
   selection: FlowSelection;
+  readOnly?: boolean;
   onTextChange: (nodeId: string, text: string) => void;
   onKindChange: (nodeId: string, kind: ActionFlowNodeKind) => void;
   onEdgeLabelChange: (edgeId: string, label: string) => void;
@@ -34,6 +35,7 @@ function nodeLabel(flow: ActionFlow, nodeId: string): string {
 export function FlowInspector({
   flow,
   selection,
+  readOnly = false,
   onTextChange,
   onKindChange,
   onEdgeLabelChange,
@@ -51,12 +53,15 @@ export function FlowInspector({
 
   return (
     <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <h3 className="text-sm font-semibold">Edit</h3>
+      <h3 className="text-sm font-semibold">
+        {readOnly ? "Details" : "Edit"}
+      </h3>
 
       {selectedNode ? (
         <div className="mt-3 space-y-3">
           <Field label="Shape">
             <Select
+              disabled={readOnly}
               value={selectedNode.kind}
               onChange={(event) =>
                 onKindChange(
@@ -73,6 +78,7 @@ export function FlowInspector({
 
           <Field label="Text">
             <textarea
+              readOnly={readOnly}
               value={selectedNode.text}
               onChange={(event) =>
                 onTextChange(selectedNode.id, event.currentTarget.value)
@@ -84,14 +90,16 @@ export function FlowInspector({
             />
           </Field>
 
-          <Button
-            variant="danger"
-            size="sm"
-            className="w-full"
-            onClick={() => onRemoveNode(selectedNode.id)}
-          >
-            Remove shape
-          </Button>
+          {!readOnly ? (
+            <Button
+              variant="danger"
+              size="sm"
+              className="w-full"
+              onClick={() => onRemoveNode(selectedNode.id)}
+            >
+              Remove shape
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -112,6 +120,7 @@ export function FlowInspector({
             hint="Optional, for example Yes or No."
           >
             <Input
+              disabled={readOnly}
               value={selectedEdge.label ?? ""}
               onChange={(event) =>
                 onEdgeLabelChange(selectedEdge.id, event.currentTarget.value)
@@ -121,21 +130,24 @@ export function FlowInspector({
             />
           </Field>
 
-          <Button
-            variant="danger"
-            size="sm"
-            className="w-full"
-            onClick={() => onRemoveEdge(selectedEdge.id)}
-          >
-            Remove arrow
-          </Button>
+          {!readOnly ? (
+            <Button
+              variant="danger"
+              size="sm"
+              className="w-full"
+              onClick={() => onRemoveEdge(selectedEdge.id)}
+            >
+              Remove arrow
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
       {!selectedNode && !selectedEdge ? (
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          Select a shape or an arrow to edit it. Drag the small handle on top of
-          a shape to move it, or focus a shape and use the arrow keys.
+          {readOnly
+            ? "Select a shape or an arrow to review its details."
+            : "Select a shape or an arrow to edit it. Drag the small handle on top of a shape to move it, or focus a shape and use the arrow keys."}
         </p>
       ) : null}
     </div>

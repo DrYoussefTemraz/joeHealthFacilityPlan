@@ -12,6 +12,10 @@ type ReviewStepProps = {
   billOfMaterialsPanel: ReactNode;
   serviceSchedulePanel?: ReactNode;
   actionPlanPanel: ReactNode;
+  /** Viewer has at least one allowed summary tab. */
+  showSummary?: boolean;
+  /** Viewer may view or export the action plan. */
+  showActionPlan?: boolean;
 };
 
 export function ReviewStep({
@@ -19,19 +23,27 @@ export function ReviewStep({
   billOfMaterialsPanel,
   serviceSchedulePanel,
   actionPlanPanel,
+  showSummary = true,
+  showActionPlan = true,
 }: ReviewStepProps) {
   const tabs: Array<{ id: ReviewTab; label: string; icon: IconName }> = [
-    { id: "summary", label: "Summary", icon: "clipboard" },
+    ...(showSummary
+      ? [{ id: "summary" as const, label: "Summary", icon: "clipboard" as const }]
+      : []),
     { id: "bom", label: "Bill of materials", icon: "package" },
     ...(serviceSchedulePanel
       ? [{ id: "services" as const, label: "Service schedule", icon: "calendar" as const }]
       : []),
-    { id: "action-plan", label: "Action plan", icon: "flow" },
+    ...(showActionPlan
+      ? [{ id: "action-plan" as const, label: "Action plan", icon: "flow" as const }]
+      : []),
   ];
-  const [activeTab, setActiveTab] = useState<ReviewTab>("summary");
+  const [activeTab, setActiveTab] = useState<ReviewTab>(
+    tabs[0]?.id ?? "bom",
+  );
   const selectedTab = tabs.some((tab) => tab.id === activeTab)
     ? activeTab
-    : "summary";
+    : (tabs[0]?.id ?? "bom");
 
   return (
     <div>

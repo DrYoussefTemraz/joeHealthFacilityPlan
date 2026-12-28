@@ -108,6 +108,74 @@ describe("planner Server Action guards", () => {
     expect(mocks.saveOwnedPlan).not.toHaveBeenCalled();
   });
 
+  it("enforces per-action permissions and denies overrides separately", async () => {
+    mocks.getViewer.mockResolvedValue(
+      makeViewer({
+        overrides: [
+          { permission: "planner.healthcare.action.save", effect: "deny" },
+        ],
+      }),
+    );
+    expect(await savePlannerPlanAction(baseInput)).toEqual({
+      ok: false,
+      reason: "error",
+      message: "Your account is not approved to save plans in this planner.",
+    });
+    expect(mocks.saveOwnedPlan).not.toHaveBeenCalled();
+
+    // Completing is a separate capability and remains available.
+    await completePlannerPlanAction(baseInput);
+    expect(mocks.saveOwnedPlan).toHaveBeenCalledWith(baseInput, {
+      complete: true,
+      ownerUserId: "user-1",
+    });
+
+    mocks.saveOwnedPlan.mockClear();
+    mocks.getViewer.mockResolvedValue(
+      makeViewer({
+        overrides: [
+          { permission: "planner.healthcare.action.complete", effect: "deny" },
+        ],
+      }),
+    );
+    expect(await completePlannerPlanAction(baseInput)).toEqual({
+      ok: false,
+      reason: "error",
+      message:
+        "Your account does not have permission to complete plans in this planner.",
+    });
+    // Saving still works.
+    await savePlannerPlanAction(baseInput);
+    expect(mocks.saveOwnedPlan).toHaveBeenCalledWith(baseInput, {
+      ownerUserId: "user-1",
+    });
+  });
+
+  it("allows an admin to save only after an explicit planner grant in a granted vertical", async () => {
+    mocks.getViewer.mockResolvedValue(
+      makeViewer({
+        role: "admin",
+        verticals: ["healthcare"],
+        overrides: [
+          { permission: "planner.healthcare.action.save", effect: "allow" },
+        ],
+      }),
+    );
+    await savePlannerPlanAction(baseInput);
+    expect(mocks.saveOwnedPlan).toHaveBeenCalledWith(baseInput, {
+      ownerUserId: "user-1",
+    });
+
+    mocks.saveOwnedPlan.mockClear();
+    expect(
+      await savePlannerPlanAction({
+        ...(baseInput as object),
+        vertical: "hospitality",
+      } as never),
+    ).toMatchObject({ ok: false });
+    expect(mocks.saveOwnedPlan).not.toHaveBeenCalled();
+  });
+
   it("enforces approved verticals for planners and allows super admins everywhere", async () => {
     mocks.getViewer.mockResolvedValue(makeViewer({ verticals: ["healthcare"] }));
 

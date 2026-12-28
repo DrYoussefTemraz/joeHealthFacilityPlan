@@ -205,6 +205,10 @@ describe("route registry coverage of app routes", () => {
         ],
         revokeUserSessionsFormAction: ["admin.users.revoke-sessions"],
       },
+      "src/app/admin/actions/roles.ts": {
+        saveRoleTemplateFormAction: ["admin.roles.save"],
+        resetRoleTemplateFormAction: ["admin.roles.reset"],
+      },
     };
 
     for (const [relativeFile, functions] of Object.entries(expectedByFile)) {

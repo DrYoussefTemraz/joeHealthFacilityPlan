@@ -16,6 +16,8 @@ type PlannerPulseProps = {
   siteSummary: SiteSummary;
   vertical: PlannerVertical;
   remainingCount: number;
+  canOpenSummary?: boolean;
+  canContinue?: boolean;
   onOpenSummary: () => void;
   onContinue: () => void;
 };
@@ -25,6 +27,8 @@ export function PlannerPulse({
   siteSummary,
   vertical,
   remainingCount,
+  canOpenSummary = true,
+  canContinue = true,
   onOpenSummary,
   onContinue,
 }: PlannerPulseProps) {
@@ -83,18 +87,22 @@ export function PlannerPulse({
             <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">
               {formatRemainingSteps(remainingCount)}
             </span>
-            <Button variant="ghost" size="sm" onClick={onContinue}>
-              Continue
-            </Button>
+            {canContinue ? (
+              <Button variant="ghost" size="sm" onClick={onContinue}>
+                Continue
+              </Button>
+            ) : null}
           </>
         ) : (
           <span className="rounded-full bg-good-soft px-2.5 py-1 text-xs font-semibold text-good">
             All steps complete
           </span>
         )}
-        <Button variant="secondary" size="sm" onClick={onOpenSummary}>
-          Plan summary
-        </Button>
+        {canOpenSummary ? (
+          <Button variant="secondary" size="sm" onClick={onOpenSummary}>
+            Plan summary
+          </Button>
+        ) : null}
       </div>
     </div>
   );

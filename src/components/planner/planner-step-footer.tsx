@@ -15,6 +15,7 @@ type PlannerStepFooterProps = {
   previousStep: PlannerStepDefinition | null;
   nextStep: PlannerStepDefinition | null;
   totalRemainingCount: number;
+  canOpenSummary?: boolean;
   onGoToStep: (step: PlannerStepId) => void;
   onOpenSummary: () => void;
 };
@@ -27,6 +28,7 @@ export function PlannerStepFooter({
   previousStep,
   nextStep,
   totalRemainingCount,
+  canOpenSummary = true,
   onGoToStep,
   onOpenSummary,
 }: PlannerStepFooterProps) {
@@ -53,9 +55,9 @@ export function PlannerStepFooter({
         <Button onClick={() => onGoToStep(nextStep.id)}>
           Next: {nextStep.label} →
         </Button>
-      ) : (
+      ) : canOpenSummary ? (
         <Button onClick={onOpenSummary}>Open summary</Button>
-      )}
+      ) : null}
     </div>
   );
 }

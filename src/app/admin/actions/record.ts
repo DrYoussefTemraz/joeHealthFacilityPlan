@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 import { isFieldVisibleForVertical } from "@/lib/admin/form";
 import { AdminInputError } from "@/lib/admin/errors";
-import { isAdminDashboardEnabled } from "@/lib/admin/guard";
+import { canAccessAdminPermission } from "@/lib/admin/guard";
 import { getAdminEntity } from "@/lib/admin/registry";
 import type { AdminFormState, AdminValues } from "@/lib/admin/types";
 import { parseFields } from "@/lib/admin/validation";
@@ -68,13 +68,6 @@ export async function saveRecordAction(
   _previousState: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
-  if (!(await isAdminDashboardEnabled())) {
-    return {
-      status: "error",
-      message: "Admin access is required.",
-    };
-  }
-
   const entityKey = text(formData, "__entity");
   const id = text(formData, "__id");
   const entity = getAdminEntity(entityKey);
@@ -84,6 +77,17 @@ export async function saveRecordAction(
   }
 
   const isEdit = Boolean(id);
+
+  if (
+    !(await canAccessAdminPermission(
+      `admin.entity.${entity.key}.${isEdit ? "update" : "create"}`,
+    ))
+  ) {
+    return {
+      status: "error",
+      message: "Admin access is required.",
+    };
+  }
 
   if (isEdit && !entity.allowEdit) {
     return { status: "error", message: "This record cannot be edited." };
@@ -175,7 +179,11 @@ export async function deleteRecordAction(formData: FormData): Promise<void> {
     redirect("/admin");
   }
 
-  if (!(await isAdminDashboardEnabled()) || !entity.allowRemove || !entity.remove) {
+  if (
+    !(await canAccessAdminPermission(`admin.entity.${entity.key}.delete`)) ||
+    !entity.allowRemove ||
+    !entity.remove
+  ) {
     redirect(`/admin/${entity.key}?error=${encodeURIComponent("This record cannot be deleted here.")}`);
   }
 

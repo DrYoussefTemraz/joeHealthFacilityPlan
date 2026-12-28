@@ -9,6 +9,7 @@ import { EntityForm } from "@/components/admin/entity-form";
 import { AdminFormSkeleton } from "@/components/loading/route-skeletons";
 import { buildFormValues } from "@/lib/admin/form";
 import { getAdminEntity } from "@/lib/admin/registry";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
 import { loadSetupAssets } from "@/lib/admin/setup-assets";
 
 export default function NewEntityPage({
@@ -36,6 +37,11 @@ async function NewEntityContent({
   if (!entity || !entity.allowCreate) {
     notFound();
   }
+
+  await requireAdminRoutePage(
+    `admin.entity.${entity.key}.new`,
+    `/admin/${entity.key}/new`,
+  );
 
   const fields = await entity.loadFields();
   const initialValues = buildFormValues(fields, entity.defaults);

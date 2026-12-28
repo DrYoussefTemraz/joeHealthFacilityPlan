@@ -50,4 +50,51 @@ describe("site navigation planner theming", () => {
     expect(active).toHaveTextContent("Facilities");
     expect(active).not.toHaveAttribute("data-planner-vertical");
   });
+
+  it("shows guests only public sections without planner links", () => {
+    render(
+      <>
+        <DesktopNav permissions={[]} />
+        <CompactNav permissions={[]} />
+      </>,
+    );
+
+    for (const nav of screen.getAllByRole("navigation", { name: "Main" })) {
+      const labels = within(nav)
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+      expect(labels).toContain("Facilities");
+      expect(labels).toContain("Contact");
+      expect(labels.some((label) => label?.includes("planner"))).toBe(false);
+    }
+  });
+
+  it("shows only planner verticals the viewer may open", () => {
+    render(
+      <>
+        <DesktopNav permissions={["planner.healthcare.access", "account.read"]} />
+        <CompactNav permissions={["planner.hospitality.access"]} />
+      </>,
+    );
+
+    const [desktop, compact] = screen.getAllByRole("navigation", {
+      name: "Main",
+    });
+    expect(
+      within(desktop).getByRole("link", { name: "Hospital planner" }),
+    ).toBeInTheDocument();
+    expect(
+      within(desktop).queryByRole("link", { name: "Hotel planner" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(desktop).queryByRole("link", { name: "University planner" }),
+    ).not.toBeInTheDocument();
+
+    expect(
+      within(compact).getByRole("link", { name: "Hotel planner" }),
+    ).toBeInTheDocument();
+    expect(
+      within(compact).queryByRole("link", { name: "Hospital planner" }),
+    ).not.toBeInTheDocument();
+  });
 });

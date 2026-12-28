@@ -42,6 +42,8 @@ type RoomCardProps = {
   expanded: boolean;
   showToggle?: boolean;
   section?: RoomCardSection;
+  readOnly?: boolean;
+  canRemove?: boolean;
   onToggleExpanded: () => void;
   onRemove: () => void;
 };
@@ -56,6 +58,8 @@ export function RoomCard({
   expanded,
   showToggle = true,
   section = "full",
+  readOnly = false,
+  canRemove = true,
   onToggleExpanded,
   onRemove,
 }: RoomCardProps) {
@@ -98,6 +102,8 @@ export function RoomCard({
         roomCategory={template.category}
         expanded={expanded}
         showToggle={showToggle}
+        readOnly={readOnly}
+        canRemove={canRemove}
         onRename={(name) => actions.renameRoom(room.id, name)}
         onToggleExpanded={onToggleExpanded}
         onRemove={onRemove}
@@ -164,6 +170,7 @@ export function RoomCard({
                 actions.setStaffingDepartment(room.id, departmentId)
               }
               openSettings={section === "program"}
+              readOnly={readOnly}
               areaAssessment={
                 catalog.vertical === "healthcare" ? view.design.area : undefined
               }
@@ -243,6 +250,7 @@ export function RoomCard({
                 onAddRecommendedItem={(assetId, quantity) =>
                   actions.addRecommendedItem(room.id, assetId, quantity)
                 }
+                readOnly={readOnly}
               />
 
               {showServices ? (
@@ -262,6 +270,7 @@ export function RoomCard({
                   onRemoveService={(placedServiceId) =>
                     actions.removeService(room.id, placedServiceId)
                   }
+                  readOnly={readOnly}
                 />
               ) : null}
             </>

@@ -3,6 +3,11 @@ import type { Prisma } from "@prisma/client";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import {
+  CAPABILITY_DEFINITIONS,
+  DEFAULT_ROLE_CAPABILITIES,
+  MANAGED_ROLES,
+} from "../src/lib/auth/permissions";
 import { facilityFixtures } from "../src/lib/fixtures/facilities";
 import {
   hotelPlannerCatalog,
@@ -2356,9 +2361,34 @@ async function seedCatalog() {
   );
 }
 
+/**
+ * Seeds explicit role-template rows for every managed role from the code
+ * defaults. Existing rows are never touched so super-admin template edits
+ * survive a re-seed; delete the rows (or use /admin/roles Reset) to restore
+ * defaults.
+ */
+async function seedRolePermissions() {
+  const capabilities = CAPABILITY_DEFINITIONS.filter(
+    (definition) => !definition.superAdminOnly,
+  );
+  const rows = MANAGED_ROLES.flatMap((role) => {
+    const defaults = new Set(DEFAULT_ROLE_CAPABILITIES[role]);
+    return capabilities.map((definition) => ({
+      role,
+      capability: definition.id,
+      allowed: defaults.has(definition.id),
+    }));
+  });
+  await prisma.rolePermission.createMany({
+    data: rows,
+    skipDuplicates: true,
+  });
+}
+
 async function main() {
   await seedFacilities();
   await seedCatalog();
+  await seedRolePermissions();
 
   const [
     facilities,

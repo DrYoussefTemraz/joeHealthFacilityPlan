@@ -34,6 +34,8 @@ type FloorCardProps = {
   landAreaSqm: number;
   footprintAreaSqm: number;
   isFootprintConfigured: boolean;
+  canEdit?: boolean;
+  canOpenRooms?: boolean;
   expanded: boolean;
   onToggleExpanded: () => void;
   onOpenRooms: () => void;
@@ -54,6 +56,8 @@ export function FloorCard({
   landAreaSqm,
   footprintAreaSqm,
   isFootprintConfigured,
+  canEdit = true,
+  canOpenRooms = true,
   expanded,
   onToggleExpanded,
   onOpenRooms,
@@ -136,16 +140,20 @@ export function FloorCard({
             >
               <Icon name={floorKindIcons[floor.kind]} className="size-4" />
             </span>
-            <input
-              value={floor.name}
-              onChange={(event) =>
-                actions.updateFloor(floor.id, {
-                  name: event.currentTarget.value,
-                })
-              }
-              className="min-w-0 max-w-full rounded-md border border-transparent bg-transparent px-0.5 py-0 text-base font-semibold outline-none transition-colors hover:border-border focus:border-border focus-visible:ring-2 focus-visible:ring-brand"
-              aria-label="Floor name"
-            />
+            {canEdit ? (
+              <input
+                value={floor.name}
+                onChange={(event) =>
+                  actions.updateFloor(floor.id, {
+                    name: event.currentTarget.value,
+                  })
+                }
+                className="min-w-0 max-w-full rounded-md border border-transparent bg-transparent px-0.5 py-0 text-base font-semibold outline-none transition-colors hover:border-border focus:border-border focus-visible:ring-2 focus-visible:ring-brand"
+                aria-label="Floor name"
+              />
+            ) : (
+              <h2 className="text-base font-semibold">{floor.name}</h2>
+            )}
             <Badge variant="neutral">{floorKindLabels[floor.kind]}</Badge>
             {isAllowanceExcludedFloor(floor) ? (
               <Badge variant="neutral">Not deducted</Badge>
@@ -192,13 +200,13 @@ export function FloorCard({
             {expanded ? "Collapse" : "Expand"}
           </Button>
 
-          {rooms.length === 0 ? (
+          {canEdit && rooms.length === 0 ? (
             <Button variant="danger" size="sm" onClick={onRemoveFloor}>
               Remove floor
             </Button>
           ) : null}
 
-          {floor.kind !== "parking" ? (
+          {canOpenRooms && floor.kind !== "parking" ? (
             <Button size="sm" onClick={onOpenRooms}>
               {rooms.length === 0 ? "Add rooms" : "Open rooms"}
             </Button>
@@ -214,6 +222,7 @@ export function FloorCard({
             landAreaSqm={landAreaSqm}
             footprintAreaSqm={footprintAreaSqm}
             isFootprintConfigured={isFootprintConfigured}
+            readOnly={!canEdit}
             onChange={(patch) => {
               const nextKind = patch.kind;
               if (nextKind && nextKind !== floor.kind) {
@@ -281,6 +290,7 @@ export function FloorCard({
 
           <FloorNonRoomAreas
             floor={floor}
+            readOnly={!canEdit}
             netRoomAreaSqm={netRoomArea}
             onAdd={(label) => actions.addNonRoomArea(floor.id, label)}
             onUpdate={(lineId, patch) =>
@@ -315,8 +325,11 @@ export function FloorCard({
             </EmptyState>
           ) : rooms.length === 0 ? (
             <EmptyState className="mt-5 p-6 text-sm">
-              This floor is empty. Open rooms to add a room type from{" "}
-              {allowedCategoryText || "the permitted categories"}.
+              {canOpenRooms
+                ? `This floor is empty. Open rooms to add a room type from ${
+                    allowedCategoryText || "the permitted categories"
+                  }.`
+                : "This floor is empty."}
             </EmptyState>
           ) : (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 p-3 text-sm">
@@ -325,9 +338,11 @@ export function FloorCard({
                   ? "Room areas, student seats and equipment are edited in the Rooms and Fit-out steps."
                   : "Room areas, bed counts and equipment are edited in the Rooms and Fit-out steps."}
               </p>
-              <Button variant="secondary" size="sm" onClick={onOpenRooms}>
-                Open {floor.name} rooms
-              </Button>
+              {canOpenRooms ? (
+                <Button variant="secondary" size="sm" onClick={onOpenRooms}>
+                  Open {floor.name} rooms
+                </Button>
+              ) : null}
             </div>
           )}
         </>

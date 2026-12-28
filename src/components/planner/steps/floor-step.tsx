@@ -33,7 +33,13 @@ type FloorStepProps = {
   onAddExternalOxygen: (tank: { volumeL: number; areaSqm: number }) => void;
   onOpenLayout: (floorId: string) => void;
   onOpenRooms: (floorId: string) => void;
-  onGoToFloors: () => void;
+  onGoToFloors?: () => void;
+  canAddRooms?: boolean;
+  canRemoveRooms?: boolean;
+  canEditRoom?: boolean;
+  canEditFitout?: boolean;
+  canOpenLayout?: boolean;
+  canOpenRoomsStep?: boolean;
 };
 
 /** Steps 3 and 4: one selected floor at a time, with a room master-detail. */
@@ -57,17 +63,31 @@ export function FloorStep({
   onOpenLayout,
   onOpenRooms,
   onGoToFloors,
+  canAddRooms = true,
+  canRemoveRooms = true,
+  canEditRoom = true,
+  canEditFitout = true,
+  canOpenLayout = true,
+  canOpenRoomsStep = true,
 }: FloorStepProps) {
   if (floors.length === 0) {
     return (
       <EmptyState className="p-6 text-sm">
-        Add a floor first in{" "}
-        <span className="font-semibold">Floors &amp; layout</span>.
-        <span className="mt-3 block">
-          <Button variant="secondary" size="sm" onClick={onGoToFloors}>
-            Go to Floors &amp; layout
-          </Button>
-        </span>
+        {canAddRooms || canEditRoom || canEditFitout ? (
+          <>
+            Add a floor first in{" "}
+            <span className="font-semibold">Floors &amp; layout</span>.
+            {onGoToFloors ? (
+              <span className="mt-3 block">
+                <Button variant="secondary" size="sm" onClick={onGoToFloors}>
+                  Go to Floors &amp; layout
+                </Button>
+              </span>
+            ) : null}
+          </>
+        ) : (
+          "No floors have been added to this plan yet."
+        )}
       </EmptyState>
     );
   }
@@ -99,6 +119,12 @@ export function FloorStep({
           onAddExternalOxygen={onAddExternalOxygen}
           onOpenLayout={() => onOpenLayout(selectedFloor.id)}
           onOpenRooms={() => onOpenRooms(selectedFloor.id)}
+          canAddRooms={canAddRooms}
+          canRemoveRooms={canRemoveRooms}
+          canEditRoom={canEditRoom}
+          canEditFitout={canEditFitout}
+          canOpenLayout={canOpenLayout}
+          canOpenRoomsStep={canOpenRoomsStep}
         />
       ) : null}
     </div>

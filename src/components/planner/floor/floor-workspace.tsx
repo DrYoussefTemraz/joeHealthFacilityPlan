@@ -37,6 +37,12 @@ type FloorWorkspaceProps = {
   onAddExternalOxygen: (tank: { volumeL: number; areaSqm: number }) => void;
   onOpenLayout: () => void;
   onOpenRooms: () => void;
+  canAddRooms?: boolean;
+  canRemoveRooms?: boolean;
+  canEditRoom?: boolean;
+  canEditFitout?: boolean;
+  canOpenLayout?: boolean;
+  canOpenRoomsStep?: boolean;
 };
 
 export function FloorWorkspace({
@@ -53,6 +59,12 @@ export function FloorWorkspace({
   onAddExternalOxygen,
   onOpenLayout,
   onOpenRooms,
+  canAddRooms = true,
+  canRemoveRooms = true,
+  canEditRoom = true,
+  canEditFitout = true,
+  canOpenLayout = true,
+  canOpenRoomsStep = true,
 }: FloorWorkspaceProps) {
   const incompatibleRooms = rooms.filter((room) => {
     const template = lookups.roomMap.get(room.templateId);
@@ -166,10 +178,12 @@ export function FloorWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={onOpenLayout}>
-              Edit layout
-            </Button>
-            {mode === "rooms" && floor.kind !== "parking" ? (
+            {canOpenLayout ? (
+              <Button variant="ghost" size="sm" onClick={onOpenLayout}>
+                Edit layout
+              </Button>
+            ) : null}
+            {mode === "rooms" && floor.kind !== "parking" && canAddRooms ? (
               <FloorRoomPicker
                 floor={floor}
                 catalog={catalog}
@@ -178,13 +192,19 @@ export function FloorWorkspace({
                 announce={actions.announce}
               />
             ) : null}
-            {mode === "fitout" ? (
+            {mode === "fitout" && canOpenRoomsStep ? (
               <Button variant="secondary" size="sm" onClick={onOpenRooms}>
                 Add or remove rooms
               </Button>
             ) : null}
           </div>
         </div>
+
+        {mode === "rooms" && floor.kind !== "parking" && !canAddRooms ? (
+          <p className="mt-3 rounded-xl border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+            View only: adding rooms requires the Rooms &amp; beds add permission.
+          </p>
+        ) : null}
 
         {floor.kind === "basement" ? (
           <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
@@ -214,10 +234,14 @@ export function FloorWorkspace({
         ) : rooms.length === 0 ? (
           <EmptyState className="mt-4 p-6 text-sm">
             {mode === "rooms" ? (
-              <>
-                This floor is empty. Use <span className="font-semibold">Add room</span>{" "}
-                above to place a room from {allowedCategoryText || "the permitted categories"}.
-              </>
+              canAddRooms ? (
+                <>
+                  This floor is empty. Use <span className="font-semibold">Add room</span>{" "}
+                  above to place a room from {allowedCategoryText || "the permitted categories"}.
+                </>
+              ) : (
+                "This floor is empty."
+              )
             ) : (
               <>
                 Add rooms first in{" "}
@@ -239,6 +263,9 @@ export function FloorWorkspace({
             selectedRoomId={selectedRoomId}
             onSelectRoom={onSelectRoom}
             onRemoveRoom={onRemoveRoom}
+            canRemoveRoom={canRemoveRooms}
+            canEditRoom={canEditRoom}
+            canEditFitout={canEditFitout}
           />
         )}
       </div>

@@ -10,6 +10,8 @@ import { AdminListSkeleton } from "@/components/loading/route-skeletons";
 import { DataTable, type DataTableRow } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getAdminEntity } from "@/lib/admin/registry";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
+import { viewerCan } from "@/lib/auth/roles";
 import { readPage, readParam, type AdminSearchParams } from "@/lib/admin/query";
 import type { AdminFilter } from "@/lib/admin/types";
 
@@ -44,6 +46,18 @@ async function EntityListContent({
   if (!entity) {
     notFound();
   }
+
+  const viewer = await requireAdminRoutePage(
+    `admin.entity.${entity.key}`,
+    `/admin/${entity.key}`,
+  );
+  const canCreate =
+    entity.allowCreate &&
+    viewerCan(viewer, `admin.entity.${entity.key}.create`);
+  const canEdit =
+    entity.allowEdit && viewerCan(viewer, `admin.entity.${entity.key}.update`);
+  const canDelete =
+    entity.allowRemove && viewerCan(viewer, `admin.entity.${entity.key}.delete`);
 
   const query = await searchParams;
   const filters: Record<string, string> = {};
@@ -82,7 +96,7 @@ async function EntityListContent({
       label: column.label,
       align: column.align,
     })),
-    ...(entity.allowEdit || entity.allowRemove
+    ...(canEdit || canDelete
       ? [{ key: "actions", label: "Actions", align: "right" as const }]
       : []),
   ];
@@ -100,7 +114,7 @@ async function EntityListContent({
           key="actions"
           className="flex items-center justify-end gap-3 whitespace-nowrap"
         >
-          {entity.allowEdit ? (
+          {canEdit ? (
             <Link
               href={`/admin/${entity.key}/${encodeURIComponent(id)}`}
               className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
@@ -108,7 +122,7 @@ async function EntityListContent({
               Edit
             </Link>
           ) : null}
-          {entity.allowRemove ? (
+          {canDelete ? (
             <DeleteRecordForm
               entityKey={entity.key}
               id={id}
@@ -131,7 +145,7 @@ async function EntityListContent({
           total === 1 ? "record" : "records"
         }${hasFilters ? " matching the current filters" : ""}.`}
         actions={
-          entity.allowCreate ? (
+          canCreate ? (
             <Link
               href={`/admin/${entity.key}/new`}
               className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"

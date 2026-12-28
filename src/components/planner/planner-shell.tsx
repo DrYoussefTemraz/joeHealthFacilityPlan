@@ -5,11 +5,15 @@ import { Suspense } from "react";
 import { Icon } from "@/components/icons";
 import { PlannerWorkspaceSkeleton } from "@/components/loading/route-skeletons";
 import {
-  canExplorePlanner,
-  canWritePlannerVertical,
-  type PlannerLocalReason,
+  allowedPlannerVerticals,
+  canAccessPlannerVertical,
+  viewerPermissions,
 } from "@/lib/auth/roles";
 import { getViewer } from "@/lib/auth/viewer";
+import {
+  getPlannerCapabilities,
+  hasPermission,
+} from "@/lib/auth/permissions";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import { getSavedPlanForViewer } from "@/lib/planner-plans";
 import type { PlannerCatalog, PlannerVertical } from "@/lib/types";
@@ -38,30 +42,36 @@ async function SavedPlannerWorkspace({
 }) {
   await connection();
   const viewer = await getViewer();
+  const baseHref = plannerVerticals[vertical].href;
 
-  if (viewer && !canExplorePlanner(viewer, vertical)) {
-    if (viewer.status === "suspended") {
-      redirect("/pending");
-    }
+  if (!viewer) {
+    redirect(`/login?next=${encodeURIComponent(baseHref)}`);
+  }
+  if (viewer.status === "pending" || viewer.status === "suspended") {
+    redirect("/pending");
+  }
+  if (!canAccessPlannerVertical(viewer, vertical)) {
     redirect("/account?denied=planner");
   }
 
-  const canWrite = canWritePlannerVertical(viewer, vertical);
-  const localOnly = !canWrite;
-  const localReason: PlannerLocalReason | undefined = canWrite
-    ? undefined
-    : !viewer
-      ? "guest"
-      : viewer.status === "pending"
-        ? "pending"
-        : viewer.role === "admin"
-          ? "admin"
-          : "unapproved";
+  const permissions = viewerPermissions(viewer);
+  const capabilities = getPlannerCapabilities(permissions, vertical);
+  const allowedSteps = (
+    Object.keys(capabilities.steps) as PlannerStepId[]
+  ).filter((step) => capabilities.steps[step]);
 
-  const initialPlan =
-    canWrite && viewer
-      ? await getSavedPlanForViewer(vertical, viewer.id)
-      : null;
+  if (allowedSteps.length === 0) {
+    redirect("/account?denied=planner");
+  }
+
+  if (initialStep && !capabilities.steps[initialStep]) {
+    redirect(`${baseHref}/${allowedSteps[0]}`);
+  }
+  const resolvedStep = initialStep ?? allowedSteps[0];
+
+  const canExportPdf = hasPermission(permissions, "api.plans.pdf");
+
+  const initialPlan = await getSavedPlanForViewer(vertical, viewer.id);
 
   return (
     <BuildingPlanner
@@ -71,9 +81,20 @@ async function SavedPlannerWorkspace({
       defaultBuildingName={plannerVerticals[vertical].defaultBuildingName}
       disclaimer={plannerVerticals[vertical].disclaimer}
       initialPlan={initialPlan}
-      initialStep={initialStep}
-      localOnly={localOnly}
-      localReason={localReason}
+      initialStep={resolvedStep}
+      capabilities={capabilities}
+      canExportPdf={canExportPdf}
+    />
+  );
+}
+
+async function SwitcherForViewer({ vertical }: { vertical: PlannerVertical }) {
+  await connection();
+  const viewer = await getViewer();
+  return (
+    <PlannerSwitcher
+      current={vertical}
+      allowed={allowedPlannerVerticals(viewer)}
     />
   );
 }
@@ -127,7 +148,9 @@ export function PlannerShell({
           </div>
 
           <div className="relative shrink-0 xl:pb-1">
-            <PlannerSwitcher current={vertical} />
+            <Suspense fallback={<PlannerSwitcher current={vertical} />}>
+              <SwitcherForViewer vertical={vertical} />
+            </Suspense>
           </div>
         </div>
       </section>

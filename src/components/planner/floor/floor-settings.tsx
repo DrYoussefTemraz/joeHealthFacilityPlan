@@ -20,6 +20,7 @@ type FloorSettingsProps = {
   landAreaSqm: number;
   footprintAreaSqm: number;
   isFootprintConfigured: boolean;
+  readOnly?: boolean;
   onChange: (patch: FloorPatch) => void;
 };
 
@@ -41,6 +42,7 @@ export function FloorSettings({
   landAreaSqm,
   footprintAreaSqm,
   isFootprintConfigured,
+  readOnly = false,
   onChange,
 }: FloorSettingsProps) {
   const isLayoutConfigured = floor.grossAreaSqm > 0;
@@ -78,7 +80,7 @@ export function FloorSettings({
         <Field
           label={<GlossaryTerm term="floorType">Floor type</GlossaryTerm>}
         >
-          <Select
+          <Select disabled={readOnly}
             value={floor.kind}
             onChange={(event) =>
               onChange({ kind: event.currentTarget.value as FloorKind })
@@ -91,7 +93,7 @@ export function FloorSettings({
         <Field
           label={<GlossaryTerm term="floorLevel">Level</GlossaryTerm>}
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             step={1}
             inputMode="numeric"
@@ -121,7 +123,7 @@ export function FloorSettings({
                 : "Set land area and Foot Print % to check the limit."
           }
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             step={1}
@@ -146,7 +148,7 @@ export function FloorSettings({
               </GlossaryTerm>
             }
           >
-            <Input
+            <Input disabled={readOnly}
               type="number"
               min={0}
               step={1}
@@ -198,26 +200,28 @@ export function FloorSettings({
           </Badge>
         ) : null}
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={netRoomAreaSqm <= 0}
-            onClick={() => onChange({ grossAreaSqm: netRoomAreaSqm })}
-          >
-            Use room area
-          </Button>
-          {canUseSuggestedLayout && suggestedGrossAreaSqm !== null ? (
+        {!readOnly ? (
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button
+              variant="secondary"
               size="sm"
-              onClick={() =>
-                onChange({ grossAreaSqm: suggestedGrossAreaSqm })
-              }
+              disabled={netRoomAreaSqm <= 0}
+              onClick={() => onChange({ grossAreaSqm: netRoomAreaSqm })}
             >
-              Use suggested ({formatArea(suggestedGrossAreaSqm)})
+              Use room area
             </Button>
-          ) : null}
-        </div>
+            {canUseSuggestedLayout && suggestedGrossAreaSqm !== null ? (
+              <Button
+                size="sm"
+                onClick={() =>
+                  onChange({ grossAreaSqm: suggestedGrossAreaSqm })
+                }
+              >
+                Use suggested ({formatArea(suggestedGrossAreaSqm)})
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {isLayoutConfigured &&

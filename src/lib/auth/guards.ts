@@ -9,6 +9,7 @@ import {
 
 import { getViewer } from "./viewer";
 import {
+  hasAnyAdminAccess,
   viewerAccessContext,
   type AuthViewer,
 } from "./roles";
@@ -28,9 +29,10 @@ export async function canAccessPermissionAsCurrentViewer(
   return canAccessPermission(permission, viewerAccessContext(viewer));
 }
 
-/** Admin layouts, pages and actions require an active admin/super-admin. */
+/** Admin layouts, pages and actions require at least one admin permission. */
 export async function canAccessAdminArea(): Promise<boolean> {
-  return canAccessRouteAsCurrentViewer("admin.overview");
+  const viewer = await getViewer();
+  return hasAnyAdminAccess(viewer);
 }
 
 function accountTarget(viewer: AuthViewer | null): string {
@@ -43,7 +45,13 @@ function accountTarget(viewer: AuthViewer | null): string {
   return "/account";
 }
 
-export async function requireAdminPage(
+/**
+ * Requires the viewer to hold a specific admin route/feature permission.
+ * Guests go to login, pending/suspended accounts to /pending, and active
+ * accounts without the permission to their account page with a denied notice.
+ */
+export async function requireAdminRoutePage(
+  routeId: string,
   next = "/admin",
 ): Promise<AuthViewer> {
   const viewer = await getViewer();
@@ -53,10 +61,34 @@ export async function requireAdminPage(
   if (viewer.status === "pending" || viewer.status === "suspended") {
     redirect("/pending");
   }
-  if (!canAccessRoute("admin.overview", viewerAccessContext(viewer))) {
+  if (!canAccessRoute(routeId, viewerAccessContext(viewer))) {
     redirect("/account?denied=admin");
   }
   return viewer;
+}
+
+/** Admin layout guard: any active account with at least one admin capability. */
+export async function requireAdminShellPage(
+  next = "/admin",
+): Promise<AuthViewer> {
+  const viewer = await getViewer();
+  if (!viewer) {
+    redirect(`/login?next=${encodeURIComponent(next)}`);
+  }
+  if (viewer.status === "pending" || viewer.status === "suspended") {
+    redirect("/pending");
+  }
+  if (!hasAnyAdminAccess(viewer)) {
+    redirect("/account?denied=admin");
+  }
+  return viewer;
+}
+
+/** Admin overview page guard (kept for the overview route). */
+export async function requireAdminPage(
+  next = "/admin",
+): Promise<AuthViewer> {
+  return requireAdminRoutePage("admin.overview", next);
 }
 
 /** Protected account/pending pages: any signed-in viewer may open them. */
@@ -81,8 +113,22 @@ export async function getSuperAdminViewer(): Promise<AuthViewer | null> {
     : null;
 }
 
+/** Super-admin check for any super-admin capability (roles, users). */
+export async function getSuperAdminRouteViewer(
+  routeId: string,
+): Promise<AuthViewer | null> {
+  const viewer = await getViewer();
+  if (!viewer || viewer.status !== "active") {
+    return null;
+  }
+  return canAccessRoute(routeId, viewerAccessContext(viewer))
+    ? viewer
+    : null;
+}
+
 export async function requireSuperAdminPage(
   next = "/admin/users",
+  routeId = "admin.users",
 ): Promise<AuthViewer> {
   const viewer = await getViewer();
   if (!viewer) {
@@ -91,8 +137,10 @@ export async function requireSuperAdminPage(
   if (viewer.status === "pending" || viewer.status === "suspended") {
     redirect("/pending");
   }
-  if (!canAccessRoute("admin.users", viewerAccessContext(viewer))) {
-    redirect("/account?denied=admin-users");
+  if (!canAccessRoute(routeId, viewerAccessContext(viewer))) {
+    redirect(
+      `/account?denied=${routeId === "admin.users" ? "admin-users" : "admin"}`,
+    );
   }
   return viewer;
 }

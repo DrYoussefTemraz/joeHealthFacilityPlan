@@ -24,6 +24,8 @@ type StaffingWorkspaceProps = {
   summary: StaffingSummary;
   catalog: PlannerCatalog;
   actions: BuildingPlanActions;
+  canEdit?: boolean;
+  canGoToRooms?: boolean;
   onOpenRoom: (roomId: string) => void;
   onGoToRooms: () => void;
 };
@@ -148,6 +150,8 @@ export function StaffingWorkspace({
   summary,
   catalog,
   actions,
+  canEdit = true,
+  canGoToRooms = true,
   onOpenRoom,
   onGoToRooms,
 }: StaffingWorkspaceProps) {
@@ -184,7 +188,7 @@ export function StaffingWorkspace({
   }));
 
   function addDepartment() {
-    if (!departmentToAdd) {
+    if (!canEdit || !departmentToAdd) {
       return;
     }
     actions.includeStaffingDepartment(departmentToAdd);
@@ -193,6 +197,9 @@ export function StaffingWorkspace({
   }
 
   function changeRoomDepartment(room: StaffingRoomRef, departmentId?: string) {
+    if (!canEdit) {
+      return;
+    }
     const roomId = room.roomId;
     actions.setStaffingDepartment(roomId, departmentId);
     if (departmentId) {
@@ -238,6 +245,12 @@ export function StaffingWorkspace({
           the admin shift lines; this is contractual workforce planning, not
           payroll or rostering.
         </p>
+        {!canEdit ? (
+          <p className="mt-2 rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground">
+            View only: changing departments, room assignments or staff counts
+            requires the Staffing &amp; HR edit permission.
+          </p>
+        ) : null}
 
         <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
           <Field
@@ -258,17 +271,25 @@ export function StaffingWorkspace({
                   ? "All departments are already included"
                   : "Select a department"
               }
-              disabled={summary.availableDepartments.length === 0}
+              disabled={
+                !canEdit || summary.availableDepartments.length === 0
+              }
               onChange={(event) =>
                 setDepartmentToAdd(event.currentTarget.value)
               }
               aria-label="Department to add to the staffing plan"
             />
           </Field>
-          <Button size="sm" disabled={!departmentToAdd} onClick={addDepartment}>
-            Add department
-          </Button>
-          {hasOverrides || summary.includedDepartmentCount > 0 ? (
+          {canEdit ? (
+            <Button
+              size="sm"
+              disabled={!departmentToAdd}
+              onClick={addDepartment}
+            >
+              Add department
+            </Button>
+          ) : null}
+          {canEdit && (hasOverrides || summary.includedDepartmentCount > 0) ? (
             <Button
               variant="secondary"
               size="sm"
@@ -306,6 +327,7 @@ export function StaffingWorkspace({
                 </p>
                 <Select
                   className="mt-2"
+                  disabled={!canEdit}
                   value=""
                   options={departmentOptions}
                   placeholder="Choose department"
@@ -338,11 +360,13 @@ export function StaffingWorkspace({
             Departments appear here automatically when you add rooms. You can
             also include a department without rooms above.
           </p>
-          <div className="mt-3">
-            <Button variant="secondary" size="sm" onClick={onGoToRooms}>
-              Go to Rooms &amp; beds
-            </Button>
-          </div>
+          {canGoToRooms ? (
+            <div className="mt-3">
+              <Button variant="secondary" size="sm" onClick={onGoToRooms}>
+                Go to Rooms &amp; beds
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="grid gap-4 xl:grid-cols-[19rem_minmax(0,1fr)] xl:items-start">
@@ -377,6 +401,8 @@ export function StaffingWorkspace({
                 <StaffingDepartmentDetail
                   department={effectiveSelectedDepartment}
                   catalog={catalog}
+                  readOnly={!canEdit}
+                  canOpenRoom={canGoToRooms}
                   onChangeRoomDepartment={(roomId, departmentId) => {
                     actions.setStaffingDepartment(roomId, departmentId);
                     if (departmentId) {

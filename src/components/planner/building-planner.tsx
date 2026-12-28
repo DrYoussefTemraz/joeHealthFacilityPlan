@@ -21,6 +21,10 @@ import {
   summarizeStaffing,
   summarizeUniversityCoverage,
 } from "@/lib/planner";
+import {
+  allPlannerCapabilities,
+  type PlannerCapabilities,
+} from "@/lib/auth/permissions";
 import type { PlannerLocalReason } from "@/lib/auth/roles";
 import { plannerVerticals } from "@/lib/planner-verticals";
 import type {
@@ -49,11 +53,7 @@ import { PlannerSaveBar } from "./planner-save-bar";
 import { PlannerStepFooter } from "./planner-step-footer";
 import { PlannerStepIntro } from "./planner-step-intro";
 import { PlannerStepNav } from "./planner-step-nav";
-import {
-  getPlannerStepIndex,
-  getPlannerSteps,
-  type PlannerStepId,
-} from "./planner-steps";
+import { getPlannerSteps, type PlannerStepId } from "./planner-steps";
 import { ReviewStep } from "./review-step";
 import { ServiceSchedule } from "./service-schedule";
 import {
@@ -85,6 +85,10 @@ type BuildingPlannerProps = {
   localOnly?: boolean;
   /** Copy variant explaining why the planner is local-only. */
   localReason?: PlannerLocalReason;
+  /** Effective per-vertical capabilities; omitted allows full editing. */
+  capabilities?: PlannerCapabilities;
+  /** Whether the account may use the PDF endpoint for saved plans. */
+  canExportPdf?: boolean;
 };
 
 export function BuildingPlanner({
@@ -97,7 +101,28 @@ export function BuildingPlanner({
   initialStep,
   localOnly = false,
   localReason,
+  capabilities,
+  canExportPdf = true,
 }: BuildingPlannerProps) {
+  const caps = capabilities ?? allPlannerCapabilities();
+  const canRename =
+    caps.edit.site ||
+    caps.edit.floors ||
+    caps.edit.rooms ||
+    caps.edit.roomsAdd ||
+    caps.edit.roomsRemove ||
+    caps.edit.staffing ||
+    caps.edit.fitout ||
+    caps.actionPlanEdit;
+  // View-only means the account cannot edit anything in the plan. An account
+  // with edit capabilities but no save action can still work locally in this
+  // browser, while database saving is disabled.
+  const readOnlyPlan = !canRename;
+  const canSavePlan = caps.actions.save && !readOnlyPlan;
+  const effectiveLocalOnly = localOnly || !canSavePlan;
+  const effectiveLocalReason: PlannerLocalReason | undefined =
+    localReason ??
+    (readOnlyPlan ? "readonly" : !caps.actions.save ? "nosave" : undefined);
   const { building, hydrated, status, actions } = useBuildingPlan({
     defaultBuildingName,
     initialBuilding: initialPlan?.building ?? null,
@@ -109,14 +134,15 @@ export function BuildingPlanner({
     building,
     hydrated,
     applyBuilding: actions.replaceBuilding,
-    localOnly,
+    localOnly: effectiveLocalOnly,
+    readOnly: readOnlyPlan,
     storageKey,
   });
   const [legacyDraft, setLegacyDraft] = useState<BuildingPlan | null>(null);
   const [legacyBusy, setLegacyBusy] = useState(false);
 
   useEffect(() => {
-    if (mode !== "planner" || initialPlan || localOnly) {
+    if (mode !== "planner" || initialPlan || effectiveLocalOnly || readOnlyPlan) {
       return;
     }
 
@@ -127,7 +153,7 @@ export function BuildingPlanner({
 
     const timer = window.setTimeout(() => setLegacyDraft(stored), 0);
     return () => window.clearTimeout(timer);
-  }, [initialPlan, localOnly, mode, storageKey]);
+  }, [effectiveLocalOnly, initialPlan, mode, readOnlyPlan, storageKey]);
   const lookups = useMemo(() => createPlannerLookups(catalog), [catalog]);
   const summary = useMemo(
     () => calculateBuildingSummary(building, catalog),
@@ -200,6 +226,12 @@ export function BuildingPlanner({
     sortedFloors,
   });
 
+  const allSteps = getPlannerSteps(catalog.vertical);
+  const allowedSteps = allSteps.filter((step) => caps.steps[step.id]);
+  const allowedStepIds = allowedSteps.map((step) => step.id);
+  const firstAllowedStep = allowedStepIds[0] ?? "site";
+  const canOpenSummary = Object.values(caps.summary).some(Boolean);
+
   const {
     activeStep,
     goToStep,
@@ -224,6 +256,7 @@ export function BuildingPlanner({
   } = usePlannerStepNavigation({
     vertical: catalog.vertical,
     initialStep,
+    allowedSteps: allowedStepIds,
     syncUrl: mode === "planner",
     building,
     hydrated,
@@ -231,19 +264,41 @@ export function BuildingPlanner({
     activateLocation,
   });
 
-  const activeIndex = getPlannerStepIndex(activeStep);
-  const steps = getPlannerSteps(catalog.vertical);
+  const effectiveActiveStep = caps.steps[activeStep]
+    ? activeStep
+    : firstAllowedStep;
+  const activeIndex = allowedStepIds.indexOf(effectiveActiveStep);
+  const steps = allowedSteps;
   const activeStepDefinition =
-    steps[activeIndex] ?? steps[0];
-  const previousStep =
-    activeIndex > 0 ? steps[activeIndex - 1] : null;
+    allowedSteps[activeIndex] ?? allowedSteps[0] ?? allSteps[0];
+  const previousStep = activeIndex > 0 ? allowedSteps[activeIndex - 1] : null;
   const nextStep =
-    activeIndex >= 0 && activeIndex < steps.length - 1
-      ? steps[activeIndex + 1]
+    activeIndex >= 0 && activeIndex < allowedSteps.length - 1
+      ? allowedSteps[activeIndex + 1]
       : null;
+  const stepReadOnly: Record<PlannerStepId, boolean> = {
+    site: !caps.edit.site,
+    floors: !caps.edit.floors,
+    rooms:
+      !caps.edit.rooms && !caps.edit.roomsAdd && !caps.edit.roomsRemove,
+    staffing: !caps.edit.staffing,
+    fitout: !caps.edit.fitout,
+    review: !caps.actionPlanEdit,
+  };
 
   function continuePlan() {
     const task: PlannerNextTask = nextTask;
+    if (!allowedStepIds.includes(task.step)) {
+      const fallbackTaskStep = allowedStepIds.find(
+        (step) => step !== "review",
+      );
+      if (fallbackTaskStep) {
+        goToStep(fallbackTaskStep);
+      } else if (canOpenSummary) {
+        openSummary();
+      }
+      return;
+    }
 
     if (task.step === "site") {
       goToStep("site");
@@ -275,6 +330,9 @@ export function BuildingPlanner({
   }
 
   function loadExample(presetId: string) {
+    if (!caps.actions["load-example"]) {
+      return;
+    }
     const preset = catalog.buildingPresets.find(
       (candidate: BuildingPreset) => candidate.id === presetId,
     );
@@ -358,6 +416,9 @@ export function BuildingPlanner({
   }
 
   function removeRoom(roomId: string) {
+    if (!caps.edit.roomsRemove) {
+      return;
+    }
     const room = building.rooms.find((candidate) => candidate.id === roomId);
     if (!room) {
       return;
@@ -385,10 +446,13 @@ export function BuildingPlanner({
   }
 
   function resetBuilding() {
+    if (!caps.actions.reset) {
+      return;
+    }
     if (
       building.rooms.length > 0 &&
       !window.confirm(
-        localOnly
+        effectiveLocalOnly
           ? "Reset the building? All rooms, items, the plan of action and the copy saved in this browser will be replaced with an empty building."
           : "Reset the building? All rooms, items, the plan of action and the saved copy will be replaced with an empty building.",
       )
@@ -402,6 +466,9 @@ export function BuildingPlanner({
   }
 
   async function completePlan() {
+    if (!caps.actions.complete) {
+      return;
+    }
     if (
       !window.confirm(
         "Save the latest plan and mark it complete? You can keep editing afterwards; later changes still autosave.",
@@ -445,6 +512,9 @@ export function BuildingPlanner({
     templateId: string,
     oxygenTankVolumeL?: number,
   ) {
+    if (!caps.edit.roomsAdd) {
+      return;
+    }
     const template = lookups.roomMap.get(templateId);
     if (!template) {
       return;
@@ -473,6 +543,9 @@ export function BuildingPlanner({
   }
 
   function addUniversityRoom(templateId: string) {
+    if (!caps.edit.roomsAdd) {
+      return;
+    }
     const template = lookups.roomMap.get(templateId);
     if (!template) {
       return;
@@ -496,6 +569,9 @@ export function BuildingPlanner({
   }
 
   function openRoomFromStaffing(roomId: string) {
+    if (!caps.steps.rooms) {
+      return;
+    }
     goToStep("rooms");
     selectRoom(roomId);
   }
@@ -517,18 +593,30 @@ export function BuildingPlanner({
       catalog.vertical === "universities" ? catalog.universityFields : undefined,
     universityCoverage,
     onToggleUniversityProgram:
-      catalog.vertical === "universities"
+      catalog.vertical === "universities" &&
+      caps.summary.specialties &&
+      (caps.edit.rooms || caps.edit.roomsAdd)
         ? actions.toggleUniversityProgram
         : undefined,
     onAddUniversityRoom:
-      catalog.vertical === "universities" ? addUniversityRoom : undefined,
+      catalog.vertical === "universities" &&
+      caps.summary.specialties &&
+      caps.edit.roomsAdd
+        ? addUniversityRoom
+        : undefined,
+    allowedTabs: (
+      Object.keys(caps.summary) as Array<keyof typeof caps.summary>
+    ).filter((tab) => caps.summary[tab]),
   };
   const summaryPanel = (
     <PlannerSummary
       {...summaryBaseProps}
       staffing={{
         summary: staffingSummary,
-        onEditStaffing: () => goToStep("staffing"),
+        onEditStaffing:
+          caps.edit.staffing && caps.steps.staffing
+            ? () => goToStep("staffing")
+            : undefined,
       }}
     />
   );
@@ -537,10 +625,13 @@ export function BuildingPlanner({
       {...summaryBaseProps}
       staffing={{
         summary: staffingSummary,
-        onEditStaffing: () => {
-          closeSummary();
-          goToStep("staffing");
-        },
+        onEditStaffing:
+          caps.edit.staffing && caps.steps.staffing
+            ? () => {
+                closeSummary();
+                goToStep("staffing");
+              }
+            : undefined,
       }}
       idPrefix="drawer-summary"
     />
@@ -554,7 +645,11 @@ export function BuildingPlanner({
         hydrated={hydrated}
         disclaimer={disclaimer}
         presets={catalog.buildingPresets}
-        localOnly={localOnly}
+        localOnly={effectiveLocalOnly || readOnlyPlan}
+        readOnly={readOnlyPlan}
+        canRename={canRename}
+        canLoadExample={caps.actions["load-example"]}
+        canReset={caps.actions.reset}
         onRename={actions.renameBuilding}
         onLoadExample={loadExample}
         onReset={resetBuilding}
@@ -563,12 +658,18 @@ export function BuildingPlanner({
           vertical={catalog.vertical}
           mode={mode}
           persistence={persistence}
-          localReason={localReason}
+          localReason={effectiveLocalReason}
+          canComplete={caps.actions.complete}
+          canExportPdf={canExportPdf && caps.actions["export-pdf"]}
           onComplete={() => void completePlan()}
         />
       </PlannerProjectHeader>
 
-      {legacyDraft && mode === "planner" && !initialPlan && !localOnly ? (
+      {legacyDraft &&
+      mode === "planner" &&
+      !initialPlan &&
+      !effectiveLocalOnly &&
+      !readOnlyPlan ? (
         <div
           role="status"
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn"
@@ -611,6 +712,8 @@ export function BuildingPlanner({
         siteSummary={siteSummary}
         vertical={catalog.vertical}
         remainingCount={totalRemainingCount}
+        canOpenSummary={canOpenSummary}
+        canContinue={allowedStepIds.length > 0 || canOpenSummary}
         onOpenSummary={openSummary}
         onContinue={continuePlan}
       />
@@ -621,7 +724,8 @@ export function BuildingPlanner({
       >
         <PlannerStepNav
           vertical={catalog.vertical}
-          activeStep={activeStep}
+          activeStep={effectiveActiveStep}
+          allowedSteps={allowedStepIds}
           statuses={statuses}
           onSelect={goToStep}
         />
@@ -631,19 +735,21 @@ export function BuildingPlanner({
             step={activeStepDefinition}
             status={statuses[activeStepDefinition.id]}
             vertical={catalog.vertical}
+            readOnly={stepReadOnly[activeStepDefinition.id]}
           />
 
           <div className="mt-4">
-            {activeStep === "site" ? (
+            {effectiveActiveStep === "site" ? (
               <SiteStep
                 site={building.site}
                 summary={siteSummary}
                 catalog={catalog}
+                readOnly={stepReadOnly.site}
                 onChange={actions.updateSite}
               />
             ) : null}
 
-            {activeStep === "floors" ? (
+            {effectiveActiveStep === "floors" ? (
               <FloorsStep
                 floors={sortedFloors}
                 rooms={building.rooms}
@@ -651,6 +757,8 @@ export function BuildingPlanner({
                 lookups={lookups}
                 actions={actions}
                 siteSummary={siteSummary}
+                canEdit={caps.edit.floors}
+                canOpenRooms={caps.steps.rooms}
                 expandedFloorId={effectiveExpandedFloorId}
                 onToggleFloor={toggleFloor}
                 onOpenRooms={openRoomsForFloor}
@@ -659,9 +767,10 @@ export function BuildingPlanner({
               />
             ) : null}
 
-            {activeStep === "rooms" || activeStep === "fitout" ? (
+            {effectiveActiveStep === "rooms" ||
+            effectiveActiveStep === "fitout" ? (
               <FloorStep
-                mode={activeStep === "rooms" ? "rooms" : "fitout"}
+                mode={effectiveActiveStep === "rooms" ? "rooms" : "fitout"}
                 floors={building.floors}
                 rooms={building.rooms}
                 selectedFloor={selectedFloor}
@@ -681,21 +790,31 @@ export function BuildingPlanner({
                 }
                 onOpenLayout={openLayoutForFloor}
                 onOpenRooms={openRoomsForFloor}
-                onGoToFloors={() => goToStep("floors")}
+                onGoToFloors={
+                  caps.steps.floors ? () => goToStep("floors") : undefined
+                }
+                canAddRooms={caps.edit.roomsAdd && caps.steps.rooms}
+                canRemoveRooms={caps.edit.roomsRemove}
+                canEditRoom={caps.edit.rooms}
+                canEditFitout={caps.edit.fitout}
+                canOpenLayout={caps.steps.floors}
+                canOpenRoomsStep={caps.steps.rooms}
               />
             ) : null}
 
-            {activeStep === "staffing" ? (
+            {effectiveActiveStep === "staffing" ? (
               <StaffingStep
                 summary={staffingSummary}
                 catalog={catalog}
                 actions={actions}
+                canEdit={caps.edit.staffing}
+                canGoToRooms={caps.steps.rooms}
                 onOpenRoom={openRoomFromStaffing}
                 onGoToRooms={() => goToStep("rooms")}
               />
             ) : null}
 
-            {activeStep === "review" ? (
+            {effectiveActiveStep === "review" ? (
               <ReviewStep
                 summaryPanel={summaryPanel}
                 billOfMaterialsPanel={
@@ -714,8 +833,12 @@ export function BuildingPlanner({
                     copy={actionPlanCopy}
                     disclaimer={disclaimer}
                     actions={actions}
+                    canEdit={caps.actionPlanEdit}
+                    canExport={caps.actionPlanExport}
                   />
                 }
+                showSummary={canOpenSummary}
+                showActionPlan={caps.actionPlanEdit || caps.actionPlanExport}
               />
             ) : null}
           </div>
@@ -727,6 +850,7 @@ export function BuildingPlanner({
             previousStep={previousStep}
             nextStep={nextStep}
             totalRemainingCount={totalRemainingCount}
+            canOpenSummary={canOpenSummary}
             onGoToStep={goToStep}
             onOpenSummary={openSummary}
           />

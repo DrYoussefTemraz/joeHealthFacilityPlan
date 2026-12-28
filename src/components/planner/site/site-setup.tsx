@@ -19,6 +19,8 @@ type SiteSetupProps = {
   site: SitePlan;
   summary: SiteSummary;
   catalog: PlannerCatalog;
+  /** Viewer can open the step but not change site limits. */
+  readOnly?: boolean;
   onChange: (patch: Partial<SitePlan>) => void;
 };
 
@@ -27,7 +29,13 @@ function toNonNegativeNumber(value: string): number {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
-export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) {
+export function SiteSetup({
+  site,
+  summary,
+  catalog,
+  readOnly = false,
+  onChange,
+}: SiteSetupProps) {
   const status = !summary.isConfigured
     ? { variant: "warn" as const, label: "Set site limits" }
     : summary.isOverLimit
@@ -76,7 +84,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
             <GlossaryTerm term="landArea">Land area (m²)</GlossaryTerm>
           }
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             step={1}
@@ -98,7 +106,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
           }
           hint="Percentage of land area."
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             max={100}
@@ -124,7 +132,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
           }
           hint="Government-permitted floor count. Area is calculated as Foot Print area × floors."
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             step={1}
@@ -149,7 +157,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
           }
           hint="Percentage of one floor's Foot Print area."
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             max={100}
@@ -171,7 +179,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
           label="Accessible parking bays"
           hint="Reserved step-free bays across parking floors. Guide: 1 per 50 parking spaces."
         >
-          <Input
+          <Input disabled={readOnly}
             type="number"
             min={0}
             step={1}
@@ -306,7 +314,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
                 label="Tank volume (L)"
                 hint="Above 5,000 L. Smaller tanks belong indoors."
               >
-                <Input
+                <Input disabled={readOnly}
                   type="number"
                   min={0}
                   step={100}
@@ -328,7 +336,7 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
                 label="Compound area (m²)"
                 hint="Included in total building area, not deducted from the government allowance."
               >
-                <Input
+                <Input disabled={readOnly}
                   type="number"
                   min={0}
                   step={1}
@@ -394,13 +402,15 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
                 Counted in total building area only; it does not reduce the
                 government building allowance.
               </p>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => onChange({ externalOxygenTank: undefined })}
-              >
-                Remove external tank
-              </Button>
+              {!readOnly ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => onChange({ externalOxygenTank: undefined })}
+                >
+                  Remove external tank
+                </Button>
+              ) : null}
             </div>
           </>
         ) : (
@@ -409,20 +419,22 @@ export function SiteSetup({ site, summary, catalog, onChange }: SiteSetupProps) 
               Add it here or from the oxygen tank prompt on a ground or basement
               floor.
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                onChange({
-                  externalOxygenTank: {
-                    volumeL: DEFAULT_EXTERNAL_OXYGEN_VOLUME_L,
-                    areaSqm: DEFAULT_EXTERNAL_OXYGEN_AREA_SQM,
-                  },
-                })
-              }
-            >
-              Add external tank
-            </Button>
+            {!readOnly ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  onChange({
+                    externalOxygenTank: {
+                      volumeL: DEFAULT_EXTERNAL_OXYGEN_VOLUME_L,
+                      areaSqm: DEFAULT_EXTERNAL_OXYGEN_AREA_SQM,
+                    },
+                  })
+                }
+              >
+                Add external tank
+              </Button>
+            ) : null}
           </div>
         )}
         </div>

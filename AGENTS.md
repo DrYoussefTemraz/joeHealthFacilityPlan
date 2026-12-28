@@ -365,20 +365,54 @@ Run lint, type-check and build before considering a change finished.
   registry IDs in layouts, pages, route handlers and Server Actions, not only
   in navigation.
 - Authentication uses Auth.js / NextAuth v5 with the Prisma adapter, JWT
-  sessions, email/password credentials and optional Google OAuth. Role, status
-  and vertical grants live in `src/lib/auth/roles.ts`; `getViewer()` hydrates
-  the current database user on every request and treats a `sessionVersion`
-  mismatch as signed out. Never call `auth()`/`getViewer()` inside a
-  `"use cache"` function.
-- Roles: `guest` (public site plus local-only planners), `planner` (local
-  exploration everywhere, server save/PDF only in approved verticals),
-  `reviewer` (no planner/admin access until plan sharing lands), `admin`
-  (admin dashboard plus local-only planner exploration), and `super_admin`
-  (wildcard access). Self-signup creates a `pending` planner with no server
-  access; pending accounts only get `account.read` and guest planner view
-  permissions regardless of assigned role. Super admins manage users,
-  invitations, vertical grants, password-reset links and session invalidation
-  at `/admin/users`; bootstrap the first super admin from the CLI with
+  sessions, email/password credentials and optional Google OAuth. Role, status,
+  vertical grants, role permission templates and per-user permission overrides
+  live in Postgres; `getViewer()` hydrates the current database user and
+  resolves its effective permission keys on every request, and treats a
+  `sessionVersion` mismatch as signed out. Never call `auth()`/`getViewer()`
+  inside a `"use cache"` function.
+- Permission model lives in `src/lib/auth/permissions.ts` (client-safe) and
+  `src/lib/auth/permission-store.ts` (Prisma persistence):
+  - `CAPABILITY_DEFINITIONS` is the vertical-agnostic capability catalogue.
+    Planner capabilities expand to concrete keys per granted vertical
+    (`planner.step.site` → `planner.healthcare.step.site`), covering access,
+    per-step view/edit, summary tabs, actions, action plan and reserved
+    comments. Admin, account and API capabilities are already concrete keys.
+  - `RolePermission` stores editable role templates for `guest`, `planner`,
+    `reviewer` and `admin`; `DEFAULT_ROLE_CAPABILITIES` seeds them (seed uses
+    `skipDuplicates`, so admin edits survive `npm run db:seed`). Super admins
+    edit templates and reset them to code defaults at `/admin/roles`
+    (`admin.roles.read` / `admin.roles.update`).
+  - `UserPermission` stores per-user `allow` / `deny` overrides. Deny wins;
+    planner overrides only apply inside the user's granted verticals;
+    `account.read` and super-admin-only capabilities cannot be overridden.
+    Pending and suspended accounts cannot hold overrides.
+  - `admin.users.*` and `admin.roles.*` are `superAdminOnly` and excluded from
+    templates, overrides and assignable permissions. Active `super_admin`
+    always resolves to `*`.
+  - `resolveViewerPermissions()` hard-gates pending/suspended accounts to
+    `account.read` only, expands role templates across granted verticals, then
+    applies allow/deny overrides. `viewerPermissions()` / `viewerCan()` in
+    `src/lib/auth/roles.ts` read the hydrated `viewer.permissions` and fall back
+    to code defaults for legacy fixtures.
+- Roles and access:
+  - **Guest** (anonymous): public pages only (home, facilities, contact,
+    login/signup). No planner links or planner URLs; `/planner/*` redirects to
+    `/login`.
+  - **Pending / suspended**: `/account` and `/pending` only; planner URLs and
+    admin pages redirect to `/pending`.
+  - **Planner**: sees and edits only granted verticals (`PlannerVerticalAccess`)
+    and only permitted steps/actions. Self-signup creates a pending planner with
+    no vertical grants until approved.
+  - **Reviewer**: no planner or admin access until plan sharing lands (comment
+    capability keys are reserved).
+  - **Admin**: full admin dashboard by default except `admin.users.*` and
+    `admin.roles.*`; no planner access unless a super admin grants a vertical
+    plus planner capabilities as overrides.
+  - **Super admin**: wildcard `*`, including `/admin/users` and `/admin/roles`.
+  Super admins manage users, invitations, vertical grants, per-user permission
+  overrides, password-reset links and session invalidation at `/admin/users`;
+  bootstrap the first super admin from the CLI with
   `npm run auth:bootstrap-super-admin` (never a public setup page).
 - Password recovery uses a no-email queue: `/forgot-password` records a
   `PasswordResetRequest` only for active accounts (all roles) and returns the
@@ -397,13 +431,29 @@ Run lint, type-check and build before considering a change finished.
   level planner routes in the registry; user-management checkboxes, invitation
   validation, viewer filtering and permission grants must use it instead of
   hard-coding the vertical list.
-- Admin pages and actions require an active admin/super-admin via
-  `requireAdminPage()` / `isAdminDashboardEnabled()`; `requireSuperAdminPage()`
-  guards `/admin/users` and its actions. `src/proxy.ts` only rejects impossible
-  `/admin` path shapes.
-- Planner pages and actions enforce local-only mode for guests, pending users
-  and admins, and per-vertical write access for active planners. Reviewer
-  accounts are redirected away from planners.
+- Admin layouts, pages and actions check effective permissions:
+  `requireAdminShellPage()` admits any active account with at least one admin
+  permission, `requireAdminRoutePage(routeId)` checks the specific route
+  (for example `admin.entity.rooms.update`, `admin.plans.read`,
+  `admin.plan.edit`), and record/plan actions use `requireAdminRouteAction()` /
+  `canAccessAdminPermission()`. `requireSuperAdminPage()` and
+  `getSuperAdminRouteViewer(routeId)` guard `/admin/users` and `/admin/roles`.
+  `AdminShell` filters navigation by the viewer's effective permissions.
+  `src/proxy.ts` only rejects impossible `/admin` path shapes.
+- Planner pages and actions check permissions on the server and the client:
+  `PlannerShell` redirects guests to `/login`, pending/suspended accounts to
+  `/pending`, and ungranted verticals or a missing `planner.access` to
+  `/account?denied=planner`. Step sections require
+  `planner.<vertical>.step.<step>`; an unknown step redirects to the first
+  allowed step. Save/complete actions and the PDF route require their specific
+  permissions. Client components receive a `PlannerCapabilities` map:
+  `PlannerStepNav` hides unpermitted steps, `PlannerStepIntro` and
+  `ActionPlanSection` show a single eye **View only** badge when the content is
+  viewable but not editable, controls are disabled, edit/export/reset/load
+  actions are gated, and summary tabs and Review tabs are filtered. Read-only
+  plans never autosave; edit-without-save shows the `nosave` local-only notice.
+  Guest public navigation, footer links, home planner links and the planner
+  switcher come from `allowedPlannerVerticals()`.
 - Header/footer/nav links, planner switcher, step navigation, summary tabs and
   admin navigation derive their hrefs, labels and route IDs from the registry.
   Keep route metadata serialisable (icons are string names). When adding a
@@ -630,11 +680,14 @@ Run lint, type-check and build before considering a change finished.
   for active accounts only with a generic response, active users can change or
   set a password on `/account` with live policy/match/eye feedback, super-admin
   invitations and password-reset links/request handling are one-time and
-  copyable, `/admin/users` edits roles, status, vertical grants and session
-  invalidation, and stale JWTs are rejected after role/status/password changes.
-  A guest or pending user can explore all planners local-only without server
-  save/PDF; approved planners can save and export only granted verticals;
-  admins explore planners local-only and manage plans through `/admin`.
+  copyable, `/admin/users` edits roles, status, vertical grants, permission
+  overrides and session invalidation, `/admin/roles` edits role templates, and
+  stale JWTs are rejected after role/status/password changes. Guests and
+  pending/suspended accounts are redirected away from planners; approved
+  planners can view/edit only granted verticals and permitted steps, and can
+  save/export only when the matching capability is present; admins manage
+  plans through `/admin` and get planner access only when explicitly granted a
+  vertical plus planner capabilities.
 - `npm test`, `npm run test:coverage`, `npm run lint`, `npx tsc --noEmit` and
   `npm run build` pass. After deleting `.next`, run `npx next typegen` (or the
   build) before `npx tsc --noEmit` so generated route types exist.

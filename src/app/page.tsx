@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { Badge } from "@/components/badge";
 import { FacilityCard } from "@/components/facility-card";
+import { HomePlannerLinks } from "@/components/home-planner-links";
 import { FeatureCard } from "@/components/feature-card";
 import { Icon } from "@/components/icons";
 import {
@@ -16,10 +18,7 @@ import {
   getPlanningCapabilities,
 } from "@/lib/data";
 import { formatArea, formatCurrency } from "@/lib/format";
-import {
-  getPlannerRouteHref,
-  getRouteHref,
-} from "@/lib/routes/registry";
+import { getRouteHref } from "@/lib/routes/registry";
 
 export default async function HomePage() {
   const [facilities, projects, capabilities] = await Promise.all([
@@ -75,20 +74,9 @@ export default async function HomePage() {
               Explore facilities
               <Icon name="arrow-right" className="size-4" />
             </Link>
-            <Link
-              href={getPlannerRouteHref("healthcare")}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"
-            >
-              <Icon name="hospital" className="size-4 text-brand" />
-              Open the hospital planner
-            </Link>
-            <Link
-              href={getPlannerRouteHref("universities")}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"
-            >
-              <Icon name="university" className="size-4 text-brand" />
-              Open the university planner
-            </Link>
+            <Suspense fallback={null}>
+              <HomePlannerLinks />
+            </Suspense>
             <Link
               href="/#roadmap"
               className="inline-flex items-center gap-2 rounded-full px-2 py-3 text-sm font-semibold text-brand transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-brand-soft"

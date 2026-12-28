@@ -21,6 +21,7 @@ type RoomServiceSectionProps = {
   serviceDepartments: ServiceDepartment[];
   serviceCategories: ServiceCategoryDef[];
   serviceSpecialties: ServiceSpecialty[];
+  readOnly?: boolean;
   onDepartmentChange: (departmentCode?: string) => void;
   onAddService: (serviceId: string) => void;
   onRemoveService: (placedServiceId: string) => void;
@@ -33,6 +34,7 @@ export function RoomServiceSection({
   serviceDepartments,
   serviceCategories,
   serviceSpecialties,
+  readOnly = false,
   onDepartmentChange,
   onAddService,
   onRemoveService,
@@ -53,6 +55,7 @@ export function RoomServiceSection({
       <div className="space-y-3">
         <Field label="Service department profile">
           <Select
+            disabled={readOnly}
             value={departmentCode ?? ""}
             onChange={(event) =>
               onDepartmentChange(event.currentTarget.value || undefined)
@@ -75,23 +78,30 @@ export function RoomServiceSection({
                 key={row.placedServiceId}
                 row={row}
                 roomName={roomName}
+                readOnly={readOnly}
                 onRemove={onRemoveService}
               />
             ))}
           </ul>
         )}
 
-        <ServicePicker
-          key={departmentCode ?? "all"}
-          roomName={roomName}
-          departmentCode={departmentCode}
-          compatibleServices={view.compatibleServices}
-          serviceDepartments={serviceDepartments}
-          serviceCategories={serviceCategories}
-          serviceSpecialties={serviceSpecialties}
-          placedServiceIds={view.placedServiceIds}
-          onAddService={onAddService}
-        />
+        {readOnly ? (
+          <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+            View only: changing room services requires Fit-out edit permission.
+          </p>
+        ) : (
+          <ServicePicker
+            key={departmentCode ?? "all"}
+            roomName={roomName}
+            departmentCode={departmentCode}
+            compatibleServices={view.compatibleServices}
+            serviceDepartments={serviceDepartments}
+            serviceCategories={serviceCategories}
+            serviceSpecialties={serviceSpecialties}
+            placedServiceIds={view.placedServiceIds}
+            onAddService={onAddService}
+          />
+        )}
       </div>
     </div>
   );

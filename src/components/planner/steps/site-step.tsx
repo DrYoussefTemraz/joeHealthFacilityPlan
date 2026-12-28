@@ -9,6 +9,8 @@ type SiteStepProps = {
   site: SitePlan;
   summary: SiteSummary;
   catalog: PlannerCatalog;
+  /** Viewer can open the step but not change its values. */
+  readOnly?: boolean;
   onChange: (patch: Partial<SitePlan>) => void;
 };
 
@@ -17,6 +19,7 @@ export function SiteStep({
   site,
   summary,
   catalog,
+  readOnly = false,
   onChange,
 }: SiteStepProps) {
   return (
@@ -25,6 +28,7 @@ export function SiteStep({
         site={site}
         summary={summary}
         catalog={catalog}
+        readOnly={readOnly}
         onChange={onChange}
       />
     </div>

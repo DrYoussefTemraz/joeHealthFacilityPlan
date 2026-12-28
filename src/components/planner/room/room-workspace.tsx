@@ -35,6 +35,9 @@ type RoomWorkspaceProps = {
   selectedRoomId: string | null;
   onSelectRoom: (roomId: string | null) => void;
   onRemoveRoom: (roomId: string) => void;
+  canRemoveRoom?: boolean;
+  canEditRoom?: boolean;
+  canEditFitout?: boolean;
 };
 
 export function RoomWorkspace({
@@ -47,6 +50,9 @@ export function RoomWorkspace({
   selectedRoomId,
   onSelectRoom,
   onRemoveRoom,
+  canRemoveRoom = true,
+  canEditRoom = true,
+  canEditFitout = true,
 }: RoomWorkspaceProps) {
   const selectedRoom =
     rooms.find((room) => room.id === selectedRoomId) ?? null;
@@ -211,6 +217,8 @@ export function RoomWorkspace({
                   expanded
                   showToggle={false}
                   section={mode === "rooms" ? "program" : "fitout"}
+                  readOnly={mode === "rooms" ? !canEditRoom : !canEditFitout}
+                  canRemove={canRemoveRoom}
                   onToggleExpanded={() => undefined}
                   onRemove={() => onRemoveRoom(selectedRoom.id)}
                 />

@@ -561,6 +561,30 @@ export const APP_ROUTES: AppRouteDefinition[] = [
     permission: "admin.users.update",
     public: false,
   },
+  {
+    id: "admin.roles",
+    pattern: "/admin/roles",
+    kind: "page",
+    parentId: "admin.overview",
+    permission: "admin.roles.read",
+    public: false,
+  },
+  {
+    id: "admin.roles.save",
+    pattern: "action:admin/roles/save",
+    kind: "action",
+    parentId: "admin.roles",
+    permission: "admin.roles.update",
+    public: false,
+  },
+  {
+    id: "admin.roles.reset",
+    pattern: "action:admin/roles/reset",
+    kind: "action",
+    parentId: "admin.roles",
+    permission: "admin.roles.update",
+    public: false,
+  },
 
   ...adminEntityRoutes(),
 ];

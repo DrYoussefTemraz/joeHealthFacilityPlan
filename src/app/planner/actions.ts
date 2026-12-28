@@ -1,7 +1,7 @@
 "use server";
 
 import { getViewer } from "@/lib/auth/viewer";
-import { canWritePlannerVertical } from "@/lib/auth/roles";
+import { canUsePlannerCapability } from "@/lib/auth/roles";
 import { isPlannerVertical } from "@/lib/planner-plans";
 import {
   saveOwnedPlan,
@@ -17,13 +17,16 @@ type PlannerGuardResult =
   | { ok: true; ownerUserId: string }
   | { ok: false; result: PlannerPlanSaveResult };
 
+type PlannerWriteAction = "save" | "complete";
+
 /**
- * Server-side guard for planner writes. Guests can explore planners locally,
- * but saving or completing requires an active approved planner account for the
- * plan's vertical (or a super admin).
+ * Server-side guard for planner writes. Saving or completing requires an
+ * active account with the matching planner action permission inside the plan's
+ * granted vertical (super admins hold `*`).
  */
 async function guardPlannerAction(
   input: SavePlannerPlanInput | null | undefined,
+  action: PlannerWriteAction,
 ): Promise<PlannerGuardResult> {
   if (!input || typeof input !== "object") {
     return { ok: false, result: invalid("The plan data is missing.") };
@@ -59,11 +62,13 @@ async function guardPlannerAction(
     };
   }
 
-  if (!canWritePlannerVertical(viewer, input.vertical)) {
+  if (!canUsePlannerCapability(viewer, input.vertical, `action.${action}`)) {
     return {
       ok: false,
       result: invalid(
-        "Your account is not approved to save plans in this planner.",
+        action === "complete"
+          ? "Your account does not have permission to complete plans in this planner."
+          : "Your account is not approved to save plans in this planner.",
       ),
     };
   }
@@ -75,7 +80,7 @@ async function guardPlannerAction(
 export async function savePlannerPlanAction(
   input: SavePlannerPlanInput,
 ): Promise<PlannerPlanSaveResult> {
-  const guard = await guardPlannerAction(input);
+  const guard = await guardPlannerAction(input, "save");
   if (!guard.ok) {
     return guard.result;
   }
@@ -87,7 +92,7 @@ export async function savePlannerPlanAction(
 export async function completePlannerPlanAction(
   input: SavePlannerPlanInput,
 ): Promise<PlannerPlanSaveResult> {
-  const guard = await guardPlannerAction(input);
+  const guard = await guardPlannerAction(input, "complete");
   if (!guard.ok) {
     return guard.result;
   }

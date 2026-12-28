@@ -14,10 +14,16 @@ import type { RoomServiceRow } from "../room/types";
 type ServiceRowProps = {
   row: RoomServiceRow;
   roomName: string;
+  readOnly?: boolean;
   onRemove: (placedServiceId: string) => void;
 };
 
-export function ServiceRow({ row, roomName, onRemove }: ServiceRowProps) {
+export function ServiceRow({
+  row,
+  roomName,
+  readOnly = false,
+  onRemove,
+}: ServiceRowProps) {
   const { service, placedServiceId } = row;
 
   return (
@@ -39,13 +45,15 @@ export function ServiceRow({ row, roomName, onRemove }: ServiceRowProps) {
             ) : null}
           </div>
         </div>
-        <IconButton
-          label={`Remove ${service.name} from ${roomName}`}
-          tone="danger"
-          onClick={() => onRemove(placedServiceId)}
-        >
-          ×
-        </IconButton>
+        {!readOnly ? (
+          <IconButton
+            label={`Remove ${service.name} from ${roomName}`}
+            tone="danger"
+            onClick={() => onRemove(placedServiceId)}
+          >
+            ×
+          </IconButton>
+        ) : null}
       </div>
     </li>
   );

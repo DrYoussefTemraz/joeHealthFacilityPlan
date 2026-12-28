@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
+import { viewerPermissions } from "@/lib/auth/roles";
+import { getViewer } from "@/lib/auth/viewer";
 import { getContactDetails } from "@/lib/data";
+import { canAccessRoute } from "@/lib/routes/access";
 import { getSiteNavItems } from "@/lib/routes/registry";
 import type { IconName } from "@/lib/types";
 
@@ -26,6 +31,35 @@ const exploreLinks: Array<{
  */
 const COPYRIGHT_YEAR = 2026;
 
+function ExploreList({ permissions }: { permissions: string[] }) {
+  const visibleLinks = exploreLinks.filter((link) =>
+    canAccessRoute(link.routeId, { permissions }),
+  );
+
+  return (
+    <ul className="mt-4 space-y-2.5 text-sm">
+      {visibleLinks.map((link) => (
+        <li key={link.routeId}>
+          <Link
+            href={link.href}
+            className="group inline-flex items-center gap-2 rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <Icon name={link.icon} className="size-4 shrink-0 text-brand" />
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Streams viewer-filtered footer links without blocking static pages. */
+async function FooterExploreLinks() {
+  await connection();
+  const viewer = await getViewer();
+  return <ExploreList permissions={viewerPermissions(viewer)} />;
+}
+
 export async function SiteFooter() {
   const contactDetails = await getContactDetails();
 
@@ -42,19 +76,9 @@ export async function SiteFooter() {
 
         <div>
           <h2 className="text-sm font-semibold">Explore</h2>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {exploreLinks.map((link) => (
-              <li key={link.routeId}>
-                <Link
-                  href={link.href}
-                  className="group inline-flex items-center gap-2 rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <Icon name={link.icon} className="size-4 shrink-0 text-brand" />
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={<ExploreList permissions={[]} />}>
+            <FooterExploreLinks />
+          </Suspense>
         </div>
 
         <div>

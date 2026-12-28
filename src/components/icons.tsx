@@ -361,6 +361,12 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M9 12l2 2 4-4" />
     </>
   ),
+  eye: (
+    <>
+      <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+      <circle cx="12" cy="12" r="2.75" />
+    </>
+  ),
   map: (
     <>
       <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" />

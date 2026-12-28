@@ -12,11 +12,14 @@ import {
   type PlannerStepDefinition,
   type PlannerStepStatus,
 } from "./planner-steps";
+import { ViewOnlyBadge } from "./view-only-badge";
 
 type PlannerStepIntroProps = {
   step: PlannerStepDefinition;
   status: PlannerStepStatus;
   vertical: PlannerVertical;
+  /** Viewer can open this step but cannot edit any of its values. */
+  readOnly?: boolean;
 };
 
 /** Shared heading for every step of the planning workspace. */
@@ -24,6 +27,7 @@ export function PlannerStepIntro({
   step,
   status,
   vertical,
+  readOnly = false,
 }: PlannerStepIntroProps) {
   const index = getPlannerStepIndex(step.id);
   const stepCount = getPlannerSteps(vertical).length;
@@ -56,15 +60,18 @@ export function PlannerStepIntro({
           </p>
         </div>
       </div>
-      {status.remainingCount > 0 ? (
-        <Badge variant="neutral">
-          {formatRemainingSteps(status.remainingCount)}
-        </Badge>
-      ) : status.complete ? (
-        <Badge variant="good">Complete</Badge>
-      ) : (
-        <Badge variant="neutral">To do</Badge>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {readOnly ? <ViewOnlyBadge /> : null}
+        {status.remainingCount > 0 ? (
+          <Badge variant="neutral">
+            {formatRemainingSteps(status.remainingCount)}
+          </Badge>
+        ) : status.complete ? (
+          <Badge variant="good">Complete</Badge>
+        ) : (
+          <Badge variant="neutral">To do</Badge>
+        )}
+      </div>
     </div>
   );
 }

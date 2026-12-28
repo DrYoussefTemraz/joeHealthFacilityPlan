@@ -581,6 +581,7 @@ model User {
   accounts             Account[]
   sessions             Session[]
   verticalAccess       PlannerVerticalAccess[]
+  permissions          UserPermission[]
   invitationsSent      Invitation[]            @relation("InvitationInvitedBy")
   invitesAccepted      Invitation[]            @relation("InvitationAcceptedBy")
   resetTokens          PasswordResetToken[]
@@ -666,6 +667,38 @@ model PlannerVerticalAccess {
   grantedAt   DateTime @default(now())
 
   @@unique([userId, vertical])
+  @@index([userId])
+}
+
+// Role-wide capability template toggles. Seeded from code defaults for the
+// guest, planner, reviewer and admin roles; super_admin is always `*` in code.
+model RolePermission {
+  id          String   @id @default(cuid())
+  role        String
+  capability  String
+  allowed     Boolean  @default(true)
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([role, capability])
+  @@index([role])
+}
+
+// Per-user allow/deny overrides on top of the role template. Deny always wins.
+// Planner permissions are honoured only inside granted planner verticals.
+model UserPermission {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission  String
+  // "allow" | "deny"
+  effect      String
+  grantedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, permission])
   @@index([userId])
 }
 

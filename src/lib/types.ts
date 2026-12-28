@@ -109,6 +109,7 @@ export type IconName =
   | "close"
   | "chevron-down"
   | "search"
+  | "eye"
   | "arrow-right"
   | "heart"
   | "heart-pulse"

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   isAdminDashboardEnabled: vi.fn(),
+  canAccessAdminPermission: vi.fn(),
   saveAdminPlan: vi.fn(),
   updateAdminPlanMeta: vi.fn(),
   deleteAdminPlan: vi.fn(),
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/admin/guard", () => ({
   isAdminDashboardEnabled: mocks.isAdminDashboardEnabled,
+  canAccessAdminPermission: mocks.canAccessAdminPermission,
 }));
 vi.mock("@/lib/planner-plan-service", () => ({
   saveAdminPlan: mocks.saveAdminPlan,
@@ -47,6 +49,8 @@ beforeEach(() => {
   });
   mocks.isAdminDashboardEnabled.mockReset();
   mocks.isAdminDashboardEnabled.mockResolvedValue(true);
+  mocks.canAccessAdminPermission.mockReset();
+  mocks.canAccessAdminPermission.mockResolvedValue(true);
   mocks.saveAdminPlan.mockReset();
   mocks.updateAdminPlanMeta.mockReset();
   mocks.deleteAdminPlan.mockReset();
@@ -55,7 +59,7 @@ beforeEach(() => {
 
 describe("saveAdminPlanAction", () => {
   it("rejects disabled dashboards, missing input and missing ids", async () => {
-    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
+    mocks.canAccessAdminPermission.mockResolvedValueOnce(false);
     expect(
       await saveAdminPlanAction({ id: "plan-1" } as never),
     ).toEqual({
@@ -106,10 +110,14 @@ describe("updateAdminPlanMetaFormAction", () => {
       updateAdminPlanMetaFormAction(formData({ ...validForm, __id: "  " })),
     ).rejects.toThrow("NEXT_REDIRECT:/admin/plans");
 
-    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
+    mocks.canAccessAdminPermission.mockResolvedValueOnce(false);
     await expect(
       updateAdminPlanMetaFormAction(formData(validForm)),
-    ).rejects.toThrow("NEXT_REDIRECT:/admin/plans");
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/admin/plans?error=${encodeURIComponent(
+        "You do not have permission to edit saved plans.",
+      )}`,
+    );
     expect(mocks.updateAdminPlanMeta).not.toHaveBeenCalled();
   });
 
@@ -158,10 +166,14 @@ describe("deleteAdminPlanAction", () => {
       "NEXT_REDIRECT:/admin/plans",
     );
 
-    mocks.isAdminDashboardEnabled.mockResolvedValueOnce(false);
+    mocks.canAccessAdminPermission.mockResolvedValueOnce(false);
     await expect(
       deleteAdminPlanAction(formData({ __id: "plan-1" })),
-    ).rejects.toThrow("NEXT_REDIRECT:/admin/plans");
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/admin/plans?error=${encodeURIComponent(
+        "You do not have permission to delete saved plans.",
+      )}`,
+    );
     expect(mocks.deleteAdminPlan).not.toHaveBeenCalled();
   });
 

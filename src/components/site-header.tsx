@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AuthMenu } from "@/components/auth/auth-menu";
 import { Icon } from "@/components/icons";
+import { viewerPermissions } from "@/lib/auth/roles";
+import { getViewer } from "@/lib/auth/viewer";
 import { getRouteHref } from "@/lib/routes/registry";
 
 import { Logo } from "./logo";
@@ -18,21 +21,30 @@ function AuthMenuFallback() {
   );
 }
 
-function DesktopNavFallback() {
+function NavFallback() {
   return (
     <span
       aria-hidden="true"
-      className="h-9 w-96 rounded-full border border-border/80 bg-card/70"
+      className="h-9 w-64 rounded-full border border-border/80 bg-card/70"
     />
   );
 }
 
-function CompactNavFallback() {
+/** Streams the permission-filtered navigation without blocking static pages. */
+async function NavForViewer() {
+  await connection();
+  const viewer = await getViewer();
+  const permissions = viewerPermissions(viewer);
+
   return (
-    <span
-      aria-hidden="true"
-      className="my-2 h-7 w-72 max-w-full rounded-full border border-border/80 bg-card/70"
-    />
+    <>
+      <div className="hidden min-w-0 flex-1 justify-center px-4 xl:flex">
+        <DesktopNav permissions={permissions} />
+      </div>
+      <div className="h-11 border-t border-border/60 xl:hidden">
+        <CompactNav permissions={permissions} />
+      </div>
+    </>
   );
 }
 
@@ -45,11 +57,9 @@ export function SiteHeader() {
             <Logo />
           </div>
 
-          <div className="hidden min-w-0 flex-1 justify-center px-4 xl:flex">
-            <Suspense fallback={<DesktopNavFallback />}>
-              <DesktopNav />
-            </Suspense>
-          </div>
+          <Suspense fallback={<NavFallback />}>
+            <NavForViewer />
+          </Suspense>
 
           <div className="flex shrink-0 items-center gap-2">
             <ThemeMenu />
@@ -64,12 +74,6 @@ export function SiteHeader() {
               Request a review
             </Link>
           </div>
-        </div>
-
-        <div className="h-11 border-t border-border/60 xl:hidden">
-          <Suspense fallback={<CompactNavFallback />}>
-            <CompactNav />
-          </Suspense>
         </div>
       </div>
     </header>

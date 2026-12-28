@@ -41,6 +41,7 @@ type RoomAssetSectionProps = {
   ) => void;
   onAddRecommended: () => void;
   onAddRecommendedItem: (assetId: string, quantity: number) => void;
+  readOnly?: boolean;
 };
 
 type AssetRowProps = {
@@ -54,6 +55,7 @@ type AssetRowProps = {
     priority: AssetPriority,
   ) => void;
   onResetAssetPriority: (placedAssetId: string) => void;
+  readOnly?: boolean;
 };
 
 function AssetRow({
@@ -64,6 +66,7 @@ function AssetRow({
   onRemoveAsset,
   onSetAssetPriority,
   onResetAssetPriority,
+  readOnly = false,
 }: AssetRowProps) {
   const { placed, asset, priority, isPriorityOverride } = row;
 
@@ -85,23 +88,34 @@ function AssetRow({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-        <AssetPrioritySelect
-          value={priority}
-          label={`Setup priority for ${asset.name} in ${roomName}`}
-          onChange={(nextPriority) =>
-            onSetAssetPriority(placed.id, nextPriority)
-          }
-          onInherit={() => onResetAssetPriority(placed.id)}
-        />
-        <QuantityStepper
-          value={placed.quantity}
-          onDecrease={() => onChangeQuantity(placed.id, -1)}
-          onIncrease={() => onChangeQuantity(placed.id, 1)}
-          onRemove={() => onRemoveAsset(placed.id)}
-          decreaseLabel={`Decrease ${asset.name} in ${roomName}`}
-          increaseLabel={`Increase ${asset.name} in ${roomName}`}
-          removeLabel={`Remove ${asset.name} from ${roomName}`}
-        />
+        {readOnly ? (
+          <>
+            <AssetPriorityBadge priority={priority} />
+            <span className="text-xs font-medium tabular-nums">
+              × {placed.quantity}
+            </span>
+          </>
+        ) : (
+          <>
+            <AssetPrioritySelect
+              value={priority}
+              label={`Setup priority for ${asset.name} in ${roomName}`}
+              onChange={(nextPriority) =>
+                onSetAssetPriority(placed.id, nextPriority)
+              }
+              onInherit={() => onResetAssetPriority(placed.id)}
+            />
+            <QuantityStepper
+              value={placed.quantity}
+              onDecrease={() => onChangeQuantity(placed.id, -1)}
+              onIncrease={() => onChangeQuantity(placed.id, 1)}
+              onRemove={() => onRemoveAsset(placed.id)}
+              decreaseLabel={`Decrease ${asset.name} in ${roomName}`}
+              increaseLabel={`Increase ${asset.name} in ${roomName}`}
+              removeLabel={`Remove ${asset.name} from ${roomName}`}
+            />
+          </>
+        )}
       </div>
     </li>
   );
@@ -120,6 +134,7 @@ export function RoomAssetSection({
   onApplyCategoryPriorityToAll,
   onAddRecommended,
   onAddRecommendedItem,
+  readOnly = false,
 }: RoomAssetSectionProps) {
   const [groupBy, setGroupBy] = useState<"priority" | "category">(
     "priority",
@@ -209,6 +224,7 @@ export function RoomAssetSection({
                   onRemoveAsset={onRemoveAsset}
                   onSetAssetPriority={onSetAssetPriority}
                   onResetAssetPriority={onResetAssetPriority}
+                  readOnly={readOnly}
                 />
               ))}
             </ul>
@@ -244,20 +260,24 @@ export function RoomAssetSection({
                   <span className="text-[11px] font-medium text-muted-foreground">
                     Category priority
                   </span>
-                  <AssetPrioritySelect
-                    value={group.categoryPriority}
-                    label={`Setup priority for ${assetCategoryLabels[group.category]}`}
-                    onChange={(priority) =>
-                      onSetCategoryPriority(group.category, priority)
-                    }
-                  />
+                  {readOnly ? (
+                    <AssetPriorityBadge priority={group.categoryPriority} />
+                  ) : (
+                    <AssetPrioritySelect
+                      value={group.categoryPriority}
+                      label={`Setup priority for ${assetCategoryLabels[group.category]}`}
+                      onChange={(priority) =>
+                        onSetCategoryPriority(group.category, priority)
+                      }
+                    />
+                  )}
                   <span className="text-[10px] text-muted-foreground">
                     {group.hasPriorityOverrides
                       ? "Custom items keep their own priority."
                       : "Applies to every item in this category."}
                   </span>
                 </div>
-                {group.hasPriorityOverrides ? (
+                {!readOnly && group.hasPriorityOverrides ? (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -285,6 +305,7 @@ export function RoomAssetSection({
                     onRemoveAsset={onRemoveAsset}
                     onSetAssetPriority={onSetAssetPriority}
                     onResetAssetPriority={onResetAssetPriority}
+                    readOnly={readOnly}
                   />
                 ))}
               </ul>
@@ -293,16 +314,22 @@ export function RoomAssetSection({
         ))
       )}
 
-      <AssetPicker
-        roomName={roomName}
-        compatibleAssets={view.compatibleAssets}
-        assetCategoryOrder={assetCategoryOrder}
-        placedAssetIds={view.placedAssetIds}
-        recommended={view.recommended}
-        onAddAsset={onAddAsset}
-        onAddRecommended={onAddRecommended}
-        onAddRecommendedItem={onAddRecommendedItem}
-      />
+      {readOnly ? (
+        <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+          View only: changing fit-out items requires Fit-out edit permission.
+        </p>
+      ) : (
+        <AssetPicker
+          roomName={roomName}
+          compatibleAssets={view.compatibleAssets}
+          assetCategoryOrder={assetCategoryOrder}
+          placedAssetIds={view.placedAssetIds}
+          recommended={view.recommended}
+          onAddAsset={onAddAsset}
+          onAddRecommended={onAddRecommended}
+          onAddRecommendedItem={onAddRecommendedItem}
+        />
+      )}
     </div>
   );
 }

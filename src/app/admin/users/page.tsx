@@ -21,6 +21,17 @@ import {
   listRecentInvitations,
   listUsersWithAccess,
 } from "@/lib/auth/invitations";
+import {
+  loadRoleCapabilityMap,
+} from "@/lib/auth/permission-store";
+import {
+  getCapabilitySections,
+  permissionForCapability,
+  sanitizeVerticals,
+  type CapabilityOption,
+  type CapabilitySection,
+  type PermissionOverride,
+} from "@/lib/auth/permissions";
 import { listPendingPasswordResetRequests } from "@/lib/auth/password-reset";
 import {
   USER_ROLES,
@@ -120,11 +131,14 @@ async function AdminUsersContent({
   await connection();
   const viewer = await requireSuperAdminPage("/admin/users");
   const query = await searchParams;
-  const [users, invitations, resetRequests] = await Promise.all([
-    listUsersWithAccess(),
-    listRecentInvitations(30),
-    listPendingPasswordResetRequests(),
-  ]);
+  const [users, invitations, resetRequests, roleCapabilityMap] =
+    await Promise.all([
+      listUsersWithAccess(),
+      listRecentInvitations(30),
+      listPendingPasswordResetRequests(),
+      loadRoleCapabilityMap(),
+    ]);
+  const permissionSections = getCapabilitySections();
 
   const error = param(query.error);
   const saved = param(query.saved);
@@ -168,8 +182,8 @@ async function AdminUsersContent({
       ) : null}
       {saved === "user" ? (
         <AdminBanner variant="success" title="User updated">
-          Role, status and planner vertical access were saved. Changes take
-          effect immediately.
+          Role, status, planner vertical access and permission overrides were
+          saved. Changes take effect immediately.
         </AdminBanner>
       ) : null}
       {saved === "revoked" ? (
@@ -321,7 +335,9 @@ async function AdminUsersContent({
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Invited users activate with the invited role and planner verticals.
-          Reviewer accounts only see shared plans when plan sharing lands.
+          Permissions start from the role template and can be overridden per
+          user after acceptance. Reviewer accounts only see shared plans when
+          plan sharing lands.
         </p>
         <form
           action={createInvitationFormAction}
@@ -348,7 +364,8 @@ async function AdminUsersContent({
           </label>
           <fieldset className="sm:col-span-2">
             <legend className={labelClass}>
-              Planner verticals (planner role only)
+              Planner verticals (grant planner access to planner and admin
+              roles)
             </legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {getPlannerVerticals().map((vertical) => (
@@ -427,9 +444,16 @@ async function AdminUsersContent({
                         {user.email ?? "No email"} · created{" "}
                         {formatDate(user.createdAt)} UTC
                       </p>
-                      {user.role === "planner" && user.verticals.length > 0 ? (
+                      {(user.role === "planner" || user.role === "admin") &&
+                      user.verticals.length > 0 ? (
                         <p className="mt-1 text-xs text-muted-foreground">
                           Verticals: {user.verticals.map(verticalLabel).join(", ")}
+                        </p>
+                      ) : null}
+                      {user.overrides.length > 0 ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {user.overrides.length} permission override
+                          {user.overrides.length === 1 ? "" : "s"}
                         </p>
                       ) : null}
                     </div>
@@ -470,7 +494,7 @@ async function AdminUsersContent({
 
                   <details className="mt-4">
                     <summary className="cursor-pointer text-xs font-semibold text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                      Edit role, status and planner access
+                      Edit role, status, planner access and permissions
                     </summary>
                     <form
                       action={updateUserAccessFormAction}
@@ -505,7 +529,8 @@ async function AdminUsersContent({
                       </label>
                       <fieldset className="sm:col-span-2">
                         <legend className={labelClass}>
-                          Planner verticals (applied for active planner accounts)
+                          Planner verticals (applied for active planner and
+                          admin accounts)
                         </legend>
                         <div className="mt-2 flex flex-wrap gap-3">
                           {getPlannerVerticals().map((vertical) => (
@@ -526,8 +551,15 @@ async function AdminUsersContent({
                         </div>
                       </fieldset>
                       <div className="sm:col-span-2">
+                        <UserPermissionOverrides
+                          user={user}
+                          sections={permissionSections}
+                          roleCapabilityMap={roleCapabilityMap}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
                         <button type="submit" className={buttonClass}>
-                          Save access
+                          Save access and permissions
                         </button>
                       </div>
                     </form>
@@ -600,5 +632,175 @@ async function AdminUsersContent({
         )}
       </section>
     </div>
+  );
+}
+
+
+function UserPermissionOverrides({
+  user,
+  sections,
+  roleCapabilityMap,
+}: {
+  user: {
+    role: UserRole;
+    status: UserStatus;
+    verticals: string[];
+    overrides: PermissionOverride[];
+  };
+  sections: CapabilitySection[];
+  roleCapabilityMap: Record<string, string[]>;
+}) {
+  if (user.role === "super_admin") {
+    return (
+      <p className="rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+        Super admins always hold wildcard access to every feature, including all
+        planner verticals and user management. Per-user permission overrides do
+        not apply.
+      </p>
+    );
+  }
+
+  if (user.status !== "active") {
+    return (
+      <p className="rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+        Pending and suspended accounts only receive account access. Activate the
+        account before its role and permission template can take effect.
+      </p>
+    );
+  }
+
+  const verticals = sanitizeVerticals(user.verticals);
+  const roleDefaults = roleCapabilityMap[user.role] ?? [];
+  const overrideMap = new Map(
+    user.overrides.map((override) => [override.permission, override.effect]),
+  );
+  const defaultAllowed = (option: CapabilityOption, vertical?: string) => {
+    if (!roleDefaults.includes(option.id)) {
+      return false;
+    }
+    if (option.verticalScoped) {
+      return vertical ? verticals.includes(vertical as never) : false;
+    }
+    return true;
+  };
+
+  const rows = sections.flatMap((section) =>
+    section.options
+      .filter((option) => !option.superAdminOnly && !option.alwaysGranted)
+      .flatMap((option) => {
+        if (!option.verticalScoped) {
+          return [
+            {
+              key: option.id,
+              label: option.label,
+              description: option.description,
+              defaultAllowed: defaultAllowed(option),
+              current: overrideMap.get(option.id) ?? "",
+            },
+          ];
+        }
+        return verticals.map((vertical) => {
+          const key = permissionForCapability(option.id, vertical);
+          return {
+            key,
+            label: `${option.label} · ${plannerVerticals[vertical].theme.switcherLabel}`,
+            description: option.description,
+            defaultAllowed: defaultAllowed(option, vertical),
+            current: overrideMap.get(key) ?? "",
+          };
+        });
+      }),
+  );
+  const visibleSections = sections
+    .map((section) => {
+      const sectionKeys = new Set(
+        section.options
+          .filter((option) => !option.superAdminOnly && !option.alwaysGranted)
+          .flatMap((option) =>
+            option.verticalScoped
+              ? verticals.map((vertical) =>
+                  permissionForCapability(option.id, vertical),
+                )
+              : [option.id],
+          ),
+      );
+      return {
+        ...section,
+        rows: rows.filter((row) => sectionKeys.has(row.key)),
+      };
+    })
+    .filter((section) => section.rows.length > 0);
+
+  if (visibleSections.length === 0) {
+    return (
+      <p className="rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+        Grant at least one planner vertical (or choose an admin/general
+        capability) to configure permission overrides. Vertical-scoped planner
+        capabilities are only shown for granted verticals.
+      </p>
+    );
+  }
+
+  return (
+    <details className="rounded-2xl border border-border bg-background">
+      <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+        Per-user permission overrides
+        <span className="ml-2 font-normal text-muted-foreground">
+          {user.overrides.length > 0
+            ? `${user.overrides.length} active override${user.overrides.length === 1 ? "" : "s"}`
+            : "None — uses the role template"}
+        </span>
+      </summary>
+      <div className="space-y-3 border-t border-border p-3">
+        <p className="text-xs leading-5 text-muted-foreground">
+          Each capability can use the role template default, be explicitly
+          allowed, or be explicitly denied. Deny wins over allow and role
+          defaults. Vertical grants still gate every planner capability.
+        </p>
+        {visibleSections.map((section) => (
+          <details
+            key={section.id}
+            className="rounded-xl border border-border bg-card"
+          >
+            <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              {section.label}
+              <span className="ml-2 font-normal text-muted-foreground">
+                {section.rows.length}
+              </span>
+            </summary>
+            <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-2">
+              {section.rows.map((row) => (
+                <label
+                  key={row.key}
+                  className="grid gap-1.5 rounded-lg border border-border bg-background px-2.5 py-2 text-xs"
+                >
+                  <span className="font-medium text-foreground">
+                    {row.label}
+                  </span>
+                  {row.description ? (
+                    <span className="text-[11px] leading-4 text-muted-foreground">
+                      {row.description}
+                    </span>
+                  ) : null}
+                  <select
+                    name={`permission:${row.key}`}
+                    defaultValue={row.current}
+                    className={inputClass}
+                    aria-label={`Permission override for ${row.label}`}
+                  >
+                    <option value="">
+                      Role default (
+                      {row.defaultAllowed ? "allowed" : "blocked"})
+                    </option>
+                    <option value="allow">Allow</option>
+                    <option value="deny">Deny</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
+    </details>
   );
 }

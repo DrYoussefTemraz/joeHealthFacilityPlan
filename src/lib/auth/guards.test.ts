@@ -19,9 +19,12 @@ import {
   canAccessAdminArea,
   canAccessPermissionAsCurrentViewer,
   canAccessRouteAsCurrentViewer,
+  getSuperAdminRouteViewer,
   getSuperAdminViewer,
   requireAccountPage,
   requireAdminPage,
+  requireAdminRoutePage,
+  requireAdminShellPage,
   requireSuperAdminPage,
   safeNextPath,
 } from "@/lib/auth/guards";
@@ -151,6 +154,100 @@ describe("page guards", () => {
     expect(await getSuperAdminViewer()).toBeNull();
     mocks.getViewer.mockResolvedValue(null);
     expect(await getSuperAdminViewer()).toBeNull();
+  });
+
+  it("requireAdminRoutePage checks the specific route permission", async () => {
+    mocks.getViewer.mockResolvedValue(null);
+    await expect(requireAdminRoutePage("admin.roles", "/admin/roles")).rejects.toThrow(
+      "redirect:/login?next=%2Fadmin%2Froles",
+    );
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ status: "pending" }));
+    await expect(requireAdminRoutePage("admin.roles")).rejects.toThrow(
+      "redirect:/pending",
+    );
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ status: "suspended" }));
+    await expect(requireAdminRoutePage("admin.roles")).rejects.toThrow(
+      "redirect:/pending",
+    );
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "planner" }));
+    await expect(requireAdminRoutePage("admin.plans")).rejects.toThrow(
+      "redirect:/account?denied=admin",
+    );
+
+    // Admins have plans access but never the super-admin-only roles page.
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "admin" }));
+    expect((await requireAdminRoutePage("admin.plans")).role).toBe("admin");
+    await expect(requireAdminRoutePage("admin.roles")).rejects.toThrow(
+      "redirect:/account?denied=admin",
+    );
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "super_admin" }));
+    expect((await requireAdminRoutePage("admin.roles")).role).toBe(
+      "super_admin",
+    );
+  });
+
+  it("requireAdminShellPage allows any active account with an admin permission", async () => {
+    mocks.getViewer.mockResolvedValue(null);
+    await expect(requireAdminShellPage("/admin/plans")).rejects.toThrow(
+      "redirect:/login?next=%2Fadmin%2Fplans",
+    );
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ status: "pending" }));
+    await expect(requireAdminShellPage()).rejects.toThrow("redirect:/pending");
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "planner" }));
+    await expect(requireAdminShellPage()).rejects.toThrow(
+      "redirect:/account?denied=admin",
+    );
+
+    mocks.getViewer.mockResolvedValue(
+      makeViewer({ role: "admin", permissions: [] }),
+    );
+    await expect(requireAdminShellPage()).rejects.toThrow(
+      "redirect:/account?denied=admin",
+    );
+
+    mocks.getViewer.mockResolvedValue(
+      makeViewer({ role: "admin", permissions: ["admin.plans.read"] }),
+    );
+    expect((await requireAdminShellPage()).role).toBe("admin");
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "super_admin" }));
+    expect((await requireAdminShellPage()).role).toBe("super_admin");
+  });
+
+  it("getSuperAdminRouteViewer gates a specific super-admin route", async () => {
+    mocks.getViewer.mockResolvedValue(null);
+    expect(await getSuperAdminRouteViewer("admin.roles")).toBeNull();
+
+    mocks.getViewer.mockResolvedValue(
+      makeViewer({ role: "super_admin", status: "suspended" }),
+    );
+    expect(await getSuperAdminRouteViewer("admin.roles")).toBeNull();
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "admin" }));
+    expect(await getSuperAdminRouteViewer("admin.roles")).toBeNull();
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "super_admin" }));
+    expect((await getSuperAdminRouteViewer("admin.roles"))?.role).toBe(
+      "super_admin",
+    );
+  });
+
+  it("requireSuperAdminPage honours a custom super-admin route id", async () => {
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "admin" }));
+    await expect(
+      requireSuperAdminPage("/admin/roles", "admin.roles"),
+    ).rejects.toThrow("redirect:/account?denied=admin");
+
+    mocks.getViewer.mockResolvedValue(makeViewer({ role: "super_admin" }));
+    expect(
+      (await requireSuperAdminPage("/admin/roles", "admin.roles")).role,
+    ).toBe("super_admin");
   });
 
   it("requireAccountPage requires any signed-in viewer", async () => {

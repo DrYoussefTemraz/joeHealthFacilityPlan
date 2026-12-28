@@ -19,6 +19,7 @@ import type {
 type FloorNonRoomAreasProps = {
   floor: Floor;
   netRoomAreaSqm: number;
+  readOnly?: boolean;
   onAdd: (label?: string) => void;
   onUpdate: (lineId: string, patch: NonRoomAreaLinePatch) => void;
   onRemove: (lineId: string) => void;
@@ -66,6 +67,7 @@ function formatAreaOrDash(value: number | null): string {
 export function FloorNonRoomAreas({
   floor,
   netRoomAreaSqm,
+  readOnly = false,
   onAdd,
   onUpdate,
   onRemove,
@@ -178,25 +180,27 @@ export function FloorNonRoomAreas({
           <p className="mt-0.5 text-muted-foreground">
             Areas are saved; percentages appear once a layout area is set.
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {netRoomAreaSqm > 0 ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onUseRoomArea(netRoomAreaSqm)}
-              >
-                Use room area ({formatArea(netRoomAreaSqm)})
-              </Button>
-            ) : null}
-            {canEstimate ? (
-              <Button
-                size="sm"
-                onClick={() => onUseSuggestedGross(suggestedGrossRounded)}
-              >
-                Use suggested layout ({formatArea(suggestedGrossRounded)})
-              </Button>
-            ) : null}
-          </div>
+          {!readOnly ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {netRoomAreaSqm > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onUseRoomArea(netRoomAreaSqm)}
+                >
+                  Use room area ({formatArea(netRoomAreaSqm)})
+                </Button>
+              ) : null}
+              {canEstimate ? (
+                <Button
+                  size="sm"
+                  onClick={() => onUseSuggestedGross(suggestedGrossRounded)}
+                >
+                  Use suggested layout ({formatArea(suggestedGrossRounded)})
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -224,7 +228,7 @@ export function FloorNonRoomAreas({
                 key={line.id}
                 className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_2rem] sm:items-center"
               >
-                <Input
+                <Input disabled={readOnly}
                   value={line.label}
                   onChange={(event) =>
                     onUpdate(line.id, {
@@ -235,7 +239,7 @@ export function FloorNonRoomAreas({
                   aria-label="Non-room area type"
                   placeholder="e.g. Corridors"
                 />
-                <Input
+                <Input disabled={readOnly}
                   type="number"
                   min={0}
                   step={0.5}
@@ -259,15 +263,19 @@ export function FloorNonRoomAreas({
                       )
                     : "—"}
                 </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="justify-self-start sm:justify-self-end"
-                  onClick={() => onRemove(line.id)}
-                  aria-label={`Remove ${line.label || "non-room area"}`}
-                >
-                  ×
-                </Button>
+                {!readOnly ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="justify-self-start sm:justify-self-end"
+                    onClick={() => onRemove(line.id)}
+                    aria-label={`Remove ${line.label || "non-room area"}`}
+                  >
+                    ×
+                  </Button>
+                ) : (
+                  <span />
+                )}
               </div>
             );
           })}
@@ -275,14 +283,15 @@ export function FloorNonRoomAreas({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Select
-          value=""
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (value) {
-              onAdd(value === "__custom" ? "Custom non-room area" : value);
-            }
-          }}
+        {!readOnly ? (
+          <Select
+            value=""
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (value) {
+                onAdd(value === "__custom" ? "Custom non-room area" : value);
+              }
+            }}
           placeholder="+ Add non-room type…"
           options={[
             ...suggestions.map((suggestion) => ({
@@ -295,6 +304,7 @@ export function FloorNonRoomAreas({
           className="rounded-full py-2 text-xs font-semibold"
           aria-label={`Add non-room type to ${floor.name}`}
         />
+        ) : null}
         <span className="text-xs text-muted-foreground">
           Total:{" "}
           <span className="font-semibold text-foreground">
@@ -341,7 +351,8 @@ export function FloorNonRoomAreas({
 
       <p className={cn("mt-2 text-xs", detailClass)}>{status.detail}</p>
 
-      {isLayoutConfigured &&
+      {!readOnly &&
+      isLayoutConfigured &&
       canEstimate &&
       Math.abs(suggestedGrossRounded - floor.grossAreaSqm) > 0.5 ? (
         <Button

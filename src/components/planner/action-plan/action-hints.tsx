@@ -4,10 +4,15 @@ import type { ActionHint } from "@/lib/planner";
 
 type ActionHintsProps = {
   hints: ActionHint[];
+  readOnly?: boolean;
   onInsert: (hint: ActionHint) => void;
 };
 
-export function ActionHints({ hints, onInsert }: ActionHintsProps) {
+export function ActionHints({
+  hints,
+  readOnly = false,
+  onInsert,
+}: ActionHintsProps) {
   return (
     <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <h3 className="text-sm font-semibold">Suggested from your plan</h3>
@@ -25,8 +30,9 @@ export function ActionHints({ hints, onInsert }: ActionHintsProps) {
             <li key={hint.id}>
               <button
                 type="button"
+                disabled={readOnly}
                 onClick={() => onInsert(hint)}
-                className="group flex w-full items-start gap-2 rounded-xl border border-border bg-background p-3 text-left outline-none transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-brand"
+                className="group flex w-full items-start gap-2 rounded-xl border border-border bg-background p-3 text-left outline-none transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-border"
               >
                 <span
                   aria-hidden="true"

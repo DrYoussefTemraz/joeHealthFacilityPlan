@@ -39,6 +39,8 @@ type UsePlanPersistenceOptions = {
   applyBuilding: (building: BuildingPlan) => void;
   /** Guest or unapproved planner: explore and autosave in localStorage only. */
   localOnly?: boolean;
+  /** Viewer may read the plan but not save; skips local autosave/hydration. */
+  readOnly?: boolean;
   /** localStorage key used when `localOnly` is true. */
   storageKey?: string;
 };
@@ -95,13 +97,14 @@ export function usePlanPersistence({
   hydrated,
   applyBuilding,
   localOnly = false,
+  readOnly = false,
   storageKey = "",
 }: UsePlanPersistenceOptions): PlanPersistence {
   const initialBuilding = initialPlan?.building ?? building;
   const lastSavedSerializedRef = useRef(JSON.stringify(initialBuilding));
   const buildingRef = useRef(building);
-  const [localHydrated, setLocalHydrated] = useState(!localOnly);
-  const localHydratedRef = useRef(!localOnly);
+  const [localHydrated, setLocalHydrated] = useState(!localOnly || readOnly);
+  const localHydratedRef = useRef(!localOnly || readOnly);
 
   const savedOwnerRef = useRef({
     name: cleanOwnerValue(initialPlan?.ownerName ?? ""),
@@ -113,7 +116,7 @@ export function usePlanPersistence({
   );
   const metaRef = useRef<PlannerPlanMeta | null>(meta);
   const [saveState, setSaveState] = useState<PlanSaveState>(
-    localOnly || initialPlan ? "saved" : "unsaved",
+    localOnly || readOnly || initialPlan ? "saved" : "unsaved",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [conflict, setConflictState] = useState<PlanConflict | null>(null);
@@ -176,6 +179,9 @@ export function usePlanPersistence({
   async function performSave(
     kind: "draft" | "complete",
   ): Promise<boolean> {
+    if (readOnly) {
+      return false;
+    }
     if (savingRef.current) {
       pendingRef.current = true;
       return false;
@@ -309,7 +315,7 @@ export function usePlanPersistence({
   });
 
   useEffect(() => {
-    if (!localOnly || localHydratedRef.current) {
+    if (readOnly || !localOnly || localHydratedRef.current) {
       return;
     }
 
@@ -328,7 +334,7 @@ export function usePlanPersistence({
   }, []);
 
   useEffect(() => {
-    if (!hydrated) {
+    if (!hydrated || readOnly) {
       return;
     }
 
@@ -363,7 +369,7 @@ export function usePlanPersistence({
     // scheduleAutosave and ownerDirty read refs; only the displayed inputs and
     // the building payload should trigger a new autosave.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [building, ownerName, ownerEmail, hydrated, localHydrated, localOnly]);
+  }, [building, ownerName, ownerEmail, hydrated, localHydrated, localOnly, readOnly]);
 
   useEffect(() => {
     return () => {
@@ -392,7 +398,7 @@ export function usePlanPersistence({
   }, [hasUnsavedChanges]);
 
   async function completePlan(): Promise<boolean> {
-    if (localOnly || savingRef.current || conflictRef.current) {
+    if (readOnly || localOnly || savingRef.current || conflictRef.current) {
       return false;
     }
     return performSaveRef.current("complete");

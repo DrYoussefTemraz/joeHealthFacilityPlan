@@ -9,6 +9,8 @@ import { EntityForm } from "@/components/admin/entity-form";
 import { AdminFormSkeleton } from "@/components/loading/route-skeletons";
 import { buildFormValues } from "@/lib/admin/form";
 import { getAdminEntity } from "@/lib/admin/registry";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
+import { viewerCan } from "@/lib/auth/roles";
 import { loadSetupAssets } from "@/lib/admin/setup-assets";
 
 export default function EditEntityPage({
@@ -36,6 +38,14 @@ async function EditEntityContent({
   if (!entity || !entity.allowEdit) {
     notFound();
   }
+
+  const viewer = await requireAdminRoutePage(
+    `admin.entity.${entity.key}.edit`,
+    `/admin/${entity.key}/${id}`,
+  );
+  const canDelete =
+    entity.allowRemove &&
+    viewerCan(viewer, `admin.entity.${entity.key}.delete`);
 
   const values = await entity.get(id);
 
@@ -85,7 +95,7 @@ async function EditEntityContent({
         mode="edit"
         id={id}
         listHref={`/admin/${entity.key}`}
-        allowRemove={entity.allowRemove}
+        allowRemove={canDelete}
         removeRequiresPassword={entity.removeRequiresPassword}
         setupAssets={setupAssets}
         recordLabel={String(values.name ?? id)}

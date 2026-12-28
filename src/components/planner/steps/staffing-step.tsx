@@ -8,6 +8,8 @@ type StaffingStepProps = {
   summary: StaffingSummary;
   catalog: PlannerCatalog;
   actions: BuildingPlanActions;
+  canEdit?: boolean;
+  canGoToRooms?: boolean;
   onOpenRoom: (roomId: string) => void;
   onGoToRooms: () => void;
 };
@@ -17,6 +19,8 @@ export function StaffingStep({
   summary,
   catalog,
   actions,
+  canEdit = true,
+  canGoToRooms = true,
   onOpenRoom,
   onGoToRooms,
 }: StaffingStepProps) {
@@ -25,6 +29,8 @@ export function StaffingStep({
       summary={summary}
       catalog={catalog}
       actions={actions}
+      canEdit={canEdit}
+      canGoToRooms={canGoToRooms}
       onOpenRoom={onOpenRoom}
       onGoToRooms={onGoToRooms}
     />

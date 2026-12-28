@@ -16,6 +16,7 @@ type FlowNodeProps = {
   selected: boolean;
   isConnectSource: boolean;
   connectMode: boolean;
+  readOnly?: boolean;
   onGripPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onSelect: () => void;
   onTextChange: (text: string) => void;
@@ -38,6 +39,7 @@ export function FlowNode({
   selected,
   isConnectSource,
   connectMode,
+  readOnly = false,
   onGripPointerDown,
   onSelect,
   onTextChange,
@@ -101,18 +103,21 @@ export function FlowNode({
         />
       ) : null}
 
-      <div
-        role="button"
-        tabIndex={-1}
-        aria-label="Drag to move this shape"
-        title="Drag to move"
-        onPointerDown={onGripPointerDown}
-        className="absolute left-1/2 top-0 z-20 flex h-5 w-10 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-full border border-border bg-card text-border shadow-sm transition-colors hover:border-brand hover:text-brand active:cursor-grabbing"
-      >
-        <span className="h-1 w-6 rounded-full bg-current" />
-      </div>
+      {!readOnly ? (
+        <div
+          role="button"
+          tabIndex={-1}
+          aria-label="Drag to move this shape"
+          title="Drag to move"
+          onPointerDown={onGripPointerDown}
+          className="absolute left-1/2 top-0 z-20 flex h-5 w-10 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-full border border-border bg-card text-border shadow-sm transition-colors hover:border-brand hover:text-brand active:cursor-grabbing"
+        >
+          <span className="h-1 w-6 rounded-full bg-current" />
+        </div>
+      ) : null}
 
       <textarea
+        readOnly={readOnly}
         value={node.text}
         onChange={(event) => onTextChange(event.currentTarget.value)}
         onFocus={onSelect}

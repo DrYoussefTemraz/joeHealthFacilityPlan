@@ -17,6 +17,8 @@ type PlannerStepNavProps = {
   vertical: PlannerVertical;
   activeStep: PlannerStepId;
   statuses: Record<PlannerStepId, PlannerStepStatus>;
+  /** Steps the viewer may open; omitted means all steps. */
+  allowedSteps?: PlannerStepId[];
   onSelect: (step: PlannerStepId) => void;
 };
 
@@ -24,10 +26,14 @@ export function PlannerStepNav({
   vertical,
   activeStep,
   statuses,
+  allowedSteps,
   onSelect,
 }: PlannerStepNavProps) {
+  const allSteps = getPlannerSteps(vertical);
+  const steps = allowedSteps
+    ? allSteps.filter((step) => allowedSteps.includes(step.id))
+    : allSteps;
   const activeIndex = getPlannerStepIndex(activeStep);
-  const steps = getPlannerSteps(vertical);
 
   return (
     <nav aria-label="Planning steps" className="min-w-0">

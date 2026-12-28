@@ -12,16 +12,25 @@ import { plannerVerticalIcons } from "./planner-icons";
 
 type PlannerSwitcherProps = {
   current: PlannerVertical;
+  /** Verticals the viewer may open; omitted shows all (legacy callers). */
+  allowed?: PlannerVertical[];
 };
 
 /** Tabs that jump between the hospital, hotel and university planners. */
-export function PlannerSwitcher({ current }: PlannerSwitcherProps) {
+export function PlannerSwitcher({ current, allowed }: PlannerSwitcherProps) {
+  const verticals = allowed
+    ? PLANNER_VERTICAL_ORDER.filter((vertical) => allowed.includes(vertical))
+    : PLANNER_VERTICAL_ORDER;
+  if (verticals.length === 0) {
+    return null;
+  }
+
   return (
     <nav
       aria-label="Planner type"
       className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1 text-xs font-semibold shadow-sm backdrop-blur sm:rounded-full sm:text-sm"
     >
-      {PLANNER_VERTICAL_ORDER.map((vertical) => {
+      {verticals.map((vertical) => {
         const option = plannerVerticals[vertical];
         const active = vertical === current;
         const routeId = getPlannerRouteId(vertical);

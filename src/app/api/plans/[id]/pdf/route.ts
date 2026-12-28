@@ -1,4 +1,4 @@
-import { canWritePlannerVertical } from "@/lib/auth/roles";
+import { canUsePlannerCapability, viewerCan } from "@/lib/auth/roles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getPlannerCatalog } from "@/lib/data";
 import {
@@ -34,7 +34,11 @@ export async function GET(
   const { id } = await params;
 
   const viewer = await getViewer();
-  if (!viewer || viewer.status !== "active") {
+  if (
+    !viewer ||
+    viewer.status !== "active" ||
+    !viewerCan(viewer, "api.plans.pdf")
+  ) {
     return notFound();
   }
 
@@ -44,14 +48,13 @@ export async function GET(
   }
 
   const vertical = isPlannerVertical(row.vertical) ? row.vertical : null;
-  const isAdmin =
-    viewer.role === "admin" || viewer.role === "super_admin";
   const ownsPlan =
     Boolean(vertical) &&
     row.ownerUserId === viewer.id &&
-    canWritePlannerVertical(viewer, vertical!);
+    canUsePlannerCapability(viewer, vertical!, "action.export-pdf");
+  const canReadAsAdmin = viewerCan(viewer, "admin.plans.read");
 
-  if (!isAdmin && !ownsPlan) {
+  if (!ownsPlan && !canReadAsAdmin) {
     return notFound();
   }
 

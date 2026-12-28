@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { canAccessRoute } from "@/lib/routes/access";
 import {
   getActiveNavRouteId,
   getPlannerVerticalForRouteId,
@@ -19,16 +20,30 @@ function useActiveRouteId() {
   return getActiveNavRouteId(pathname);
 }
 
+function visibleNavLinks(permissions: string[] | undefined) {
+  if (!permissions) {
+    return navLinks;
+  }
+  return navLinks.filter((link) =>
+    canAccessRoute(link.routeId, { permissions }),
+  );
+}
+
 /** Centered pill navigation shown in the single-row header on wide screens. */
-export function DesktopNav() {
+export function DesktopNav({
+  permissions,
+}: {
+  permissions?: string[];
+} = {}) {
   const activeRouteId = useActiveRouteId();
+  const links = visibleNavLinks(permissions);
 
   return (
     <nav
       aria-label="Main"
       className="flex items-center gap-0.5 rounded-full border border-border/80 bg-card/70 p-1 text-[13px] font-medium shadow-sm backdrop-blur 2xl:gap-1"
     >
-      {navLinks.map((link) => {
+      {links.map((link) => {
         const active = link.routeId === activeRouteId;
         const plannerVertical = active
           ? getPlannerVerticalForRouteId(link.routeId)
@@ -60,15 +75,20 @@ export function DesktopNav() {
  * narrower than the desktop breakpoint. Every item stays on one line and the
  * row scrolls sideways instead of collapsing into a menu.
  */
-export function CompactNav() {
+export function CompactNav({
+  permissions,
+}: {
+  permissions?: string[];
+} = {}) {
   const activeRouteId = useActiveRouteId();
+  const links = visibleNavLinks(permissions);
 
   return (
     <nav
       aria-label="Main"
       className="flex h-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {navLinks.map((link) => {
+      {links.map((link) => {
         const active = link.routeId === activeRouteId;
         const plannerVertical = active
           ? getPlannerVerticalForRouteId(link.routeId)

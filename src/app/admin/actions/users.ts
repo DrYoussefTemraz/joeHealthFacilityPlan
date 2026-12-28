@@ -9,6 +9,7 @@ import {
   updateUserAccessRecord,
 } from "@/lib/auth/invitations";
 import { getSuperAdminViewer } from "@/lib/auth/guards";
+import { parseOverrideFormEntries } from "@/lib/auth/permission-store";
 import {
   createPasswordResetLinkForRequest,
   createPasswordResetLinkForUser,
@@ -70,6 +71,7 @@ export async function updateUserAccessFormAction(
     role: text(formData, "role"),
     status: text(formData, "status"),
     verticals: verticals(formData),
+    overrides: parseOverrideFormEntries(formData.entries()),
   });
 
   if (!result.ok) {

@@ -18,6 +18,8 @@ import { AdminPlanDetailSkeleton } from "@/components/loading/route-skeletons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffingOverviewContent } from "@/components/planner/staffing/staffing-overview-content";
 import { getAdminPlan, plannerVerticalLabel } from "@/lib/admin/plans";
+import { requireAdminRoutePage } from "@/lib/auth/guards";
+import { viewerCan } from "@/lib/auth/roles";
 import { getPlannerCatalog } from "@/lib/data";
 import {
   formatArea,
@@ -76,6 +78,13 @@ async function AdminPlanDetailContent({
   await connection();
 
   const { id } = await params;
+  const viewer = await requireAdminRoutePage(
+    "admin.plan.detail",
+    `/admin/plans/${id}`,
+  );
+  const canEdit = viewerCan(viewer, "admin.plans.update");
+  const canDelete = viewerCan(viewer, "admin.plans.delete");
+  const canPdf = viewerCan(viewer, "api.plans.pdf");
   const plan = await getAdminPlan(id);
   if (!plan) {
     notFound();
@@ -190,23 +199,29 @@ async function AdminPlanDetailContent({
             >
               Back to plans
             </Link>
-            <Link
-              href={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
-              className="inline-flex items-center justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              Edit plan
-            </Link>
-            <a
-              href={`/api/plans/${encodeURIComponent(plan.id)}/pdf`}
-              className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Download PDF
-            </a>
-            <DeletePlanForm
-              id={plan.id}
-              label={plan.name}
-              returnTo={`/admin/plans/${encodeURIComponent(plan.id)}`}
-            />
+            {canEdit ? (
+              <Link
+                href={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
+                className="inline-flex items-center justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                Edit plan
+              </Link>
+            ) : null}
+            {canPdf ? (
+              <a
+                href={`/api/plans/${encodeURIComponent(plan.id)}/pdf`}
+                className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Download PDF
+              </a>
+            ) : null}
+            {canDelete ? (
+              <DeletePlanForm
+                id={plan.id}
+                label={plan.name}
+                returnTo={`/admin/plans/${encodeURIComponent(plan.id)}`}
+              />
+            ) : null}
           </>
         }
       />
@@ -485,12 +500,14 @@ async function AdminPlanDetailContent({
               manual inclusions cover departments without a planned room.
             </p>
           </div>
-          <Link
-            href={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
-            className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            Edit in planner
-          </Link>
+          {canEdit ? (
+            <Link
+              href={`/admin/plans/${encodeURIComponent(plan.id)}/edit`}
+              className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Edit in planner
+            </Link>
+          ) : null}
         </div>
         <StaffingOverviewContent summary={report.staffing} />
       </section>

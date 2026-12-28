@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ViewOnlyBadge } from "../view-only-badge";
 import {
   ACTION_NODE_KIND_LABELS,
   ACTION_NODE_KIND_ORDER,
@@ -25,6 +26,10 @@ type ActionPlanSectionProps = {
   copy: PlannerActionPlanContent;
   disclaimer: string;
   actions: BuildingPlanActions;
+  /** Viewer can edit the action plan. */
+  canEdit?: boolean;
+  /** Viewer can print or download the action plan. */
+  canExport?: boolean;
 };
 
 function safeFileName(value: string): string {
@@ -53,6 +58,8 @@ export function ActionPlanSection({
   copy,
   disclaimer,
   actions,
+  canEdit = true,
+  canExport = true,
 }: ActionPlanSectionProps) {
   const [selection, setSelection] = useState<FlowSelection>(null);
   const [connectMode, setConnectMode] = useState(false);
@@ -60,6 +67,7 @@ export function ActionPlanSection({
     null,
   );
 
+  const readOnly = !canEdit;
   const title = buildingName.trim() || "Building plan";
   const svg = serializeActionFlowToSvg(flow, {
     title: `${title} — ${copy.title}`,
@@ -142,6 +150,9 @@ export function ActionPlanSection({
   }
 
   function handleReset() {
+    if (readOnly) {
+      return;
+    }
     const hasContent = flow.nodes.length > 1 || flow.edges.length > 0;
     if (
       hasContent &&
@@ -161,9 +172,12 @@ export function ActionPlanSection({
     <section id="action-plan" className="mt-12 scroll-mt-32">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-            {copy.eyebrow}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+              {copy.eyebrow}
+            </p>
+            {readOnly ? <ViewOnlyBadge /> : null}
+          </div>
           <h2 className="mt-2 text-xl font-semibold tracking-tight">
             {copy.title}
           </h2>
@@ -172,61 +186,72 @@ export function ActionPlanSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={handlePrint}>
-            Print / PDF
-          </Button>
-          <Button size="sm" variant="secondary" onClick={handleDownloadPng}>
-            Download PNG
-          </Button>
-        </div>
+        {canExport ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={handlePrint}>
+              Print / PDF
+            </Button>
+            <Button size="sm" variant="secondary" onClick={handleDownloadPng}>
+              Download PNG
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <p className="mt-2 text-xs text-muted-foreground">{copy.hint}</p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Add
-        </span>
-        {ACTION_NODE_KIND_ORDER.map((kind) => (
+      {readOnly ? (
+        <p className="mt-2 rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground">
+          View only: adding, moving or connecting action-plan shapes requires
+          the Action plan edit permission.
+        </p>
+      ) : null}
+
+      {canEdit ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Add
+          </span>
+          {ACTION_NODE_KIND_ORDER.map((kind) => (
+            <Button
+              key={kind}
+              size="sm"
+              variant="dashed"
+              onClick={() => actions.addActionNode(kind)}
+            >
+              + {ACTION_NODE_KIND_LABELS[kind]}
+            </Button>
+          ))}
+
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+
           <Button
-            key={kind}
             size="sm"
-            variant="dashed"
-            onClick={() => actions.addActionNode(kind)}
+            variant={connectMode ? "primary" : "secondary"}
+            aria-pressed={connectMode}
+            onClick={() => {
+              setConnectMode((current) => !current);
+              setConnectSourceId(null);
+              setSelection(null);
+            }}
           >
-            + {ACTION_NODE_KIND_LABELS[kind]}
+            {connectMode ? "Connecting…" : "Draw arrow"}
           </Button>
-        ))}
-
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-
-        <Button
-          size="sm"
-          variant={connectMode ? "primary" : "secondary"}
-          aria-pressed={connectMode}
-          onClick={() => {
-            setConnectMode((current) => !current);
-            setConnectSourceId(null);
-            setSelection(null);
-          }}
-        >
-          {connectMode ? "Connecting…" : "Draw arrow"}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            actions.tidyActionFlow();
-            setSelection(null);
-          }}
-        >
-          Tidy up
-        </Button>
-        <Button size="sm" variant="danger" onClick={handleReset}>
-          Reset plan
-        </Button>
-      </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              actions.tidyActionFlow();
+              setSelection(null);
+            }}
+          >
+            Tidy up
+          </Button>
+          <Button size="sm" variant="danger" onClick={handleReset}>
+            Reset plan
+          </Button>
+        </div>
+      ) : null}
 
       <div className="mt-4 space-y-4">
         <div>
@@ -234,8 +259,9 @@ export function ActionPlanSection({
             <FlowCanvas
               flow={flow}
               selection={selection}
-              connectMode={connectMode}
+              connectMode={connectMode && canEdit}
               connectSourceId={connectSourceId}
+              readOnly={readOnly}
               onConnectSourceChange={setConnectSourceId}
               onSelect={setSelection}
               onMoveNode={actions.moveActionNode}
@@ -252,20 +278,24 @@ export function ActionPlanSection({
             />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {connectMode
-              ? "Click the shape the arrow starts from, then the shape it points to. Press Escape to stop."
-              : "Drag the handle above a shape to move it. Select a shape to edit its text and type. On small screens, scroll the canvas sideways."}
+            {readOnly
+              ? "Select a shape or an arrow to review its details. On small screens, scroll the canvas sideways."
+              : connectMode
+                ? "Click the shape the arrow starts from, then the shape it points to. Press Escape to stop."
+                : "Drag the handle above a shape to move it. Select a shape to edit its text and type. On small screens, scroll the canvas sideways."}
           </p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
           <ActionHints
             hints={hints}
+            readOnly={readOnly}
             onInsert={(hint) => actions.insertActionHint(hint)}
           />
           <FlowInspector
             flow={flow}
             selection={selection}
+            readOnly={readOnly}
             onTextChange={actions.setActionNodeText}
             onKindChange={actions.setActionNodeKind}
             onEdgeLabelChange={actions.setActionEdgeLabel}
