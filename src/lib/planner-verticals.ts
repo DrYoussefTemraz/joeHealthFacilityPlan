@@ -41,6 +41,8 @@ export interface PlannerVerticalContent {
   infectionControlDisclaimer: string;
   /** Wording shown beside the iHFG room design requirements. */
   designRequirementDisclaimer: string;
+  /** Wording shown beside the GAHAR-EgyCode room reference. */
+  egyCodeDisclaimer: string;
   theme: PlannerThemeContent;
   actionPlan: PlannerActionPlanContent;
 }
@@ -87,6 +89,8 @@ export const plannerVerticals: Record<
       "Preliminary planning prompts only, not clinical, commissioning or regulatory approval. Each measure shows its confidence and last-verified date; confirm it against current national guidance and the facility's local infection-control policy before design or procurement.",
     designRequirementDisclaimer:
       "iHFG-derived planning prompts, not a room data sheet, design approval or procurement specification. Critical means the source provision is Mandatory; Priority 1 and 2 map to Recommended and Optional. Confirm every line against the project Schedule of Accommodation, the current iHFG edition and local authority requirements.",
+    egyCodeDisclaimer:
+      "GAHAR-EgyCode reference extracted from the Egyptian design standards for hospitals and health facilities, Part 1: General Hospitals (2nd edition). It sits beside the iHFG requirements as a second planning reference; the iHFG area status stays the planner's area of record. Confirm every clause against the current code, the project Schedule of Accommodation and local authority requirements.",
     theme: {
       switcherLabel: "Hospitals",
       pdfAccent: "#0f6b65",
@@ -133,6 +137,8 @@ export const plannerVerticals: Record<
       "Infection prevention and control measures are not modelled for the hotel planner.",
     designRequirementDisclaimer:
       "iHFG room design requirements are not modelled for the hotel planner.",
+    egyCodeDisclaimer:
+      "GAHAR-EgyCode room specifications are not modelled for the hotel planner.",
     theme: {
       switcherLabel: "Hotels",
       pdfAccent: "#8a4a2b",
@@ -179,6 +185,8 @@ export const plannerVerticals: Record<
       "Infection prevention and control measures are not modelled for the university planner.",
     designRequirementDisclaimer:
       "iHFG room design requirements are not modelled for the university planner.",
+    egyCodeDisclaimer:
+      "GAHAR-EgyCode room specifications are not modelled for the university planner.",
     theme: {
       switcherLabel: "Universities",
       pdfAccent: "#4338ca",

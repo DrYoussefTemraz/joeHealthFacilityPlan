@@ -274,6 +274,13 @@ describe("buildPlanReport", () => {
       ihfgCode: "ER-1",
       areaStatus: "below-minimum",
     });
+    expect(er?.egyCode).toMatchObject({
+      roomId: "room-er-1",
+      category: "emergency-trauma",
+      area: { status: "not-specified", basisType: "none" },
+    });
+    expect(report.egyCode?.roomCount).toBe(4);
+    expect(report.egyCode?.missingSpecCount).toBe(3);
     expect(er?.ipc).toMatchObject({
       roomId: "room-er-1",
       category: "emergency-trauma",
@@ -421,6 +428,7 @@ describe("buildPlanReport", () => {
     );
     expect(hospitalityReport.serviceSummary).toBeNull();
     expect(hospitalityReport.designRequirements).toBeNull();
+    expect(hospitalityReport.egyCode).toBeNull();
     expect(hospitalityReport.infectionControl).toBeNull();
     expect(hospitalityReport.universityCoverage).toBeNull();
     expect(hospitalityReport.rooms[0]?.areaAssessment?.status).toBe(
@@ -458,6 +466,7 @@ describe("buildPlanReport", () => {
     expect(universityReport.vertical).toBe("universities");
     expect(universityReport.serviceSummary).toBeNull();
     expect(universityReport.designRequirements).toBeNull();
+    expect(universityReport.egyCode).toBeNull();
     expect(universityReport.infectionControl).toBeNull();
     expect(universityReport.universityCoverage).not.toBeNull();
     expect(universityReport.rooms[0]?.studentSeats).toBe(40);

@@ -10,6 +10,9 @@ import type {
   ContactDetail,
   DesignRequirement,
   DesignRequirementSource,
+  EgyCodeFinish,
+  EgyCodeGeneralRule,
+  EgyCodeRoomSpec,
   Facility,
   InfectionControlMeasure,
   InfectionControlSource,
@@ -126,6 +129,15 @@ type DesignRequirementSourceLinkRecord =
   Prisma.DesignRequirementSourceGetPayload<{
     select: typeof designRequirementSourceLinkSelect;
   }>;
+type EgyCodeRoomSpecRecord = Prisma.EgyCodeRoomSpecGetPayload<
+  Record<string, never>
+>;
+type EgyCodeGeneralRuleRecord = Prisma.EgyCodeGeneralRuleGetPayload<
+  Record<string, never>
+>;
+type EgyCodeFinishRecord = Prisma.EgyCodeFinishGetPayload<
+  Record<string, never>
+>;
 type DesignRequirementSourceMetaRecord = {
   sourceId: string;
   sourceTitle: string;
@@ -649,6 +661,63 @@ function toDesignRequirement(
   };
 }
 
+function toEgyCodeRoomSpec(row: EgyCodeRoomSpecRecord): EgyCodeRoomSpec {
+  return {
+    id: row.id,
+    roomTemplateId: row.roomTemplateId ?? undefined,
+    kind: row.kind as EgyCodeRoomSpec["kind"],
+    category: row.category as RoomCategory,
+    nameEn: row.nameEn,
+    nameAr: row.nameAr,
+    matchType: row.matchType as EgyCodeRoomSpec["matchType"],
+    codeMinAreaSqm: row.codeMinAreaSqm ?? undefined,
+    areaBasis: row.areaBasis ?? undefined,
+    areaBasisType: row.areaBasisType as EgyCodeRoomSpec["areaBasisType"],
+    areaRateSqm: row.areaRateSqm ?? undefined,
+    areaFloorSqm: row.areaFloorSqm ?? undefined,
+    singleRoomMinAreaSqm: row.singleRoomMinAreaSqm ?? undefined,
+    doubleRoomMinAreaSqm: row.doubleRoomMinAreaSqm ?? undefined,
+    codeMinSideM: row.codeMinSideM ?? undefined,
+    patientBeds: row.patientBeds ?? undefined,
+    sanitaryRequirements: row.sanitaryRequirements ?? undefined,
+    codeUtilities: row.codeUtilities ?? undefined,
+    codeEquipmentFurniture: row.codeEquipmentFurniture ?? undefined,
+    codeOtherRequirements: row.codeOtherRequirements ?? undefined,
+    codeSpecification: row.codeSpecification ?? undefined,
+    codeClause: row.codeClause ?? undefined,
+    codePage: row.codePage ?? undefined,
+    reviewNote: row.reviewNote ?? undefined,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function toEgyCodeGeneralRule(
+  row: EgyCodeGeneralRuleRecord,
+): EgyCodeGeneralRule {
+  return {
+    id: row.id,
+    topic: row.topic,
+    appliesTo: row.appliesTo,
+    requirement: row.requirement,
+    codeClause: row.codeClause ?? undefined,
+    codePage: row.codePage ?? undefined,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function toEgyCodeFinish(row: EgyCodeFinishRecord): EgyCodeFinish {
+  return {
+    id: row.id,
+    spaceType: row.spaceType,
+    floorCriteria: row.floorCriteria,
+    wallCriteria: row.wallCriteria,
+    ceilingCriteria: row.ceilingCriteria,
+    codeClause: row.codeClause ?? undefined,
+    codePage: row.codePage ?? undefined,
+    sortOrder: row.sortOrder,
+  };
+}
+
 const facilityInclude = {
   zones: { orderBy: { sortOrder: "asc" } },
   projects: { orderBy: { sortOrder: "asc" } },
@@ -883,6 +952,25 @@ export async function getPlannerCatalog(
         [] as UniversityProgramRecord[],
       ];
 
+  const [egyCodeRoomSpecRows, egyCodeRuleRows, egyCodeFinishRows] =
+    isHealthcare
+      ? await Promise.all([
+          prisma.egyCodeRoomSpec.findMany({
+            orderBy: { sortOrder: "asc" },
+          }),
+          prisma.egyCodeGeneralRule.findMany({
+            orderBy: { sortOrder: "asc" },
+          }),
+          prisma.egyCodeFinish.findMany({
+            orderBy: { sortOrder: "asc" },
+          }),
+        ])
+      : [
+          [] as EgyCodeRoomSpecRecord[],
+          [] as EgyCodeGeneralRuleRecord[],
+          [] as EgyCodeFinishRecord[],
+        ];
+
   const specialtyNames = new Map(
     specialtyRows.map((row) => [row.code, row.name]),
   );
@@ -921,6 +1009,9 @@ export async function getPlannerCatalog(
         designSourcesByRequirementId.get(row.requirementId) ?? [],
       ),
     ),
+    egyCodeRoomSpecs: egyCodeRoomSpecRows.map(toEgyCodeRoomSpec),
+    egyCodeGeneralRules: egyCodeRuleRows.map(toEgyCodeGeneralRule),
+    egyCodeFinishes: egyCodeFinishRows.map(toEgyCodeFinish),
     universityFields: universityFieldRows.map(toUniversityField),
     universityPrograms: universityProgramRows.map(toUniversityProgram),
   };

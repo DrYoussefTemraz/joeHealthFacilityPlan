@@ -6,6 +6,8 @@ import { RoomSettings } from "@/components/planner/room/room-settings";
 import { RoomStaffingField } from "@/components/planner/room/room-staffing-field";
 import type {
   BedClass,
+  EgyCodeAreaAssessment,
+  EgyCodeRoomSpec,
   PlacedRoom,
   RoomAreaAssessment,
   RoomTemplate,
@@ -94,6 +96,7 @@ function renderSettings({
   bedCount = 2,
   studentSeats = 0,
   areaAssessment,
+  egyCode,
   handlers = makeHandlers(),
   openSettings = true,
 }: {
@@ -104,6 +107,7 @@ function renderSettings({
   bedCount?: number;
   studentSeats?: number;
   areaAssessment?: RoomAreaAssessment;
+  egyCode?: { spec?: EgyCodeRoomSpec; area: EgyCodeAreaAssessment };
   handlers?: ReturnType<typeof makeHandlers>;
   openSettings?: boolean;
 } = {}) {
@@ -130,6 +134,7 @@ function renderSettings({
       onChangeStaffingDepartment={handlers.onChangeStaffingDepartment}
       openSettings={openSettings}
       areaAssessment={areaAssessment}
+      egyCode={egyCode}
     />,
   );
   return handlers;
@@ -179,6 +184,119 @@ describe("RoomSettings area and bed controls", () => {
         /iHFG minimum: 30 m² · template target: 35 m²/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the GAHAR-EgyCode area check in the rooms step and applies the higher minimum", async () => {
+    const user = userEvent.setup();
+    const handlers = renderSettings({
+      areaAssessment: {
+        status: "below-minimum",
+        areaSqm: 25,
+        minimumAreaSqm: 30,
+        recommendedAreaSqm: 35,
+        basis: "room",
+        bedCount: 2,
+        bedUnit: "bed",
+        source: "ihfg",
+        message: "The room is 5 m² below the iHFG minimum.",
+      },
+      egyCode: {
+        spec: {
+          id: "ward",
+          roomTemplateId: "ward",
+          kind: "app-room",
+          category: "inpatient",
+          nameEn: "Ward",
+          nameAr: "قسم مرضى",
+          matchType: "direct",
+          codeMinAreaSqm: 17,
+          areaBasis: "per bed",
+          areaBasisType: "bed",
+          areaRateSqm: 17,
+          codeClause: "1.1.2.1",
+          codePage: "2-4",
+          sortOrder: 0,
+        },
+        area: {
+          status: "below-minimum",
+          areaSqm: 25,
+          minimumAreaSqm: 34,
+          statedMinimumAreaSqm: 17,
+          basisType: "bed",
+          basisText: "per bed",
+          bedCount: 2,
+          message: "Below the 34 m² GAHAR-EgyCode minimum.",
+        },
+      },
+    });
+
+    expect(
+      screen.getByText(/iHFG minimum: 30 m² · template target: 35 m²/),
+    ).toHaveTextContent(/GAHAR-EgyCode minimum: 34 m²/);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("iHFG / template area check");
+    expect(status).toHaveTextContent("GAHAR-EgyCode area check");
+    expect(status).toHaveTextContent("Direct match");
+    expect(status).toHaveTextContent("Below the 34 m² GAHAR-EgyCode minimum.");
+    expect(status).toHaveTextContent("Planner calculation: 17 m² per bed unit");
+    expect(
+      screen.getByText(/applies the higher of the iHFG\/template minimum/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Use minimum" }));
+    expect(handlers.onChangeArea).toHaveBeenLastCalledWith(34);
+  });
+
+  it("keeps a reference-only GAHAR-EgyCode basis out of the minimum action", async () => {
+    const user = userEvent.setup();
+    const handlers = renderSettings({
+      room: makeRoom({ id: "room-1", name: "Ward 1", areaSqm: 25 }),
+      areaAssessment: {
+        status: "below-minimum",
+        areaSqm: 25,
+        minimumAreaSqm: 30,
+        recommendedAreaSqm: 35,
+        basis: "room",
+        bedCount: 0,
+        bedUnit: "bed",
+        source: "ihfg",
+        message: "The room is 5 m² below the iHFG minimum.",
+      },
+      egyCode: {
+        spec: {
+          id: "ward",
+          roomTemplateId: "ward",
+          kind: "app-room",
+          category: "inpatient",
+          nameEn: "Ward",
+          nameAr: "",
+          matchType: "partial",
+          codeMinAreaSqm: 40,
+          areaBasis: "per sampling point",
+          areaBasisType: "other",
+          codeClause: "1.1.2.1",
+          codePage: "2-4",
+          sortOrder: 0,
+        },
+        area: {
+          status: "reference",
+          areaSqm: 25,
+          minimumAreaSqm: 40,
+          statedMinimumAreaSqm: 40,
+          basisType: "other",
+          basisText: "per sampling point",
+          bedCount: 0,
+          message: "GAHAR-EgyCode gives 40 m² as a reference minimum.",
+        },
+      },
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("Reference only");
+    expect(
+      screen.getByText(/GAHAR-EgyCode reference minimum: 40 m²/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Use minimum" }));
+    expect(handlers.onChangeArea).toHaveBeenLastCalledWith(30);
   });
 
   it("hides the minimum action when the room already matches the minimum", () => {

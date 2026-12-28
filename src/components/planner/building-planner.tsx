@@ -17,6 +17,7 @@ import {
   isRoomTemplateAllowedOnFloor,
   summarizeAccessibility,
   summarizeDesignRequirements,
+  summarizeEgyCode,
   summarizeInfectionControl,
   summarizeStaffing,
   summarizeUniversityCoverage,
@@ -186,6 +187,13 @@ export function BuildingPlanner({
     () =>
       catalog.vertical === "healthcare"
         ? summarizeDesignRequirements(building, catalog)
+        : undefined,
+    [building, catalog],
+  );
+  const egyCodeSummary = useMemo(
+    () =>
+      catalog.vertical === "healthcare"
+        ? summarizeEgyCode(building, catalog)
         : undefined,
     [building, catalog],
   );
@@ -588,6 +596,8 @@ export function BuildingPlanner({
     designRequirementSummary,
     designRequirementDisclaimer:
       plannerVerticals[catalog.vertical].designRequirementDisclaimer,
+    egyCodeSummary,
+    egyCodeDisclaimer: plannerVerticals[catalog.vertical].egyCodeDisclaimer,
     accessibilitySummary,
     universityFields:
       catalog.vertical === "universities" ? catalog.universityFields : undefined,

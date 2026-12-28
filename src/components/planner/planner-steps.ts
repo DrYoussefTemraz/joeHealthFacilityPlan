@@ -82,6 +82,14 @@ function getStepContent(
   vertical: PlannerVertical,
   step: PlannerStepBase,
 ): PlannerStepBase {
+  if (vertical === "healthcare" && step.id === "rooms") {
+    return {
+      ...step,
+      description:
+        "Add rooms floor by floor, set each room’s area, bed count and bed class, and compare the iHFG and GAHAR-EgyCode references.",
+    };
+  }
+
   if (vertical !== "universities") {
     return step;
   }

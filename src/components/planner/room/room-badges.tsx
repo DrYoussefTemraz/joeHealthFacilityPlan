@@ -1,6 +1,10 @@
 import { Badge } from "@/components/badge";
 import {
   bathroomTypeLabels,
+  egyCodeAreaStatusLabels,
+  egyCodeAreaStatusVariants,
+  egyCodeMatchTypeLabels,
+  egyCodeMatchTypeVariants,
   roomAreaStatusLabels,
   roomAreaStatusVariants,
   roomCategoryLabels,
@@ -21,6 +25,7 @@ import type {
 } from "@/lib/types";
 
 import { roomCategoryIcons } from "../planner-icons";
+import type { RoomEgyCodeView } from "./types";
 
 type RoomBadgesProps = {
   template: RoomTemplate;
@@ -35,6 +40,7 @@ type RoomBadgesProps = {
   serviceCount: number;
   showServices: boolean;
   areaAssessment?: RoomAreaAssessment;
+  egyCode?: RoomEgyCodeView;
   oxygenPlacement?: {
     label: string;
     variant: "neutral" | "warn" | "crit";
@@ -54,6 +60,7 @@ export function RoomBadges({
   serviceCount,
   showServices,
   areaAssessment,
+  egyCode,
   oxygenPlacement,
 }: RoomBadgesProps) {
   const features = getVerticalFeatures(vertical);
@@ -65,6 +72,18 @@ export function RoomBadges({
   const seatsLabel = `${studentSeats} student ${
     studentSeats === 1 ? "seat" : "seats"
   }`;
+  const egyCodeBadge =
+    egyCode && (egyCode.spec || egyCode.area.status !== "not-specified")
+      ? egyCode.area.status === "not-specified" && egyCode.spec
+        ? {
+            label: `GAHAR: ${egyCodeMatchTypeLabels[egyCode.spec.matchType]}`,
+            variant: egyCodeMatchTypeVariants[egyCode.spec.matchType],
+          }
+        : {
+            label: `GAHAR: ${egyCodeAreaStatusLabels[egyCode.area.status]}`,
+            variant: egyCodeAreaStatusVariants[egyCode.area.status],
+          }
+      : null;
 
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -87,6 +106,9 @@ export function RoomBadges({
         <Badge variant={roomAreaStatusVariants[areaAssessment.status]}>
           {roomAreaStatusLabels[areaAssessment.status]}
         </Badge>
+      ) : null}
+      {egyCodeBadge ? (
+        <Badge variant={egyCodeBadge.variant}>{egyCodeBadge.label}</Badge>
       ) : null}
       {features.studentSeats ? (
         <Badge variant={studentSeats === 0 ? "neutral" : "brand"}>

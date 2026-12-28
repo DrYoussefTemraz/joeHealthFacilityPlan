@@ -13,12 +13,14 @@ import {
   getRoomAreaAssessment,
   getRoomBedClassId,
   getRoomBedCount,
+  getRoomEgyCodeAreaAssessment,
   groupRoomDesignRequirements,
   groupRoomInfectionControl,
   isHighRiskRoom,
   lowestDesignConfidence,
   oldestDesignVerification,
   resolveRoomDesignRequirements,
+  resolveRoomEgyCodeSpec,
   resolveRoomInfectionControl,
   type PlannerLookups,
 } from "@/lib/planner";
@@ -298,6 +300,12 @@ export function useRoomViewModel({
   const bedUnit = lookups.bedClassMap.get(
     getRoomBedClassId(room, template) ?? "",
   )?.unitLabel;
+  const egyCodeSpec = resolveRoomEgyCodeSpec(catalog, template);
+  const egyCodeArea = getRoomEgyCodeAreaAssessment(
+    room.areaSqm,
+    egyCodeSpec,
+    bedCount,
+  );
 
   const design: RoomDesignRequirementView = {
     requirements: designRequirements,
@@ -316,6 +324,10 @@ export function useRoomViewModel({
     sectionCount: designGroups.length,
     lowestConfidence: lowestDesignConfidence(designRequirements),
     oldestVerification: oldestDesignVerification(designRequirements),
+    egyCode: {
+      spec: egyCodeSpec,
+      area: egyCodeArea,
+    },
     isMapped:
       template.ihfgMatchType !== undefined &&
       template.ihfgMatchType !== "unmapped" &&

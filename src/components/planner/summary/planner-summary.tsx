@@ -17,6 +17,7 @@ import {
 import type {
   AccessibilitySummary,
   DesignRequirementSummary,
+  EgyCodeSummary,
   IconName,
   InfectionControlSummary,
   PlannerVertical,
@@ -30,6 +31,7 @@ import { AssetPrioritySummaryCard } from "./asset-priority-summary-card";
 import { BedClassificationSummaryCard } from "./bed-classification-summary-card";
 import { BuildingSummaryCard } from "./building-summary-card";
 import { DesignRequirementSummaryCard } from "./design-requirements-summary-card";
+import { EgyCodeSummaryCard } from "./egy-code-summary-card";
 import { GlossaryCard } from "./glossary-card";
 import { InfectionControlSummaryCard } from "./infection-control-summary-card";
 import { ServiceSummaryCard } from "./service-summary-card";
@@ -53,6 +55,8 @@ type PlannerSummaryProps = {
   infectionControlDisclaimer?: string;
   designRequirementSummary?: DesignRequirementSummary;
   designRequirementDisclaimer?: string;
+  egyCodeSummary?: EgyCodeSummary;
+  egyCodeDisclaimer?: string;
   accessibilitySummary?: AccessibilitySummary;
   universityFields?: UniversityField[];
   universityCoverage?: UniversityCoverageSummary;
@@ -76,6 +80,8 @@ export function PlannerSummary({
   infectionControlDisclaimer = "",
   designRequirementSummary,
   designRequirementDisclaimer = "",
+  egyCodeSummary,
+  egyCodeDisclaimer = "",
   accessibilitySummary,
   universityFields,
   universityCoverage,
@@ -109,7 +115,7 @@ export function PlannerSummary({
       ? [defineTab("services", "Services", "stethoscope")]
       : []),
     ...(staffing ? [defineTab("hr", "Staffing", "users")] : []),
-    ...(designRequirementSummary
+    ...(designRequirementSummary || egyCodeSummary
       ? [defineTab("design", "Design", "blueprint")]
       : []),
     ...(infectionControlSummary
@@ -238,11 +244,21 @@ export function PlannerSummary({
           />
         ) : null}
 
-        {selectedTab === "design" && designRequirementSummary ? (
-          <DesignRequirementSummaryCard
-            summary={designRequirementSummary}
-            disclaimer={designRequirementDisclaimer}
-          />
+        {selectedTab === "design" ? (
+          <>
+            {designRequirementSummary ? (
+              <DesignRequirementSummaryCard
+                summary={designRequirementSummary}
+                disclaimer={designRequirementDisclaimer}
+              />
+            ) : null}
+            {egyCodeSummary ? (
+              <EgyCodeSummaryCard
+                summary={egyCodeSummary}
+                disclaimer={egyCodeDisclaimer}
+              />
+            ) : null}
+          </>
         ) : null}
 
         {selectedTab === "ipc" && infectionControlSummary ? (
@@ -270,7 +286,9 @@ export function PlannerSummary({
         {selectedTab === "glossary" ? (
           <GlossaryCard
             includeInfectionControl={Boolean(infectionControlSummary)}
-            includeDesignRequirements={Boolean(designRequirementSummary)}
+            includeDesignRequirements={Boolean(
+              designRequirementSummary || egyCodeSummary,
+            )}
           />
         ) : null}
       </div>

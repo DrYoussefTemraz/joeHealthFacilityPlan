@@ -4,6 +4,8 @@ import type {
   AssetTemplate,
   DesignRequirement,
   DesignRequirementConfidence,
+  EgyCodeAreaAssessment,
+  EgyCodeRoomSpec,
   InfectionControlConfidence,
   InfectionControlMeasure,
   PlacedAsset,
@@ -81,6 +83,11 @@ export type RoomInfectionControlView = {
   oldestVerification: string | null;
 };
 
+export type RoomEgyCodeView = {
+  spec?: EgyCodeRoomSpec;
+  area: EgyCodeAreaAssessment;
+};
+
 export type RoomDesignRequirementView = {
   requirements: DesignRequirement[];
   groups: DesignRequirementSectionGroup[];
@@ -94,6 +101,7 @@ export type RoomDesignRequirementView = {
   oldestVerification: string | null;
   isMapped: boolean;
   ihfgCode?: string;
+  egyCode: RoomEgyCodeView;
 };
 
 export type RoomView = {

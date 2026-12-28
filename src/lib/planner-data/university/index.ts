@@ -37,6 +37,9 @@ export const universityPlannerCatalog: PlannerCatalog = {
   staffingLines: universityStaffingCatalog.lines,
   infectionControlMeasures: [],
   designRequirements: [],
+  egyCodeRoomSpecs: [],
+  egyCodeGeneralRules: [],
+  egyCodeFinishes: [],
   universityFields,
   universityPrograms,
 };
