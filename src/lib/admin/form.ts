@@ -31,7 +31,12 @@ export function emptyValueForField(type: AdminFieldType): AdminFormValue {
     return false;
   }
 
-  if (type === "multiselect" || type === "list" || type === "setup") {
+  if (
+    type === "multiselect" ||
+    type === "list" ||
+    type === "setup" ||
+    type === "attachments"
+  ) {
     return [];
   }
 

@@ -14,6 +14,7 @@ import type {
   EgyCodeGeneralRule,
   EgyCodeRoomSpec,
   Facility,
+  FaqItem,
   InfectionControlMeasure,
   InfectionControlSource,
   PlannerCatalog,
@@ -23,6 +24,7 @@ import type {
   RoomCategory,
   RoomTemplate,
   ServiceCategoryDef,
+  SupportRequestInput,
   ServiceDepartment,
   ServiceDepartmentType,
   ServiceFamily,
@@ -792,6 +794,85 @@ export async function createReviewRequest(
     },
     select: { id: true },
   });
+}
+
+/**
+ * Persist a technical-support request and its optional screenshot attachments.
+ * Not cached: support requests are private user data.
+ */
+export async function createSupportRequest(
+  input: SupportRequestInput,
+): Promise<{ id: string }> {
+  return prisma.supportRequest.create({
+    data: {
+      name: input.name,
+      email: input.email,
+      facility: input.facility,
+      plannerArea: input.plannerArea,
+      requestType: input.requestType,
+      subject: input.subject,
+      message: input.message,
+      attachments: {
+        create: input.attachments.map((attachment) => ({
+          fileName: attachment.fileName,
+          mimeType: attachment.mimeType,
+          sizeBytes: attachment.sizeBytes,
+          data: Buffer.from(attachment.data),
+        })),
+      },
+    },
+    select: { id: true },
+  });
+}
+
+/**
+ * Load one private support screenshot for the protected admin route. Never
+ * cached: attachment bytes are user data and served only to authorised admins.
+ */
+export async function getSupportAttachmentById(id: string): Promise<{
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  data: Uint8Array;
+} | null> {
+  const row = await prisma.supportAttachment.findUnique({
+    where: { id },
+    select: {
+      fileName: true,
+      mimeType: true,
+      sizeBytes: true,
+      data: true,
+    },
+  });
+
+  return row;
+}
+
+/** Published FAQ entries shown on /support, grouped in the page. */
+export async function getFaqItems(): Promise<FaqItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("faq");
+
+  const rows = await prisma.faqItem.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { question: "asc" }],
+    select: {
+      id: true,
+      question: true,
+      answer: true,
+      category: true,
+      sortOrder: true,
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    question: row.question,
+    answer: row.answer,
+    category: row.category,
+    sortOrder: row.sortOrder,
+  }));
 }
 
 /**

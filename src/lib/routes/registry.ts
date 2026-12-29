@@ -290,6 +290,27 @@ export const APP_ROUTES: AppRouteDefinition[] = [
     public: true,
   },
   {
+    id: "public.support",
+    pattern: "/support",
+    kind: "page",
+    permission: "public.support.read",
+    public: true,
+    nav: {
+      label: "Support",
+      group: "site",
+      icon: "wrench",
+      order: 55,
+    },
+  },
+  {
+    id: "public.support.submit",
+    pattern: "action:support/submit",
+    kind: "action",
+    parentId: "public.support",
+    permission: "public.support.submit",
+    public: true,
+  },
+  {
     id: "public.contact",
     pattern: "/contact",
     kind: "page",
@@ -438,6 +459,16 @@ export const APP_ROUTES: AppRouteDefinition[] = [
     pattern: "/api/plans/[id]/pdf",
     kind: "api",
     permission: "api.plans.pdf",
+    public: false,
+  },
+
+  // Private support screenshot downloads (admin-only).
+  {
+    id: "api.support.attachment",
+    pattern: "/api/support-attachments/[id]",
+    kind: "api",
+    parentId: "admin.entity.support-requests",
+    permission: "admin.entity.support-requests.read",
     public: false,
   },
 

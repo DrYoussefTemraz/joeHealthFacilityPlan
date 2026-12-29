@@ -163,6 +163,9 @@ describe("route registry coverage of app routes", () => {
       "src/app/contact/actions.ts": {
         submitReviewRequest: ["public.contact.submit"],
       },
+      "src/app/support/actions.ts": {
+        submitSupportRequest: ["public.support.submit"],
+      },
       "src/app/planner/actions.ts": {
         savePlannerPlanAction: PLANNER_VERTICAL_ORDER.map((vertical) =>
           getPlannerActionRouteId(vertical, "save"),

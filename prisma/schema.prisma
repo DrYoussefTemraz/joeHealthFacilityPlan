@@ -622,6 +622,57 @@ model ReviewRequest {
   @@index([createdAt])
 }
 
+// Technical-support requests from /support. Like review requests these are
+// user data: never cached and never shown on a public page. Attachments are
+// capped screenshot uploads stored in Postgres and served only to admins.
+model SupportRequest {
+  id          String              @id @default(cuid())
+  name        String
+  email       String
+  facility    String?
+  plannerArea String
+  requestType String
+  subject     String
+  message     String
+  status      String              @default("new")
+  attachments SupportAttachment[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([requestType])
+}
+
+model SupportAttachment {
+  id        String         @id @default(cuid())
+  requestId String
+  request   SupportRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime       @default(now())
+
+  @@index([requestId])
+}
+
+// Public /support FAQ. Admin and super admin CRUD through the dashboard; the
+// seed only inserts starter items when the table is empty.
+model FaqItem {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  category    String   @default("Getting started")
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@index([category])
+}
+
 // ---------------------------------------------------------------------------
 // Users, authentication and access control
 // ---------------------------------------------------------------------------

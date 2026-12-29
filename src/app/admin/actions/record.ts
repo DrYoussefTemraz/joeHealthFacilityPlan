@@ -55,11 +55,22 @@ function messageForPrismaError(
   }
 }
 
-function applyTags(tags: Iterable<string>) {
+function applyTags(tags: Iterable<string>, fallbackTag: string) {
+  let applied = false;
+
   for (const tag of tags) {
     if (tag) {
       updateTag(tag);
+      applied = true;
     }
+  }
+
+  // `updateTag` also clears the client router cache, including prefetched
+  // and back/forward pages. Uncached entities such as support and review
+  // requests return no server tags, so still call it once to prevent an
+  // Activity-preserved edit form from reopening with stale values.
+  if (!applied) {
+    updateTag(fallbackTag);
   }
 }
 
@@ -164,7 +175,7 @@ export async function saveRecordAction(
     };
   }
 
-  applyTags(tags);
+  applyTags(tags, `admin-${entity.key}`);
 
   redirect(`/admin/${entity.key}?saved=${isEdit ? "updated" : "created"}`);
 }
@@ -221,7 +232,7 @@ export async function deleteRecordAction(formData: FormData): Promise<void> {
     redirect(`/admin/${entity.key}?error=${encodeURIComponent(errorMessage)}`);
   }
 
-  applyTags(tags);
+  applyTags(tags, `admin-${entity.key}`);
 
   redirect(`/admin/${entity.key}?deleted=1`);
 }

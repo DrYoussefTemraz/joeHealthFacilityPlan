@@ -9,6 +9,7 @@ import {
   MANAGED_ROLES,
 } from "../src/lib/auth/permissions";
 import { facilityFixtures } from "../src/lib/fixtures/facilities";
+import { STARTER_FAQ_ITEMS } from "../src/lib/planning-faq";
 import {
   hotelPlannerCatalog,
   plannerCatalog,
@@ -2763,10 +2764,25 @@ async function seedRolePermissions() {
   });
 }
 
+/**
+ * Seeds starter FAQ rows only when the table is empty so dashboard CRUD edits
+ * and deletions survive a re-seed.
+ */
+async function seedFaqItems() {
+  if ((await prisma.faqItem.count()) > 0) {
+    return;
+  }
+  await prisma.faqItem.createMany({
+    data: STARTER_FAQ_ITEMS,
+    skipDuplicates: true,
+  });
+}
+
 async function main() {
   await seedFacilities();
   await seedCatalog();
   await seedRolePermissions();
+  await seedFaqItems();
 
   const [
     facilities,

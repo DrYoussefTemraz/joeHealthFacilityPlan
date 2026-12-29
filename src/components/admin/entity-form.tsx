@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin/form";
 import {
   initialAdminFormState,
+  type AdminAttachment,
   type AdminField,
   type AdminFormValue,
   type AdminFormValues,
@@ -69,7 +70,15 @@ type Props = {
   recordLabel?: string;
 };
 
-export function EntityForm({
+export function EntityForm(props: Props) {
+  // Activity preserves this client component across admin navigations. Key the
+  // form body by the persisted record so refreshed server values replace a
+  // previously displayed status instead of keeping stale local state.
+  const version = JSON.stringify(props.initialValues);
+  return <EntityFormBody key={version} {...props} />;
+}
+
+function EntityFormBody({
   entityKey,
   singular,
   fields,
@@ -284,6 +293,59 @@ function FieldRow({
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   const spanClassName = field.half ? "" : "sm:col-span-2";
+
+  if (field.type === "attachments") {
+    const attachments = Array.isArray(value)
+      ? (value as AdminAttachment[])
+      : [];
+
+    return (
+      <div className={spanClassName} id={id} tabIndex={-1}>
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {field.label}
+        </p>
+        {attachments.length === 0 ? (
+          <p className="mt-1 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+            No screenshots attached.
+          </p>
+        ) : (
+          <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+            {attachments.map((attachment) => {
+              const href = `/api/support-attachments/${encodeURIComponent(attachment.id)}`;
+              return (
+                <li key={attachment.id}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group block overflow-hidden rounded-xl border border-border bg-background transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={href}
+                      alt=""
+                      loading="lazy"
+                      className="h-32 w-full bg-muted/40 object-contain"
+                    />
+                    <span className="block space-y-0.5 px-3 py-2">
+                      <span className="block truncate text-xs font-medium text-foreground">
+                        Open screenshot: {attachment.fileName}
+                      </span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {attachment.mimeType.replace("image/", "").toUpperCase()} ·{" "}
+                        {formatBytes(attachment.sizeBytes)}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <FieldHint hint={field.help} hintId={hintId} error={error} errorId={errorId} />
+      </div>
+    );
+  }
 
   if (field.readOnly) {
     return (
@@ -517,6 +579,16 @@ function FieldRow({
       <FieldHint hint={field.help} hintId={hintId} error={error} errorId={errorId} />
     </div>
   );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function FieldHint({

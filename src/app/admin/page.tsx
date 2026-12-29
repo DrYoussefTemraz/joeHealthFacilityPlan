@@ -14,6 +14,7 @@ import { viewerAccessContext } from "@/lib/auth/roles";
 import { canAccessPermission } from "@/lib/routes/access";
 
 import { reviewRequestStatusLabels } from "@/lib/admin/options";
+import { supportRequestStatusLabels } from "@/lib/support-request";
 import type { IconName } from "@/lib/types";
 
 function formatDate(iso: string): string {
@@ -38,7 +39,7 @@ async function OverviewContent() {
   const context = viewerAccessContext(viewer);
   const allowed = (permission: string) =>
     canAccessPermission(permission, context);
-  const { stats, recent } = await getDashboardStats();
+  const { stats, recent, recentSupport } = await getDashboardStats();
 
   const allCards: Array<{
     label: string;
@@ -109,6 +110,13 @@ async function OverviewContent() {
       href: "/admin/review-requests",
       icon: adminEntityIcons["review-requests"],
       detail: `${stats.openReviewRequests} awaiting triage`,
+    },
+    {
+      label: "Support requests",
+      value: stats.supportRequests,
+      href: "/admin/support-requests",
+      icon: adminEntityIcons["support-requests"],
+      detail: `${stats.openSupportRequests} awaiting triage`,
     },
   ];
   const cards = allCards.filter(
@@ -225,6 +233,68 @@ async function OverviewContent() {
                       }
                     >
                       {reviewRequestStatusLabels[request.status] ??
+                        request.status}
+                    </Badge>
+                    <time
+                      dateTime={request.createdAt}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {formatDate(request.createdAt)}
+                    </time>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {allowed("admin.entity.support-requests.read") ? (
+        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Latest support requests
+            </h2>
+            <Link
+              href="/admin/support-requests"
+              className="text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Open inbox
+            </Link>
+          </div>
+
+          {recentSupport.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              No support requests yet.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {recentSupport.map((request) => (
+                <li
+                  key={request.id}
+                  className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      {request.subject}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {request.name} · {request.email}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge
+                      variant={
+                        request.status === "new"
+                          ? "brand"
+                          : request.status === "approved"
+                            ? "good"
+                            : request.status === "in-review"
+                              ? "warn"
+                              : "neutral"
+                      }
+                    >
+                      {supportRequestStatusLabels[request.status] ??
                         request.status}
                     </Badge>
                     <time

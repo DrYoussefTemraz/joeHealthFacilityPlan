@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ContactForm } from "@/components/contact-form";
 import { Icon } from "@/components/icons";
 import { getContactDetails } from "@/lib/data";
+import { getRouteHref } from "@/lib/routes/registry";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -49,6 +51,21 @@ export default async function ContactPage() {
               </li>
             ))}
           </ul>
+
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <p className="font-medium">Need help with the planner?</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              For service additions, data edits, planning-step questions or
+              unexpected results, use technical support.
+            </p>
+            <Link
+              href={getRouteHref("public.support")}
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Open technical support
+              <Icon name="arrow-right" className="size-4" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

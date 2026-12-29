@@ -9,6 +9,7 @@ export const adminGroupIcons: Record<AdminGroup, IconName> = {
   Services: "stethoscope",
   Staffing: "users",
   Inbox: "mail",
+  "Public site": "book-open",
 };
 
 /** One icon per admin entity tab in the sidebar. */
@@ -29,4 +30,6 @@ export const adminEntityIcons: Record<AdminEntityKey, IconName> = {
   "university-fields": "graduation-cap",
   "university-programs": "book-open",
   "review-requests": "mail",
+  "support-requests": "wrench",
+  "faq-items": "book-open",
 };

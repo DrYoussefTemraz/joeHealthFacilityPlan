@@ -366,6 +366,7 @@ describe("site navigation from registry", () => {
       "/planner/hotels",
       "/planner/universities",
       "/#roadmap",
+      "/support",
       "/contact",
     ]);
     for (const item of items) {
@@ -388,6 +389,7 @@ describe("site navigation from registry", () => {
     expect(getSiteNavItems({ group: "site" }).map((item) => item.href)).toEqual([
       "/facilities",
       "/#roadmap",
+      "/support",
       "/contact",
     ]);
     expect(

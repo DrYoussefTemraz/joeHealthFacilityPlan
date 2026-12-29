@@ -106,6 +106,8 @@ export const ADMIN_ENTITY_LABELS: Record<AdminEntityKey, string> = {
   "university-fields": "University fields",
   "university-programs": "University programs",
   "review-requests": "Review requests",
+  "support-requests": "Support requests",
+  "faq-items": "FAQ",
 };
 
 const PLANNER_STEP_EDITS: Record<

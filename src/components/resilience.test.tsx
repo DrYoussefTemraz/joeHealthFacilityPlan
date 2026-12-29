@@ -9,6 +9,7 @@ import ContactError from "@/app/contact/error";
 import FacilitiesError from "@/app/facilities/error";
 import NotFound from "@/app/not-found";
 import PlannerError from "@/app/planner/error";
+import SupportError from "@/app/support/error";
 import {
   ErrorState,
   readErrorDigest,
@@ -22,6 +23,7 @@ import {
   ListingSkeleton,
   PageSkeleton,
   PlannerSkeleton,
+  SupportSkeleton,
 } from "@/components/loading/route-skeletons";
 import { Skeleton, SkeletonGroup } from "@/components/loading/skeleton";
 import { NotFoundState } from "@/components/not-found-state";
@@ -313,9 +315,21 @@ describe("NotFoundState and route 404 pages", () => {
     ).toHaveAttribute("href", "/facilities");
     facilities.unmount();
 
-    render(<ContactError error={new Error("x")} retry={retry} />);
+    const contact = render(
+      <ContactError error={new Error("x")} retry={retry} />,
+    );
     expect(
       screen.getByRole("heading", { name: "Contact page could not load" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    contact.unmount();
+
+    render(<SupportError error={new Error("x")} retry={retry} />);
+    expect(
+      screen.getByRole("heading", { name: "Support page could not load" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
       "href",
@@ -346,6 +360,7 @@ describe("loading primitives and route skeletons", () => {
     ["Loading facilities…", ListingSkeleton],
     ["Loading facility plan…", FacilityDetailSkeleton],
     ["Loading contact page…", ContactSkeleton],
+    ["Loading support page…", SupportSkeleton],
     ["Loading the building planner…", PlannerSkeleton],
     ["Loading admin records…", AdminListSkeleton],
     ["Loading admin form…", AdminFormSkeleton],

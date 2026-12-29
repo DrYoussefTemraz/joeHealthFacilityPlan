@@ -9,7 +9,8 @@ export type AdminGroup =
   | "Planner catalog"
   | "Services"
   | "Staffing"
-  | "Inbox";
+  | "Inbox"
+  | "Public site";
 
 export type AdminOption = {
   value: string;
@@ -27,7 +28,8 @@ export type AdminFieldType =
   | "multiselect"
   | "list"
   | "date"
-  | "setup";
+  | "setup"
+  | "attachments";
 
 export interface AdminField {
   /** FormData key and the property name in the entity values record. */
@@ -72,8 +74,21 @@ export type SetupRow = {
   quantity: number;
 };
 
+/** Read-only attachment metadata shown on admin user-data records. */
+export type AdminAttachment = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
 /** Values held by the controlled form. */
-export type AdminFormValue = string | boolean | string[] | SetupRow[];
+export type AdminFormValue =
+  | string
+  | boolean
+  | string[]
+  | SetupRow[]
+  | AdminAttachment[];
 export type AdminFormValues = Record<string, AdminFormValue>;
 
 /** Parsed values passed to entity create/update functions. */

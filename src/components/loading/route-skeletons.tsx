@@ -179,6 +179,71 @@ export function ContactSkeleton() {
   );
 }
 
+/** Mirrors `/support`: intro, form, guidance cards and planning FAQ. */
+export function SupportSkeleton() {
+  return (
+    <SkeletonGroup label="Loading support page…">
+      <div className="max-w-3xl">
+        <Skeleton className="h-10 w-64 rounded-lg" />
+        <div className="mt-4 space-y-3">
+          <Skeleton className="h-4 w-full max-w-2xl rounded" />
+          <Skeleton className="h-4 w-4/5 rounded" />
+        </div>
+      </div>
+
+      <div className="mt-12 grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index}>
+                <Skeleton className="h-4 w-24 rounded" />
+                <Skeleton className="mt-2 h-10 w-full rounded-lg" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-4">
+            <Skeleton className="h-4 w-28 rounded" />
+            <Skeleton className="mt-2 h-28 w-full rounded-lg" />
+          </div>
+          <Skeleton className="mt-5 h-11 w-44 rounded-full" />
+        </div>
+
+        <div className="space-y-6">
+          {Array.from({ length: 2 }).map((_, index) => (
+            <div
+              key={index}
+              className="rounded-2xl border border-border bg-card p-6"
+            >
+              <Skeleton className="h-5 w-44 rounded" />
+              <div className="mt-4 space-y-3">
+                <Skeleton className="h-3.5 w-full rounded" />
+                <Skeleton className="h-3.5 w-5/6 rounded" />
+                <Skeleton className="h-3.5 w-2/3 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-16 grid items-start gap-6 lg:grid-cols-2">
+        {Array.from({ length: 2 }).map((_, index) => (
+          <div
+            key={index}
+            className="rounded-2xl border border-border bg-card p-5"
+          >
+            <Skeleton className="h-5 w-40 rounded" />
+            <div className="mt-4 space-y-3">
+              <Skeleton className="h-4 w-full rounded" />
+              <Skeleton className="h-4 w-5/6 rounded" />
+              <Skeleton className="h-4 w-3/4 rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </SkeletonGroup>
+  );
+}
+
 /** Mirrors `/planner`: intro, three step cards, toolbar, floors and summary. */
 export function PlannerSkeleton() {
   return (

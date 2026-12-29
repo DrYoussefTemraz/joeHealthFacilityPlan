@@ -1,5 +1,6 @@
 import { assetsEntity } from "./entities/assets";
 import { bedClassesEntity } from "./entities/bed-classes";
+import { faqItemsEntity } from "./entities/faq-items";
 import { facilitiesEntity } from "./entities/facilities";
 import { projectsEntity } from "./entities/projects";
 import { reviewRequestsEntity } from "./entities/review-requests";
@@ -11,6 +12,7 @@ import { servicesEntity } from "./entities/services";
 import { staffingDepartmentsEntity } from "./entities/staffing-departments";
 import { staffingLinesEntity } from "./entities/staffing-lines";
 import { staffRolesEntity } from "./entities/staff-roles";
+import { supportRequestsEntity } from "./entities/support-requests";
 import { universityFieldsEntity } from "./entities/university-fields";
 import { universityProgramsEntity } from "./entities/university-programs";
 import { zonesEntity } from "./entities/zones";
@@ -34,6 +36,8 @@ export const adminEntities = {
   "university-fields": universityFieldsEntity,
   "university-programs": universityProgramsEntity,
   "review-requests": reviewRequestsEntity,
+  "support-requests": supportRequestsEntity,
+  "faq-items": faqItemsEntity,
 } satisfies Record<AdminEntityKey, AdminEntity>;
 
 export type { AdminEntityKey };
@@ -50,6 +54,7 @@ const groupOrder: AdminGroup[] = [
   "Services",
   "Staffing",
   "Inbox",
+  "Public site",
 ];
 
 export const adminNavGroups = groupOrder

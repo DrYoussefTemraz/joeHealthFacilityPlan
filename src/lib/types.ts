@@ -1422,3 +1422,56 @@ export interface ReviewRequest extends ReviewRequestInput {
   status: "new" | "in-review" | "closed";
   createdAt: string;
 }
+
+export type SupportPlannerArea =
+  | "healthcare"
+  | "hospitality"
+  | "universities"
+  | "account"
+  | "not-sure";
+
+export type SupportRequestType =
+  | "add-service"
+  | "edit-data"
+  | "explain-step"
+  | "account-access"
+  | "error"
+  | "other";
+
+export type SupportRequestStatus =
+  | "new"
+  | "in-review"
+  | "approved"
+  | "closed";
+
+export type SupportAttachmentMimeType =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp";
+
+export interface SupportAttachmentInput {
+  fileName: string;
+  mimeType: SupportAttachmentMimeType;
+  sizeBytes: number;
+  data: Uint8Array;
+}
+
+export interface SupportRequestInput {
+  name: string;
+  email: string;
+  facility: string | null;
+  plannerArea: SupportPlannerArea;
+  requestType: SupportRequestType;
+  subject: string;
+  message: string;
+  attachments: SupportAttachmentInput[];
+}
+
+/** A published FAQ entry. */
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  sortOrder: number;
+}

@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
     useCacheTimeout: 600,
+    // /support accepts up to two 1.5 MB screenshots in one Server Action.
+    serverActions: {
+      bodySizeLimit: "4mb",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

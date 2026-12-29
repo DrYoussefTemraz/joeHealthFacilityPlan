@@ -374,6 +374,12 @@ export function parseFields(
         }
         break;
       }
+
+      case "attachments": {
+        // Attachments are rendered as read-only metadata fields.
+        values[field.name] = [];
+        break;
+      }
     }
   }
 

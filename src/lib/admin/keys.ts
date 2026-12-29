@@ -19,6 +19,8 @@ export const ADMIN_ENTITY_KEYS = [
   "university-fields",
   "university-programs",
   "review-requests",
+  "support-requests",
+  "faq-items",
 ] as const;
 
 export type AdminEntityKey = (typeof ADMIN_ENTITY_KEYS)[number];

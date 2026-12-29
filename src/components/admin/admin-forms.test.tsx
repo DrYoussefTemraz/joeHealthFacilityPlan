@@ -190,6 +190,45 @@ describe("EntityForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("replaces local edits when refreshed server values change", async () => {
+    const user = userEvent.setup();
+    const statusFields: AdminField[] = [
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        required: true,
+        options: [
+          { value: "new", label: "New" },
+          { value: "in-review", label: "In review" },
+          { value: "approved", label: "Approved" },
+        ],
+        group: "Triage",
+      },
+    ];
+    const renderForm = (status: string) => (
+      <EntityForm
+        entityKey="support-requests"
+        singular="support request"
+        fields={statusFields}
+        initialValues={{ status }}
+        mode="edit"
+        id="request-1"
+        listHref="/admin/support-requests"
+      />
+    );
+    const { rerender } = render(renderForm("new"));
+    const select = screen.getByLabelText(/^Status/);
+    expect(select).toHaveValue("new");
+
+    await user.selectOptions(select, "approved");
+    expect(select).toHaveValue("approved");
+
+    // Refreshed server data replaces the preserved Activity state.
+    rerender(renderForm("in-review"));
+    expect(screen.getByLabelText(/^Status/)).toHaveValue("in-review");
+  });
+
   it("displays action errors, links them to fields and focuses the first error", async () => {
     const user = userEvent.setup();
     actionMocks.saveRecordAction.mockResolvedValueOnce({

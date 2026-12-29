@@ -256,6 +256,18 @@ describe("saveRecordAction", () => {
     expect(mocks.updateTag).toHaveBeenCalledWith("new-tag");
   });
 
+  it("still clears the client cache when an uncached entity has no tags", async () => {
+    const entity = makeEntity({ key: "support-requests", cacheTags: vi.fn(() => []) });
+    mocks.getAdminEntity.mockReturnValue(entity);
+
+    await expect(
+      saveRecordAction(state(), formData({ ...validForm, __entity: "support-requests" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/support-requests?saved=created");
+
+    expect(mocks.updateTag).toHaveBeenCalledTimes(1);
+    expect(mocks.updateTag).toHaveBeenCalledWith("admin-support-requests");
+  });
+
   it("does not call cacheTags for a missing current record on edit", async () => {
     const entity = makeEntity({ get: vi.fn().mockResolvedValue(null) });
     mocks.getAdminEntity.mockReturnValue(entity);
@@ -405,6 +417,23 @@ describe("deleteRecordAction", () => {
     expect(entity.remove).toHaveBeenCalledWith("room-1");
     expect(mocks.updateTag).toHaveBeenCalledWith("rooms");
     expect(mocks.updateTag).toHaveBeenCalledWith("planner-catalog-healthcare");
+  });
+
+  it("clears the client cache when deleting an uncached entity with no tags", async () => {
+    const entity = makeEntity({
+      key: "support-requests",
+      remove: vi.fn().mockResolvedValue([]),
+    });
+    mocks.getAdminEntity.mockReturnValue(entity);
+
+    await expect(
+      deleteRecordAction(
+        formData({ __entity: "support-requests", __id: "request-1" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/admin/support-requests?deleted=1");
+
+    expect(mocks.updateTag).toHaveBeenCalledTimes(1);
+    expect(mocks.updateTag).toHaveBeenCalledWith("admin-support-requests");
   });
 
   it("maps Prisma delete failures and unexpected errors", async () => {
