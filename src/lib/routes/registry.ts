@@ -10,11 +10,13 @@ export type AppRouteKind =
   | "planner-step"
   | "admin-entity";
 
+export type SiteNavGroup = "site" | "planner";
+
 export type AppRouteNav = {
   label: string;
   /** Optional footer wording when it differs from the header label. */
   footerLabel?: string;
-  group?: string;
+  group?: SiteNavGroup;
   icon?: IconName;
   order: number;
   hidden?: boolean;
@@ -135,7 +137,7 @@ function plannerVerticalRoutes(): AppRouteDefinition[] {
       public: false,
       nav: {
         label: content.label,
-        group: "site",
+        group: "planner",
         icon: nav.icon,
         order: nav.order,
       },
@@ -757,13 +759,15 @@ export type SiteNavItem = {
 export function getSiteNavItems(options?: {
   footer?: boolean;
   includeHidden?: boolean;
+  group?: SiteNavGroup;
 }): SiteNavItem[] {
   return APP_ROUTES.filter(
     (route) =>
       route.nav &&
       isUrlRoute(route) &&
       !route.redirectTo &&
-      (options?.includeHidden || !route.nav.hidden),
+      (options?.includeHidden || !route.nav.hidden) &&
+      (options?.group === undefined || route.nav.group === options.group),
   )
     .sort((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0))
     .map((route) => ({

@@ -256,7 +256,7 @@ export function StaffingWorkspace({
           <Field
             label="Add a department without rooms"
             hint="For HR, finance, IT and other support functions that do not occupy a planned room."
-            className="min-w-[16rem] flex-1"
+            className="min-w-0 flex-1 basis-56"
           >
             <Select
               value={departmentToAdd}

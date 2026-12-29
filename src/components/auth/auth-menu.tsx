@@ -14,7 +14,7 @@ export async function AuthMenu() {
     return (
       <Link
         href="/login"
-        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-2 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-3"
       >
         <Icon name="users" className="size-3.5 shrink-0" />
         Sign in
@@ -26,10 +26,10 @@ export async function AuthMenu() {
   const accountHref = viewer.status === "active" ? "/account" : "/pending";
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
       <Link
         href={accountHref}
-        className="inline-flex max-w-40 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex max-w-40 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-2 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-3"
         title={`Signed in as ${viewer.email}`}
       >
         <span
@@ -38,8 +38,8 @@ export async function AuthMenu() {
         >
           {label.slice(0, 1).toUpperCase()}
         </span>
-        <span className="hidden truncate sm:inline">{label}</span>
-        <span className="sr-only sm:hidden">Account</span>
+        <span className="hidden truncate md:inline">{label}</span>
+        <span className="sr-only md:hidden">Account</span>
       </Link>
       <form action={signOutAction}>
         <button
