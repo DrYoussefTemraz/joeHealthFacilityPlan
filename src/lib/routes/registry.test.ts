@@ -383,6 +383,21 @@ describe("site navigation from registry", () => {
       items.find((item) => item.routeId === "public.home.roadmap")?.label,
     ).toBe("Capital roadmap");
   });
+
+  it("separates site navigation from planner navigation", () => {
+    expect(getSiteNavItems({ group: "site" }).map((item) => item.href)).toEqual([
+      "/facilities",
+      "/#roadmap",
+      "/contact",
+    ]);
+    expect(
+      getSiteNavItems({ group: "planner" }).map((item) => item.href),
+    ).toEqual([
+      "/planner/hospitals",
+      "/planner/hotels",
+      "/planner/universities",
+    ]);
+  });
 });
 
 describe("planner step definitions", () => {

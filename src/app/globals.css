@@ -23,10 +23,10 @@
   --crit-soft: #fdeaea;
 }
 
-@media (max-width: 79.999rem) {
-  :root {
-    /* Brand row (4.25rem) plus the horizontal navigation strip. */
-    --site-header-height: 7.0625rem;
+/* Main header row (4.25rem) plus the secondary planner bar (2.5rem). */
+@media (min-width: 48rem) {
+  :root:has([data-planner-secondary-nav]) {
+    --site-header-height: 6.75rem;
   }
 }
 

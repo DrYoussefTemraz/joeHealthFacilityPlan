@@ -20,7 +20,7 @@ const logoAssets: Record<
     dark: "/joehealthplan-logo-compact-dark.svg",
     width: 1100,
     height: 270,
-    className: "h-10",
+    className: "h-7 min-[360px]:h-8 sm:h-10",
   },
   full: {
     light: "/joehealthplan-logo.svg",
